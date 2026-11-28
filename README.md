@@ -426,6 +426,7 @@ nostr-shard-signer/
 │   └── vite.config.ts
 ├── portal/
 │   └── index.html           # Developer portal — register/update clientIds via UI
+├── vercel.json              # Self-hosting on Vercel: the signer only (scripts/assemble-signer.sh)
 ├── registrar/
 │   ├── registrar-worker.js  # Cloudflare Worker — NIP-33 registry API
 │   ├── wrangler.toml        # Worker configuration
@@ -512,6 +513,32 @@ npm publish --workspace=npm
 ## Deployment
 
 **Rule for everything on the signer's origin:** never serve a page from the signer's origin that loads script from a URL the visitor can influence (query string, fragment, `document.referrer`, `postMessage` data). Such a script runs as the signer: it can start Web3Auth with any clientId that allowlists this origin, use the signer's passkeys, and read its stored sessions. `tests/static.spec.js` checks `examples/` and `portal/` for this.
+
+### Self-host the signer on Vercel (one click)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsaintego%2Fnostr-shard-signer&project-name=nostr-signer&repository-name=nostr-signer)
+
+For a signer of your own, for your sites with their own Web3Auth `clientId` and for extension and bunker users. The button copies this repository to your GitHub account and deploys the signer only (`vercel.json`: `scripts/assemble-signer.sh`), with no portal or examples on its origin.
+
+1. **Deploy** with the button. Your signer is then at `https://<project>.vercel.app/nostr-shard-signer` (use a custom domain of its own if you can: the origin holds your users' data, see [#60](https://github.com/saintego/nostr-shard-signer/issues/60)).
+2. **In your Web3Auth project**, add `https://<project>.vercel.app` to the Allowlist URLs.
+3. **In your app**, load the bridge from your signer and point it there:
+
+   ```html
+   <script src="https://<project>.vercel.app/nostr-shard-signer/nostr-bridge.js"></script>
+   <script type="module">
+     await NostrBridge.init({ clientId: "YOUR_WEB3AUTH_CLIENT_ID", bunkerOrigin: "https://<project>.vercel.app/nostr-shard-signer" });
+   </script>
+   ```
+
+**Optional settings** (Vercel → Project → Settings → Environment Variables, then redeploy):
+- `VITE_ROOT_PUBKEY_HEX`: a registry root key, if you run your own registrar (below). Without it, your signer accepts the origins in your Web3Auth allowlist only.
+- `VITE_REGISTRY_RELAYS`: that registry's relays, comma-separated.
+- `VITE_POPUP_CONFIRM=always`: sensitive prompts in a window on the signer's origin for every site.
+
+**What you don't get:** shared sign-in (Google/Apple/X with no `clientId`). It needs a Web3Auth project of your own set as `SHARED_CLIENT_ID` in `bunker/src/lib/shared.ts` in your copy, and the safeguards in [Watching the shared project](#watching-the-shared-project).
+
+**Who can obtain your users' keys:** everyone who can change what your Vercel project serves: your GitHub and Vercel accounts, and the build's dependencies. Every push to your copy redeploys it, so protect both accounts with 2FA.
 
 ### 1. One-time setup
 
@@ -960,6 +987,13 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 - Prompts can't be clicked through by the host page: approve buttons react after a short delay, and, in Chromium, only while nothing covers them. In shared sign-in, sensitive requests (decrypts, profile, follow-list and relay-list replacements, deletions, Evolustr app keys, key export) are confirmed in a popup on the signer's origin. Self-hosters can turn that on for every page (`POPUP_CONFIRM=always`).
 - The operator can block a single site from shared sign-in, with a list signed by the registry root key (`scripts/publish-blocklist.mjs`) or built into the signer. A blocked page gets the `SHARED_BLOCKED` warning and keeps extension and bunker sign-in.
 - The decrypt prompt warns when a site asks for data the user encrypted to themselves, which can be the key to another app's private data, and otherwise shows whose message it is.
+- `SIGNER_ERROR` code `SHARED_SIGN_IN_PAUSED`: the hosted signer paused new shared sign-ins because its shared project changed unexpectedly (#91). Signed-in users and extensions keep working.
+- **Firefox:** the signer sends the page `{ type: "SIGNER_PING", nonce }` and starts only after `nostr-bridge.js` answers `SIGNER_PONG` (#67). Load the bridge from the signer's own origin; a copied or pinned old bridge gets `NOT_EMBEDDED` there.
+- **Safari and every iPhone/iPad browser** delete a site's stored data after about a week unused, the widget's too. Users sign in again and get the same identities; the widget tells them once.
+- The account's list (names, which sites each identity is used on) also has an encrypted copy on the relays, without keys, and backups keep signed copies of the account's Nostr events, which `/restore` can publish again.
+- Self-hosting on Vercel with one click (`vercel.json`), the signer only.
+
+**Changed for registrar API users:** `POST /register` now takes two steps like `/update` (a nonce, then a signed event), and answers 503 while Web3Auth's settings can't be read (#68). The portal does both steps for you.
 
 ---
 

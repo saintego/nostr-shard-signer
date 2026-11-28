@@ -20,3 +20,4 @@ npm/LICENSE
 # Playwright output
 test-results/
 playwright-report/
+.vercel-out/
