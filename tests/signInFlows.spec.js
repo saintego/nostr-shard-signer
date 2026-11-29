@@ -447,3 +447,23 @@ test.describe('in Safari (#75 day 8)', () => {
     await expect(notice).toHaveCount(0);
   });
 });
+
+test('a sign-in the browser forgot (Safari quit) shows "Sign in again"; a first visit shows "Sign in"', async ({
+  page,
+  pages,
+}) => {
+  let signer = await openApp(page, pages);
+  await expect(signer.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  // The page remembers a sign-in through the signer; the signer's own data is gone.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'nostr-bridge:session',
+      JSON.stringify({ pubkey: 'ab'.repeat(32), mode: 'iframe' })
+    )
+  );
+  await page.reload();
+  signer = await openApp(page, pages);
+  await expect(signer.getByRole('button', { name: 'Sign in again' })).toBeVisible({
+    timeout: 15000,
+  });
+});

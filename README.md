@@ -989,7 +989,7 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 - The decrypt prompt warns when a site asks for data the user encrypted to themselves, which can be the key to another app's private data, and otherwise shows whose message it is.
 - `SIGNER_ERROR` code `SHARED_SIGN_IN_PAUSED`: the hosted signer paused new shared sign-ins because its shared project changed unexpectedly (#91). Signed-in users and extensions keep working.
 - **Firefox:** the signer sends the page `{ type: "SIGNER_PING", nonce }` and starts only after `nostr-bridge.js` answers `SIGNER_PONG` (#67). Load the bridge from the signer's own origin; a copied or pinned old bridge gets `NOT_EMBEDDED` there.
-- **Safari and every iPhone/iPad browser** keep the widget's stored data only until the browser quits. Users sign in again and get the same identities; the widget tells them once.
+- **Safari and every iPhone/iPad browser** keep the widget's stored data only until the browser quits. Users sign in again and get the same identities; the widget tells them once, and its button then says "Sign in again" (the bridge passes `returning=1` when the page remembers a sign-in through the signer). A site already in use signs in again from the relays' list copy, without waiting for Evolu.
 - The account's list (names, which sites each identity is used on) also has an encrypted copy on the relays, without keys, and backups keep signed copies of the account's Nostr events, which `/restore` can publish again.
 - Self-hosting on Vercel with one click (`vercel.json`), the signer only.
 

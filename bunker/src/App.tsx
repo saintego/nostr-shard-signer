@@ -75,7 +75,7 @@ interface AppProps {
         nostrSigner: 'bunker' | 'extension' | null;
         protocol: number;
         poweredBy: boolean;
-        nostrOnly: boolean;
+        nostrOnly: boolean; returning?: boolean; // the page remembers a sign-in here ("Sign in again")
         globalLogin: GlobalLogin; signInUi?: 'buttons'; // own buttons, not Web3Auth's panel (#113)
     };
 }
@@ -1046,7 +1046,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         );
     }
     if (sharedSignIn.sheet) return sharedSignIn.sheet;
-    if (view === 'login') return <LoginView onConnect={() => handleConnect('sign-in')} onSignUp={!shared && clientId ? () => handleConnect('sign-up') : undefined} notice={setupError} />;
+    if (view === 'login') return <LoginView onConnect={() => handleConnect('sign-in')} onSignUp={!shared && clientId ? () => handleConnect('sign-up') : undefined} notice={setupError} again={urlParams.returning} />;
     // Web3Auth's modal is open and draws its own UI over the iframe; under that
     // sheet, offer the parent page's Nostr signer (if any) and link the library
     // (unless the host page turned the link off).

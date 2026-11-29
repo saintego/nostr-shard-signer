@@ -344,6 +344,11 @@
     // A language code only: the signer shows it if it has that language.
     if (typeof config.locale === "string" && /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/.test(config.locale))
       url.searchParams.set("locale", config.locale);
+    // The page remembers a sign-in through the signer here (its saved session):
+    // after the browser forgot it (Safari quits it), the widget says "Sign in
+    // again". Only a label: the signer still checks everything itself.
+    const saved = loadSession();
+    if (saved && saved.mode === MODE_IFRAME) url.searchParams.set("returning", "1");
     // The only choice a page has over the sign-in window: the signer's own buttons (#113).
     if (config.signInUi === "buttons") url.searchParams.set("signInUi", "buttons");
     // Tells the signer to offer a Nostr signer in its sign-in chooser; picking

@@ -8,13 +8,20 @@ interface Props {
   onSignUp?: () => void;
   // Why Web3Auth sign-in is unavailable, when the button falls back to the Nostr signer.
   notice?: string | null;
+  /** The page remembers a sign-in here that the browser forgot (Safari quits it): "Sign in again". */
+  again?: boolean;
 }
 
-export function LoginView({ onConnect, onSignUp, notice }: Props) {
+export function LoginView({ onConnect, onSignUp, notice, again = false }: Props) {
   const m = useMessages(loginViewMessages);
   const signIn = (
-    <button type="button" className="login-btn" onClick={onConnect} title={notice || undefined}>
-      {m.signIn}
+    <button
+      type="button"
+      className="login-btn"
+      onClick={onConnect}
+      title={notice || (again ? m.signedOutHint : undefined)}
+    >
+      {again ? m.signInAgain : m.signIn}
     </button>
   );
   return (
