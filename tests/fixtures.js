@@ -65,7 +65,7 @@ export const PUBKEY = "a".repeat(64);
 // Whether the built signer offers shared sign-in (bunker/src/lib/shared.ts).
 const sharedTs = readFileSync(path.join(root, "bunker/src/lib/shared.ts"), "utf8");
 export const SHARED_SIGN_IN =
-  /SHARED_CLIENT_ID = '[^']+'/.test(sharedTs) && /SHARED_MODE_ON = true/.test(sharedTs);
+  /SHARED_CLIENT_ID =\s*'[^']+'/.test(sharedTs) && /SHARED_MODE_ON = true/.test(sharedTs);
 
 if (!existsSync(path.join(dist, "index.html")))
   throw new Error("bunker/dist is missing: run `npm run build` first (npm test does it)");

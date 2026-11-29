@@ -7,7 +7,7 @@
 // with sync off. Real users always go through memory and Evolu's sync: that
 // part, and a second site, aren't covered here.
 import { devices } from '@playwright/test';
-import { expect, SECURE_BUNKER, SECURE_SIGNER_ORIGIN, test } from './fixtures.js';
+import { expect, PUBKEY, SECURE_BUNKER, SECURE_SIGNER_ORIGIN, test } from './fixtures.js';
 
 const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
 test.use({ ...pixel, signerBuild: 'dist-fake', fakeRelays: true });
@@ -514,4 +514,41 @@ test('other browsers never tell the page the provider (#149)', async ({ page, pa
   const signer = await openApp(page, pages);
   await signUp(page, signer);
   expect(await page.evaluate(() => localStorage.getItem('nostr-bridge:provider'))).toBeNull();
+});
+
+test.describe('a page with a Nostr extension', () => {
+  // The site is on the signer's origin here: the extension in the top page only.
+  test.beforeEach(async ({ context }) => {
+    await context.addInitScript((pk) => {
+      if (window.top !== window) return;
+      window.extensionCalls = [];
+      window.nostr = {
+        async getPublicKey() {
+          window.extensionCalls.push('getPublicKey');
+          return pk;
+        },
+        async signEvent(event) {
+          return { ...event, pubkey: pk, id: '1'.repeat(64), sig: '2'.repeat(128) };
+        },
+      };
+    }, PUBKEY);
+  });
+
+  test('login() opens the panel, and "Browser extension" under it signs in with the extension', async ({
+    page,
+    pages,
+  }) => {
+    const signer = await openApp(page, pages);
+    await expect.poll(() => pubkey(page), { timeout: 15000 }).not.toBeNull();
+    await page.evaluate(() => NostrBridge.logout());
+    await expect.poll(() => pubkey(page)).toBeNull();
+    await expect(signer.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+
+    await page.evaluate(() => NostrBridge.login());
+    await expect(signer.getByRole('dialog', { name: 'Web3Auth sign-in' })).toBeVisible();
+    await snap(page, 'panel with the extension under it');
+    await signer.getByRole('button', { name: /Browser extension/ }).click();
+    await expect.poll(() => pubkey(page), { timeout: 15000 }).toBe(PUBKEY);
+    expect(await page.evaluate(() => window.extensionCalls)).toContain('getPublicKey');
+  });
 });

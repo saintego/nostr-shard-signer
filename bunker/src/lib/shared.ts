@@ -15,7 +15,8 @@
  * clientId, so every shared-mode user would get a new, empty identity. To stop
  * offering shared sign-in, set SHARED_MODE_ON to false instead.
  */
-export const SHARED_CLIENT_ID = '';
+export const SHARED_CLIENT_ID =
+  'BAKo9U-mqZL27v6aACXOKvPxH7GtiKnOpJuEyEDrP4pVi_-a5_bk0fDO2zkeT80MYWz3Q0fAylT2RpuP42vQXlI';
 
 /**
  * Off switch for shared mode that keeps SHARED_CLIENT_ID, so turning it back
@@ -34,17 +35,19 @@ const env = ((import.meta as { env?: Record<string, string | undefined> }).env ?
  * Preview builds only (#96): a test Web3Auth project stands in for the shared
  * one, so the global flows can be tried before launch. The preview workflow
  * sets VITE_PREVIEW=1 and the test project's client ID (and network, devnet by
- * default); production builds never do, and a real SHARED_CLIENT_ID wins. The
- * widget and the sign-in window then say it's a test version: its identities
- * aren't the real ones. Never the real shared project on previews: they're
- * built from PR branches, so the preview address would collect real keys.
+ * default); production builds never do. The widget and the sign-in window then
+ * say it's a test version: its identities aren't the real ones. Never the real
+ * shared project on previews: they're built from PR branches, so the preview
+ * address would collect real keys. A preview build ignores SHARED_CLIENT_ID,
+ * and without a test project it has no shared sign-in at all.
  */
-export const PREVIEW =
-  !SHARED_CLIENT_ID && env.VITE_PREVIEW === '1' && !!env.VITE_PREVIEW_SHARED_CLIENT_ID;
+const PREVIEW_BUILD = env.VITE_PREVIEW === '1';
+export const PREVIEW = PREVIEW_BUILD && !!env.VITE_PREVIEW_SHARED_CLIENT_ID;
 
 /** The client ID shared sign-in uses: the real one, or a preview's test project. */
-export const SHARED_SIGN_IN_CLIENT_ID =
-  SHARED_CLIENT_ID || (PREVIEW ? (env.VITE_PREVIEW_SHARED_CLIENT_ID ?? '') : '');
+export const SHARED_SIGN_IN_CLIENT_ID = PREVIEW_BUILD
+  ? (env.VITE_PREVIEW_SHARED_CLIENT_ID ?? '')
+  : SHARED_CLIENT_ID;
 
 /** Its Web3Auth network: Sapphire Mainnet, or a preview's (devnet unless set). */
 export const SHARED_SIGN_IN_NETWORK: 'sapphire_mainnet' | 'sapphire_devnet' =

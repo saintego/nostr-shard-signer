@@ -28,7 +28,7 @@ if (!expected) {
 /** The production client ID, as the signer is built with it. */
 function sourceClientId() {
   const src = readFileSync(path.join(root, "bunker/src/lib/shared.ts"), "utf8");
-  return src.match(/export const SHARED_CLIENT_ID = '([^']*)'/)?.[1] ?? "";
+  return src.match(/export const SHARED_CLIENT_ID =\s*'([^']*)'/)?.[1] ?? "";
 }
 
 const clientId = process.env.CLIENT_ID || (which === "production" ? sourceClientId() : "");

@@ -4,7 +4,7 @@
 // the build; the popup's answer is posted by the test (Google isn't reached).
 
 import { getPublicKey } from 'nostr-tools/pure';
-import { BUNKER, bridgePage, expect, LOCAL_APP, SHARED_SIGN_IN, test } from './fixtures.js';
+import { bridgePage, expect, LOCAL_APP, SECURE_BUNKER, SHARED_SIGN_IN, test } from './fixtures.js';
 
 test.skip(!SHARED_SIGN_IN, 'needs shared sign-in in the build');
 
@@ -30,7 +30,7 @@ test("the widget switches between the site's identities; the page sees each swit
     window.authLog = [];
     NostrBridge.onAuthChange((s) => window.authLog.push(s.pubkey));
     return NostrBridge.init({ bunkerOrigin, signInUi: 'buttons' }); // the window path (#122)
-  }, BUNKER);
+  }, SECURE_BUNKER);
   const signer = page.frameLocator('#nostr-signer-iframe');
   await signer.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('#nostr-signer-container')).toHaveCSS('height', '580px');
@@ -79,7 +79,7 @@ test("the widget switches between the site's identities; the page sees each swit
 
   // After a reload, the cache restores the identity last used.
   await page.reload();
-  await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
+  await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), SECURE_BUNKER);
   await expect
     .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)))
     .toBe(B);
@@ -97,7 +97,7 @@ test("the widget switches between the site's identities; the page sees each swit
     window.states = [];
     NostrBridge.onAuthChange((s) => window.states.push(s.loggedIn));
     return NostrBridge.init({ bunkerOrigin });
-  }, BUNKER);
+  }, SECURE_BUNKER);
   await expect.poll(() => page.evaluate(() => window.states.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.states.at(-1))).toBe(false);
 });
