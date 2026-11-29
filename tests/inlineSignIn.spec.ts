@@ -65,3 +65,27 @@ test("the handed login is checked field by field; the window takes only what's v
   expect(parseHandedLogin({ ...handed, picture: 'javascript:alert(1)' })).toBeNull();
   expect(parseHandedLogin(null)).toBeNull();
 });
+
+test('a site already in use signs in from the relays’ list copy, without waiting for Evolu', async () => {
+  const w = world();
+  const google = login('google', 'a…@gmail.com');
+  const own = await openOwn(google, SITE, w.deps);
+  if (own.step !== 'account') throw new Error(own.step);
+  const id0 = own.account.list[0]?.pubkey ?? '';
+  await own.account.pair(id0); // writes the list's copy to the relays (#147)
+  // Evolu's relay is slow: the list opens only once told it's enough, empty.
+  const slow = {
+    ...inline(w),
+    openList: async (root: Uint8Array, options?: { enoughWith?: Promise<unknown> }) => {
+      if (!options?.enoughWith) return new Promise<never>(() => {}); // would wait forever
+      await options.enoughWith;
+      const list = await w.deps.openList(root);
+      return { ...list, synced: 'Syncing' as const, load: async () => [] };
+    },
+  };
+  const start = Date.now();
+  const done = await afterInlineLogin(google, SITE, slow);
+  if (done.kind !== 'signed-in') throw new Error(done.kind);
+  expect(done.answer.grant.active).toBe(id0);
+  expect(Date.now() - start).toBeLessThan(2000);
+});

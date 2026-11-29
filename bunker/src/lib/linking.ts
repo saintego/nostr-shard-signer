@@ -7,6 +7,7 @@ import type { Event, Filter } from 'nostr-tools';
 import { getPublicKey } from 'nostr-tools/pure';
 import { counterFilter, counterPubkey } from './counter';
 import {
+  canonicalOrigin,
   deriveEnvelopeOwner,
   deriveIdentity,
   derivePointerD,
@@ -27,7 +28,8 @@ import {
   unlinkedContent,
 } from './envelope';
 import type { EnvelopeCopies } from './envelopeStore';
-import type { GlobalList, LinkRecord } from './globalListModel';
+import type { GlobalList, LinkRecord, OpenListOptions } from './globalListModel';
+import { listCopyFilter, readListCopy } from './listCopy';
 import type { SiteGrant } from './siteGrant';
 
 /** One provider login in the popup: its key and who it is (Web3Auth's user info). */
@@ -45,8 +47,13 @@ export interface LinkingDeps {
   readonly query: (filter: Filter) => Promise<Event[] | null>;
   readonly publish: (events: Event[]) => Promise<void>;
   readonly openCopies: (ownerSecret: Uint8Array) => Promise<EnvelopeCopies>;
-  readonly openList: (root: Uint8Array) => Promise<GlobalList>;
+  readonly openList: (root: Uint8Array, options?: OpenListOptions) => Promise<GlobalList>;
   readonly now?: () => number;
+  /**
+   * The widget's sign-in on this origin: don't wait for Evolu's sync once the
+   * list's copy on the relays shows this site in use (faster re-sign-in).
+   */
+  readonly pairedCopyFor?: string;
   /**
    * Background work the caller waits for later (e.g. the sign-in window before
    * it closes, #110). Without it, the Evolu copy's sync is awaited here.
@@ -77,6 +84,19 @@ export interface Found {
   readonly ownList: GlobalList;
 }
 
+/** Settles once the list's copy on the relays shows `site` in use; never otherwise. */
+const copyPairs = (root: Uint8Array, counterPub: string, site: string, deps: LinkingDeps) =>
+  new Promise<void>((resolve) => {
+    const origin = canonicalOrigin(site);
+    void deps
+      .query(listCopyFilter(counterPub))
+      .then((events) => readListCopy(events ?? [], root, counterPub))
+      .then((read) => {
+        if (read?.copy.identities.some((i) => i.sites.includes(origin))) resolve();
+      })
+      .catch(() => {});
+  });
+
 /**
  * Looks up a login: its envelope (pointer and Evolu copy) and evidence of its
  * own account (its global list, its counter event, events by its identity 0).
@@ -89,11 +109,17 @@ export async function lookUp(loginKey: Uint8Array, deps: LinkingDeps): Promise<F
     const id0 = await deriveIdentity(root, 0);
     const pubkey0 = getPublicKey(id0);
     id0.fill(0);
+    const counterPub = await counterPubkey(root);
     const [pointers, copies, ownList, counter, published] = await Promise.all([
       deps.query(pointerFilter(address)),
       deps.openCopies(owner),
-      deps.openList(root),
-      counterPubkey(root).then((pub) => deps.query(counterFilter(pub))),
+      deps.openList(
+        root,
+        deps.pairedCopyFor
+          ? { enoughWith: copyPairs(root, counterPub, deps.pairedCopyFor, deps) }
+          : {}
+      ),
+      deps.query(counterFilter(counterPub)),
       deps.query({ authors: [pubkey0], limit: 1 }),
     ]);
     owner.fill(0);

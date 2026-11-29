@@ -18,6 +18,7 @@ import {
   type LinkRecord,
   type ListedIdentity,
   listNext,
+  type OpenListOptions,
   pairedWith,
 } from './globalListModel';
 import { grantFromRoot } from './identity';
@@ -35,7 +36,7 @@ import { MAX_SITE_IDENTITIES, type SiteGrant } from './siteGrant';
 
 export interface AccountDeps {
   /** Opens the global list for the root (Evolu in memory, globalList.ts). */
-  readonly openList: (root: Uint8Array) => Promise<GlobalList>;
+  readonly openList: (root: Uint8Array, options?: OpenListOptions) => Promise<GlobalList>;
   /** Events matching a filter on the signer's relays; null when they can't say (#139). */
   readonly query: (filter: Filter) => Promise<Event[] | null>;
   /** The same, waiting for every relay: before a write that builds on it (#140). Default: `query`. */

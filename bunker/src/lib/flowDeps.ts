@@ -9,7 +9,7 @@ import type { FlowDeps } from './popupFlow';
 import { queryRelays } from './relayPublish';
 
 export const flowDeps = (writes: BackgroundWrites<Event>, markerAddress?: string): FlowDeps => ({
-  openList: (root) => openGlobalList(root),
+  openList: (root, options) => openGlobalList(root, options),
   openCopies: (owner) => openEnvelopeCopies(owner),
   query: (filter) => queryRelays(filter),
   queryAll: (filter) => queryRelays(filter, undefined, { all: true }), // before counter writes (#140)

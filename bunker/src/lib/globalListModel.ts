@@ -160,6 +160,15 @@ export function newestLinks(records: readonly (LinkRecord | null)[]): LinkRecord
 
 export type SyncResult = 'Synced' | 'NoRelays' | 'Syncing' | 'Offline' | 'Error';
 
+export interface OpenListOptions {
+  /**
+   * Stop waiting for the sync when this settles (#149 follow-up): the widget
+   * already knows enough from the list's copy on the relays (#147). The list
+   * then opens as 'Syncing' and keeps syncing in the background.
+   */
+  readonly enoughWith?: Promise<unknown>;
+}
+
 /** The global list as the popup uses it (globalList.ts opens it on Evolu). */
 export interface GlobalList {
   /** How the first sync went: anything but Synced means the list may be incomplete. */

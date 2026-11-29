@@ -20,6 +20,7 @@ import {
   type GlobalList,
   linkFromRow,
   newestLinks,
+  type OpenListOptions,
   type SyncResult,
 } from './globalListModel';
 
@@ -75,7 +76,7 @@ const done = (run: (onComplete: () => void) => void) =>
 /** Opens the global list for `root`, in memory, and waits for its first sync. */
 export async function openGlobalList(
   root: Uint8Array,
-  options: { sync?: boolean } = {}
+  options: { sync?: boolean } & OpenListOptions = {}
 ): Promise<GlobalList> {
   const ownerSecret = await deriveGlobalStoreKey(root);
   const evolu = await openGlobalStore(ownerSecret, {
@@ -87,7 +88,9 @@ export async function openGlobalList(
     options.sync === false || OFFLINE_TEST_STORES
       ? Promise.resolve<SyncResult>('NoRelays')
       : waitForSync(evolu.name, evolu.appOwner.id, ms);
-  const synced = await sync(OPEN_SYNC_MS);
+  const synced = options.enoughWith
+    ? await Promise.race([sync(OPEN_SYNC_MS), options.enoughWith.then((): SyncResult => 'Syncing')])
+    : await sync(OPEN_SYNC_MS);
 
   const load = async () => {
     const [ids, pairs] = await Promise.all([

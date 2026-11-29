@@ -15,7 +15,7 @@ import { type LinkingDeps, lookUp, resolve } from './linking';
 import type { PopupLogin } from './popupLogin';
 
 export type FlowDeps = Omit<AccountDeps, 'primary' | 'viaPointer'> &
-  Pick<LinkingDeps, 'openCopies'>;
+  Pick<LinkingDeps, 'openCopies' | 'pairedCopyFor'>;
 
 export type Step =
   | {

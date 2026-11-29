@@ -108,7 +108,9 @@ export async function afterInlineLogin(
   site: string,
   deps: InlineDeps
 ): Promise<InlineOutcome> {
-  const step = await afterLogin(first, site, deps);
+  // In the widget, a site already in use needn't wait for Evolu's sync (the
+  // relays' list copy says so, #147); the window keeps the full wait.
+  const step = await afterLogin(first, site, { ...deps, pairedCopyFor: site });
   if (step.step === 'account') return fromAccount(step, first, deps);
   if (step.step === 'question' && step.kind === 'none')
     return { kind: 'none', first, wasUnlinked: step.wasUnlinked };
