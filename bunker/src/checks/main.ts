@@ -12,6 +12,7 @@ import { frameC19, hostC19, tabC19 } from './c19';
 import { hostC8, runStorage } from './c8';
 import { hostEvolu, viewEvolu } from './evolu';
 import { hostPrf, viewPrf } from './prf';
+import { frameSaa, hostSaa, tabSaa } from './saa';
 import { Report, app, h, params, role } from './ui';
 import { hostW3A, viewW3A } from './w3a';
 
@@ -45,6 +46,11 @@ const CHECKS: Check[] = [
         id: 'EVOLU', title: 'Evolu in a cross-site iframe', checks: 'C8 (Evolu part), D11',
         how: 'Write rows at top level and in the iframe; they should sync between the two and survive reloads.',
         top: hostEvolu, frame: viewEvolu,
+    },
+    {
+        id: 'SAA', title: 'Storage access across a browser quit', checks: '#149 (C8 follow-up)',
+        how: 'Safari first: use the frame’s site in a tab, allow storage access in the frame, quit the browser, come back and check again.',
+        top: hostSaa, frame: frameSaa, tab: tabSaa,
     },
     {
         id: 'C13', title: 'Do relays keep our events?', checks: 'C13',
