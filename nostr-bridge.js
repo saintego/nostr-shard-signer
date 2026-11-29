@@ -238,6 +238,27 @@
       localStorage.removeItem(SESSION_KEY);
     } catch (_) {}
   }
+  // The provider a user last signed in with through the signer (#149), sent by
+  // the signer only in Safari and iPhone/iPad browsers, which forget the
+  // widget's sign-in when they quit: the widget then offers "Continue with
+  // Google" as one tap. Kept apart from the session, which the widget's
+  // signed-out state clears; only an explicit log out clears it.
+  const PROVIDER_KEY = "nostr-bridge:provider";
+  const KNOWN_PROVIDERS = ["google", "apple", "facebook", "twitter"];
+  function rememberProvider(provider) {
+    try {
+      if (KNOWN_PROVIDERS.indexOf(provider) !== -1) localStorage.setItem(PROVIDER_KEY, provider);
+      else localStorage.removeItem(PROVIDER_KEY);
+    } catch (_) {}
+  }
+  function rememberedProvider() {
+    try {
+      var p = localStorage.getItem(PROVIDER_KEY);
+      return KNOWN_PROVIDERS.indexOf(p) !== -1 ? p : null;
+    } catch (_) {
+      return null;
+    }
+  }
   function loadSession() {
     try {
       var s = localStorage.getItem(SESSION_KEY);
@@ -347,8 +368,11 @@
     // The page remembers a sign-in through the signer here (its saved session):
     // after the browser forgot it (Safari quits it), the widget says "Sign in
     // again". Only a label: the signer still checks everything itself.
+    // With a remembered provider (#149) it offers "Continue with Google".
     const saved = loadSession();
-    if (saved && saved.mode === MODE_IFRAME) url.searchParams.set("returning", "1");
+    const provider = rememberedProvider();
+    if ((saved && saved.mode === MODE_IFRAME) || provider) url.searchParams.set("returning", "1");
+    if (provider) url.searchParams.set("provider", provider);
     // The only choice a page has over the sign-in window: the signer's own buttons (#113).
     if (config.signInUi === "buttons") url.searchParams.set("signInUi", "buttons");
     // Tells the signer to offer a Nostr signer in its sign-in chooser; picking
@@ -596,6 +620,10 @@
       return;
     }
 
+    if (data.type === "SIGN_IN_PROVIDER") {
+      rememberProvider(data.provider); // null (log out) or an unknown value forgets it
+      return;
+    }
     if (data.type === "AUTH_SUCCESS") {
       if (authStateTimer) {
         clearTimeout(authStateTimer);

@@ -21,8 +21,9 @@ import {
   handOver,
   type InlineOutcome,
 } from './lib/inlineSignIn';
-import { loginOnce, prepareInstance } from './lib/popupLogin';
+import { type Choice, loginOnce, prepareInstance } from './lib/popupLogin';
 import { publishToSignerRelays } from './lib/relayPublish';
+import { providerToRemember } from './lib/rememberedProvider';
 import { assertSharedSignInAllowed } from './lib/sharedCanary';
 import { keepAnswer, type SharedSession, signInGlobally } from './lib/sharedSignIn';
 import type { CacheSlot } from './lib/siteCache';
@@ -35,7 +36,9 @@ const inlineDeps = () => ({ ...flowDeps(writes), defer: writes.track, scope: 'si
 /** The most the lookup may take before the widget says so (#110). */
 const STEP_MAX_MS = 25000;
 
-type ParentMessage = { type: 'RESIZE'; state: 'modal' | 'button'; height?: number };
+type ParentMessage =
+  | { type: 'RESIZE'; state: 'modal' | 'button'; height?: number }
+  | { type: 'SIGN_IN_PROVIDER'; provider: string };
 
 interface Deps {
   site: string;
@@ -72,56 +75,91 @@ export function useInlineSignIn({
   const [busy, setBusy] = useState(false);
   // The instance whose panel is open, so "Nostr signer or bunker" can close it.
   const instanceRef = useRef<Web3Auth | null>(null);
+  // An instance made ready before the click (prewarm): a provider's own window
+  // must open right after the tap, or Safari blocks it.
+  const preparedRef = useRef<Promise<Web3Auth> | null>(null);
+  // Who signed in, told to the page once the sign-in is done (#149).
+  const providerRef = useRef('');
+
+  /** Hands the provider to the page, in browsers that forget the sign-in (#149). */
+  const remember = useCallback(() => {
+    const provider = providerToRemember(providerRef.current, navigator.userAgent);
+    if (provider) postToParent({ type: 'SIGN_IN_PROVIDER', provider });
+  }, [postToParent]);
 
   /** Shows an outcome: signed in, or a step of the widget's sheet. */
   const settle = useCallback(
     async (outcome: InlineOutcome) => {
       if (outcome.kind === 'signed-in') {
         setStep(null);
-        return onSession(await keepAnswer(outcome.answer, slot()));
+        await onSession(await keepAnswer(outcome.answer, slot()));
+        return remember();
       }
       setStep(outcome);
       setView('login');
       postToParent({ type: 'RESIZE', state: 'modal' });
     },
-    [onSession, slot, setView, postToParent]
+    [onSession, slot, setView, postToParent, remember]
   );
 
-  /** "Continue with Google, X, Facebook and more": Web3Auth's panel here, then the account. */
-  const start = useCallback(async () => {
-    // The button-sized spinner while Web3Auth loads; the panel view only once
-    // it's ready (an empty full-size panel flickered there before, #128).
-    setView('signing-in');
-    postToParent({ type: 'RESIZE', state: 'button' });
-    try {
-      await assertSharedSignInAllowed(); // the canary (#91)
-      const instance = await prepareInstance(document.documentElement.lang);
-      instanceRef.current = instance;
-      setView('connecting');
-      postToParent({ type: 'RESIZE', state: 'modal' });
-      const first = await timed('provider login', loginOnce(instance, 'panel')).finally(() => {
-        // Closed whatever happened: left open, the emptied panel fell over the
-        // widget and hid the next step or the error (#123).
-        instance.loginModal?.closeModal();
-        instanceRef.current = null;
-      });
+  /** Readies Web3Auth before the click, for a remembered provider's button (#149). */
+  const prewarm = useCallback(() => {
+    if (preparedRef.current) return;
+    const prepared = assertSharedSignInAllowed().then(() =>
+      prepareInstance(document.documentElement.lang)
+    );
+    prepared.catch(() => {
+      if (preparedRef.current === prepared) preparedRef.current = null; // the click tries again
+    });
+    preparedRef.current = prepared;
+  }, []);
+
+  /**
+   * "Continue with Google, X, Facebook and more": Web3Auth's panel here, then
+   * the account. With a provider (#149), that provider's window straight away.
+   */
+  const start = useCallback(
+    async (choice: Choice = 'panel') => {
+      const prepared = preparedRef.current;
+      preparedRef.current = null; // an instance serves one login
+      // The button-sized spinner while Web3Auth loads; the panel view only once
+      // it's ready (an empty full-size panel flickered there before, #128).
       setView('signing-in');
       postToParent({ type: 'RESIZE', state: 'button' });
-      const outcome = await timed(
-        'account lookup',
-        withTimeout(
-          afterInlineLogin(first, site, inlineDeps()),
-          STEP_MAX_MS,
-          'Checking your account took too long'
-        )
-      );
-      if (outcome.kind !== 'none') first.login.key.fill(0);
-      await settle(outcome);
-    } catch (e) {
-      if (cancelled(e)) return onCancel();
-      onFailed(e);
-    }
-  }, [site, settle, setView, postToParent, onCancel, onFailed]);
+      try {
+        await assertSharedSignInAllowed(); // the canary (#91), again: its verdict lasts 5 minutes
+        const instance =
+          (await prepared?.catch(() => null)) ??
+          (await prepareInstance(document.documentElement.lang));
+        instanceRef.current = instance;
+        setView('connecting');
+        postToParent({ type: 'RESIZE', state: 'modal' });
+        const first = await timed('provider login', loginOnce(instance, choice)).finally(() => {
+          // Closed whatever happened: left open, the emptied panel fell over the
+          // widget and hid the next step or the error (#123).
+          instance.loginModal?.closeModal();
+          instanceRef.current = null;
+        });
+        providerRef.current = first.login.provider;
+        setView('signing-in');
+        postToParent({ type: 'RESIZE', state: 'button' });
+        const outcome = await timed(
+          'account lookup',
+          withTimeout(
+            afterInlineLogin(first, site, inlineDeps()),
+            STEP_MAX_MS,
+            'Checking your account took too long'
+          )
+        );
+        if (outcome.kind !== 'none') first.login.key.fill(0);
+        await settle(outcome);
+      } catch (e) {
+        if (cancelled(e)) return onCancel();
+        onFailed(e);
+      }
+    },
+    [site, settle, setView, postToParent, onCancel, onFailed]
+  );
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -141,7 +179,7 @@ export function useInlineSignIn({
     setStep(null);
     setView('signing-in');
     postToParent({ type: 'RESIZE', state: 'button' });
-    void pending.then(onSession).catch(onFailed);
+    void pending.then(onSession).then(remember).catch(onFailed);
   };
 
   const cancel = () => {
@@ -208,5 +246,5 @@ export function useInlineSignIn({
   );
   const fitted = view && createElement(SheetHeight.Provider, { value: fit }, view);
 
-  return { start, view: fitted, closePanel };
+  return { start, prewarm, view: fitted, closePanel };
 }

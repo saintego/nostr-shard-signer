@@ -16,3 +16,18 @@
 .login-btn.login-secondary:hover {
   background: var(--np-color-surface-container-highest);
 }
+/* A remembered provider (#149): its button takes the room, "⋯" (other ways) stays narrow. */
+.login-split .login-btn.login-provider {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--np-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.login-split .login-btn.login-other {
+  flex: 0 0 auto;
+  width: calc(var(--np-space-8) + var(--np-space-2));
+  padding-left: 0;
+  padding-right: 0;
+}

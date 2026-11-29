@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Web3Auth } from '@web3auth/modal';
 
+import type { Provider } from './lib/popupLogin';
 import type { ViewName, UserProfile, KeyInfo, PendingConfirmation, EvolustrPrompt, EvolustrAnswer } from './types';
 import { validateEmbedding, isLocalhostOrigin, isNestedFrame } from './lib/origin';
 import { openConfirmPopup, askInPopup } from './lib/confirmPopup';
@@ -75,7 +76,7 @@ interface AppProps {
         nostrSigner: 'bunker' | 'extension' | null;
         protocol: number;
         poweredBy: boolean;
-        nostrOnly: boolean; returning?: boolean; // the page remembers a sign-in here ("Sign in again")
+        nostrOnly: boolean; returning?: boolean; provider?: Provider; // the page remembers a sign-in here ("Sign in again", #149)
         globalLogin: GlobalLogin; signInUi?: 'buttons'; // own buttons, not Web3Auth's panel (#113)
     };
 }
@@ -221,7 +222,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     }, [postToParent, publishRelays]);  // publish relays, not the registry relays
     // Shared sign-in (#80): the widget's cache, or the global sign-in popup.
     const signerTab = useSignerTab(parentOrigin); // the signer in its own tab (#90)
-    const sharedSignIn = useSharedSignIn({ parentOrigin, nostrSigner, poweredBy, onSignedIn: onLoginSuccess, setView, postToParent, onError: showError, onSignOut: () => bridgeActionsRef.current.logout(), publishRelays, onBackedUp: () => setBackupAsk(false), signInUi: urlParams.signInUi });
+    const sharedSignIn = useSharedSignIn({ parentOrigin, nostrSigner, poweredBy, onSignedIn: onLoginSuccess, setView, postToParent, onError: showError, onSignOut: () => bridgeActionsRef.current.logout(), publishRelays, onBackedUp: () => setBackupAsk(false), signInUi: urlParams.signInUi, provider: urlParams.provider });
     const siteAccount = useSiteAccount({ parentOrigin, globalLogin: urlParams.globalLogin, global: sharedSignIn, onSiteOnly: onLoginSuccess, onCancel: () => { setView('login'); postToParent({ type: 'RESIZE', state: 'button' }); }, postToParent });
 
     const showNextConfirmation = useCallback(() => {
@@ -1046,7 +1047,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         );
     }
     if (sharedSignIn.sheet) return sharedSignIn.sheet;
-    if (view === 'login') return <LoginView onConnect={() => handleConnect('sign-in')} onSignUp={!shared && clientId ? () => handleConnect('sign-up') : undefined} notice={setupError} again={urlParams.returning} />;
+    const shortcut = shared ? sharedSignIn.shortcut : undefined; // "Continue with Google" (#149)
+    if (view === 'login') return <LoginView onConnect={() => handleConnect('sign-in')} onSignUp={!shared && clientId ? () => handleConnect('sign-up') : undefined} notice={setupError} again={urlParams.returning} onProvider={shortcut ? () => sharedSignIn.startWith(shortcut) : undefined} provider={shortcut} />;
     // Web3Auth's modal is open and draws its own UI over the iframe; under that
     // sheet, offer the parent page's Nostr signer (if any) and link the library
     // (unless the host page turned the link off).

@@ -467,3 +467,51 @@ test('a sign-in the browser forgot (Safari quit) shows "Sign in again"; a first 
     timeout: 15000,
   });
 });
+
+test.describe('a remembered provider in Safari (#149)', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+  });
+  const remembered = (page) => page.evaluate(() => localStorage.getItem('nostr-bridge:provider'));
+
+  test('"Continue with Google" signs in with one tap; "Other" opens the panel; log out forgets it', async ({
+    page,
+    pages,
+  }) => {
+    let signer = await openApp(page, pages);
+    await signUp(page, signer);
+    const first = await pubkey(page);
+    await expect.poll(() => remembered(page)).toBe('google');
+
+    await logOut(page, signer);
+    await expect.poll(() => remembered(page)).toBeNull();
+
+    // As after Safari quit: the page remembers the provider, the widget has no sign-in.
+    await page.evaluate(() => localStorage.setItem('nostr-bridge:provider', 'google'));
+    await page.reload();
+    signer = await openApp(page, pages);
+    await expect(signer.getByRole('button', { name: 'Continue with Google' })).toBeVisible({
+      timeout: 15000,
+    });
+    await snap(page, 'continue with google');
+
+    // "Other": Web3Auth's panel, as usual.
+    await signer.getByRole('button', { name: 'Other ways to sign in' }).click();
+    const panel = signer.getByRole('dialog', { name: 'Web3Auth sign-in' });
+    await expect(panel).toBeVisible();
+    await panel.getByRole('button', { name: 'Close panel' }).click();
+    await expect(signer.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+
+    // The provider's own window straight away: no panel.
+    await signer.getByRole('button', { name: 'Continue with Google' }).click();
+    await expect.poll(() => pubkey(page), { timeout: 15000 }).toBe(first);
+    await expect(panel).toHaveCount(0);
+  });
+});
+
+test('other browsers never tell the page the provider (#149)', async ({ page, pages }) => {
+  const signer = await openApp(page, pages);
+  await signUp(page, signer);
+  expect(await page.evaluate(() => localStorage.getItem('nostr-bridge:provider'))).toBeNull();
+});

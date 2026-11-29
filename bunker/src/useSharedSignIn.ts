@@ -8,6 +8,7 @@ import { IdentitySwitcher } from './components/IdentitySwitcher';
 import { SharedSignInSheet } from './components/SharedSignInSheet';
 import { recordBackup } from './lib/backup';
 import { keyMaterialFromSecret } from './lib/identity';
+import type { Provider } from './lib/popupLogin';
 import {
   restoreSharedSession,
   type SharedSession,
@@ -29,7 +30,8 @@ type View = 'login' | 'connecting' | 'signing-in';
 type ParentMessage =
   | { type: 'AUTH_STATE'; loggedIn: false; pubkey: null }
   | { type: 'RESIZE'; state: 'modal' | 'button' }
-  | { type: 'OPEN_NOSTR_SIGNER' };
+  | { type: 'OPEN_NOSTR_SIGNER' }
+  | { type: 'SIGN_IN_PROVIDER'; provider: string | null };
 
 interface Deps {
   parentOrigin: string;
@@ -47,6 +49,8 @@ interface Deps {
   onBackedUp: () => void;
   /** The page chose the signer's own provider buttons over Web3Auth's panel (#113). */
   signInUi?: 'buttons';
+  /** The provider the page remembers (#149): "Continue with Google" is readied at the Sign in button. */
+  provider?: Provider;
 }
 
 export function useSharedSignIn({
@@ -61,8 +65,11 @@ export function useSharedSignIn({
   publishRelays,
   onBackedUp,
   signInUi,
+  provider,
 }: Deps) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  // The inline sign-in's prewarm, set below (restore is defined before it).
+  const prewarmRef = useRef(() => {});
   const targetRef = useRef<GlobalTarget>({ slot: SHARED_SLOT });
   // What this site's cache holds: its identities and the active one (#84).
   const [session, setSession] = useState<SharedSession | null>(null);
@@ -94,11 +101,12 @@ export function useSharedSignIn({
       if (isCancelled()) return;
       if (restored) await signedIn(restored);
       else {
+        if (provider && signInUi !== 'buttons') prewarmRef.current();
         setView('login');
         postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null });
       }
     },
-    [signedIn, setView, postToParent]
+    [signedIn, setView, postToParent, provider, signInUi]
   );
 
   /** A failed sign-in, backup or manage; a failed manage keeps the current session. */
@@ -160,12 +168,16 @@ export function useSharedSignIn({
     onFailed: (e) => failed(e, false),
     onCancel: showButton,
   });
+  prewarmRef.current = inline.prewarm;
 
   /**
    * The widget's Sign in, or the page's NostrBridge.login(): Web3Auth's panel
    * straight away (#123), or with the signer's own buttons, the sheet that
    * opens their window.
    */
+  /** "Continue with Google" for a remembered provider (#149): its window straight away. */
+  const startWith = (p: Provider) => void inline.start(p);
+
   const openSheet = () => {
     if (signInUi !== 'buttons') return void inline.start();
     setSheetOpen(true);
@@ -197,8 +209,11 @@ export function useSharedSignIn({
       })
     : null;
 
-  /** Signed out on this site: forget what the cache held. */
-  const forget = useCallback(() => setSession(null), []);
+  /** Signed out on this site: forget what the cache held, and the page the provider (#149). */
+  const forget = useCallback(() => {
+    setSession(null);
+    postToParent({ type: 'SIGN_IN_PROVIDER', provider: null });
+  }, [postToParent]);
 
   /** "Back up now" (#37, #87): the popup opens at Backup; call from the click. */
   const backUp = useCallback(() => void google('backup'), [google]);
@@ -233,6 +248,9 @@ export function useSharedSignIn({
   return {
     restore,
     openSheet,
+    startWith,
+    /** The remembered provider's button, with Web3Auth's panel as the sign-in (#149). */
+    shortcut: signInUi === 'buttons' ? undefined : provider,
     sheet,
     switcher,
     forget,

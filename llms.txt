@@ -37,7 +37,7 @@ Use it when a Nostr web app should be easy to log in to for people with no Nostr
 - Never ask for or handle the user's nsec.
 - Google/Apple/X keys are scoped to the Web3Auth project: the same account gets a different npub under another `clientId` (shared sign-in is one more project), and Google, Apple and X give different keys. Never suggest changing the `clientId` of a live app, adding one to a live app that used shared sign-in, or removing it; OAuth users would get new, empty identities. Users can export their nsec from the widget's profile menu (with shared sign-in, "Export key" opens the signer's window). The `clientId` owner can obtain OAuth users' keys (they control which sites may use the project); don't claim otherwise.
 - Setup problems appear as `SIGNER_ERROR` events and as console errors with a fix hint; non-fatal ones as console warnings.
-- In Safari and every browser on iPhone/iPad, users are signed out of a site when the browser quits (it deletes the widget's data); they sign in again and get the same identities. Don't treat that as a lost account.
+- In Safari and every browser on iPhone/iPad, users are signed out of a site when the browser quits (it deletes the widget's data); they sign in again and get the same identities (the widget offers "Continue with Google", from the provider the bridge remembers in `localStorage` `nostr-bridge:provider`). Don't treat that as a lost account.
 - Self-hosting: one click on Vercel (README, "Self-host the signer on Vercel"), then pass `bunkerOrigin` and load `nostr-bridge.js` from your signer.
 
 ## Docs
