@@ -2,7 +2,7 @@
   "_comment": "What the shared Web3Auth projects' public configuration must say (#91, #145). scripts/checkSharedProject.mjs compares it every 6 hours; update it in the same PR as an intended change. connections: authConnection:group:clientId; a new one in a group already listed fails the check, a new one in its own group is only reported.",
   "production": {
     "network": "sapphire_mainnet",
-    "urls": []
+    "urls": ["https://signer.shardsigner.com"]
   },
   "preview": {
     "network": "sapphire_devnet",

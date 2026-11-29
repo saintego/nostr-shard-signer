@@ -33,9 +33,12 @@ const patchProcessNs: Plugin = {
   },
 };
 
-// GitHub Pages serves the site under /nostr-shard-signer/
+// The path the signer is served under. The hosted signer has its own origin
+// (#60: https://signer.shardsigner.com, built with SIGNER_BASE=/); the PR
+// preview, the tests and self-hosted copies (vercel.json) keep it under
+// /nostr-shard-signer/ next to other pages.
 export default defineConfig({
-  base: "/nostr-shard-signer/",
+  base: process.env.SIGNER_BASE || "/nostr-shard-signer/",
   plugins: [
     react(),
     nodePolyfills({

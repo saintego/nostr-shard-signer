@@ -1,6 +1,6 @@
 /**
  * Type declarations for nostr-bridge.js
- * https://saintego.github.io/nostr-shard-signer/nostr-bridge.js
+ * https://signer.shardsigner.com/nostr-bridge.js
  *
  * nostr-bridge.js is a classic script (not an ES module): load it with a
  * <script> tag, or with loadNostrBridge() from the nostr-shard-signer npm
@@ -121,7 +121,7 @@ declare global {
      * Your Web3Auth client ID. Optional. With it, Google/Apple/X sign-in works
      * on origins registered for it in the portal or listed in the project's
      * Allowlist URLs in the Web3Auth dashboard (which must also list
-     * https://saintego.github.io), and users get keys of your project.
+     * https://signer.shardsigner.com), and users get keys of your project.
      *
      * Without it, Google/Apple/X sign-in goes through the hosted signer's
      * shared project: no setup, and a user gets the same npub on every site
@@ -146,7 +146,7 @@ declare global {
     globalLogin?: "offer" | "off" | "require";
     /**
      * Base URL where signer.html is hosted. Defaults to the hosted signer,
-     * "https://saintego.github.io/nostr-shard-signer". Only set it when you
+     * "https://signer.shardsigner.com". Only set it when you
      * self-host the signer.
      */
     bunkerOrigin?: string;

@@ -13,7 +13,7 @@
 ## Login example
 
 ```html
-<script src="https://saintego.github.io/nostr-shard-signer/nostr-bridge.js"></script>
+<script src="https://signer.shardsigner.com/nostr-bridge.js"></script>
 <script type="module">
   // Fires once the state is known (restored session) and on every sign-in / sign-out.
   NostrBridge.onAuthChange(({ loggedIn, pubkey }) => {
@@ -64,7 +64,7 @@ A page that passes no `clientId` gets Google/Apple/X sign-in through the hosted 
 
 - **Sign-in happens in the widget; account choices in a small window on the signer's own address.** The widget's Sign in opens Web3Auth's panel in the widget, with the page's extension or bunker offered under it. A new account and a site the account already uses finish there. Anything that shows the account (choosing an identity on a site it isn't used on yet, linking another sign-in, Manage, backup) continues in a window on the signer's own address, which no page can cover, from a click in the widget and without signing in again. With `signInUi: "buttons"` the whole sign-in runs in that window, with the signer's own buttons. The Web3Auth session ends as soon as the user's key is ready; the widget keeps this site's identity on the device, sealed with a key the browser won't hand out, until the user signs out here or 30 days pass. Signing out on one site leaves the others signed in. `NostrBridge.login()` opens the same panel; the user then continues there.
 - **Several identities per site.** On a site the user already uses, the window shows "Welcome back": their identities, where each was created and which sites use it. They pick one for this site, pair another, create a new one (with their Google name and picture only if they tick it), or unpair one. A new account's first identity starts with the name and picture of the account they signed in with, unless they untick it. In the widget's profile panel they switch between the identities paired with this site; the page sees each switch through `onAuthChange` with the new `pubkey`. A request is signed by the identity that was active when it arrived, and `signEvent` with another identity's `pubkey` is refused. The site can tell that identities used on it belong to the same person, and the widget says so.
-- **Backup and restore.** "Back up now" in the widget (after some use) opens the sign-in window at Backup: the account's master key (with a password, NIP-49, or plain) and an encrypted backup file with the identities' names and sites. Restoring happens only at `https://saintego.github.io/nostr-shard-signer/restore/`, typed in or bookmarked by the user (it refuses to run in a frame; it also refuses windows another page opened when the browser shows it, which it doesn't for links opened with `noopener`, the default for `target="_blank"`): with the master key, or the backup file opened by the master key, a NIP-07 extension or a bunker (Amber) holding it. It lists the identities and exports their keys into another signer. The backup file also keeps signed copies of the account's Nostr events (Evolustr app-key vaults, the signer's counter and links, each identity's profile, follows and relay list); `/restore`'s **Publish again** sends them back to the relays, unchanged, where a newer version always wins. Links from a backup older than 30 days are sent only when the user asks, since an old one could bring back a link removed later. No page can start an export or a restore.
+- **Backup and restore.** "Back up now" in the widget (after some use) opens the sign-in window at Backup: the account's master key (with a password, NIP-49, or plain) and an encrypted backup file with the identities' names and sites. Restoring happens only at `https://signer.shardsigner.com/restore/`, typed in or bookmarked by the user (it refuses to run in a frame; it also refuses windows another page opened when the browser shows it, which it doesn't for links opened with `noopener`, the default for `target="_blank"`): with the master key, or the backup file opened by the master key, a NIP-07 extension or a bunker (Amber) holding it. It lists the identities and exports their keys into another signer. The backup file also keeps signed copies of the account's Nostr events (Evolustr app-key vaults, the signer's counter and links, each identity's profile, follows and relay list); `/restore`'s **Publish again** sends them back to the relays, unchanged, where a newer version always wins. Links from a backup older than 30 days are sent only when the user asks, since an old one could bring back a link removed later. No page can start an export or a restore.
 - **One account, several sign-ins.** The account's identities are derived from the first sign-in (Google, Apple, Facebook or X). In the sign-in window's Manage, the user can link another one: it then opens the same identities, or only the ones the user chooses. Each linked sign-in is another way in, for good (unlinking isn't a revocation); the window says so before linking and shows which account is being linked. Signing in with a provider that opens nothing asks whether the user made an account with another one, instead of quietly creating a second account. With shared sign-in, accounts are tied to the provider's user ID: if the first sign-in's account is lost, linked sign-ins keep working only while their links can be found online, so the backup matters.
 
 - **One identity across sites.** A user gets the same npub on every site that uses shared sign-in. Sites with their own `clientId` give them other npubs.
@@ -194,7 +194,7 @@ The bridge detects a stored session on load and switches modes transparently. Bo
 Skip this step to use [shared sign-in](#shared-sign-in-no-clientid) (call `NostrBridge.init()` without a `clientId`), or for Nostr-only sign-in (`NostrBridge.init({ nostrOnly: true })`).
 
 1. Get a Web3Auth `clientId` (free, Sapphire Mainnet) from [Web3Auth](https://web3auth.io)
-2. In its dashboard, under Project Settings → Domains → Allowlist URLs, add `https://saintego.github.io` and your app's origin (e.g. `https://myapp.com`).
+2. In its dashboard, under Project Settings → Domains → Allowlist URLs, add `https://signer.shardsigner.com` and your app's origin (e.g. `https://myapp.com`).
 3. In the [Developer Portal](https://saintego.github.io/nostr-shard-signer/portal/), connect your Nostr key, open the **Register clientId** tab, and register the `clientId` with your app's origin. The registrar only accepts origins that are in the Web3Auth allowlist.
 
 The signer accepts an origin found in either the registry or the Web3Auth allowlist, and warns in the console when one of them is missing it.
@@ -206,7 +206,7 @@ Keep key export on in the project's settings: without it Web3Auth can't give use
 ### 2. Add one script tag to your app
 
 ```html
-<script src="https://saintego.github.io/nostr-shard-signer/nostr-bridge.js"></script>
+<script src="https://signer.shardsigner.com/nostr-bridge.js"></script>
 ```
 
 ### 3. Call standard `window.nostr` — just like any NIP-07 extension
@@ -275,7 +275,7 @@ logoutButton.onclick = () => NostrBridge.logout();
 The script tag can also carry the config, so no init call is needed:
 
 ```html
-<script src="https://saintego.github.io/nostr-shard-signer/nostr-bridge.js"
+<script src="https://signer.shardsigner.com/nostr-bridge.js"
         data-client-id="YOUR_WEB3AUTH_CLIENT_ID" data-layout="floating"></script>
 ```
 
@@ -413,7 +413,7 @@ Setting `forceIframe: true` disables WNJ loading and always uses the Web3Auth if
 ```
 nostr-shard-signer/
 ├── nostr-bridge.js          # Parent wrapper — injects iframe, proxies window.nostr
-├── site-config.js           # Portal client ID and registrar URL for the hosted portal and examples
+├── site-config.js           # Portal client ID, signer origin and registrar URL for the hosted portal and examples
 ├── nostr-bridge.d.ts        # TypeScript declarations for NostrBridge
 ├── nostr-bridge-window.d.ts # Opt-in: types window.nostr as the bridge's signer
 ├── llms.txt, llms-full.txt  # Docs for AI coding agents (published to GitHub Pages)
@@ -421,7 +421,7 @@ nostr-shard-signer/
 ├── tests/                   # Playwright smoke tests (bridge + signer + loader), type tests
 ├── examples/minimal.html    # Minimal integration example
 ├── bunker/                  # Vite + React + TypeScript bunker app
-│   ├── src/                 # App source (compiles → signer.html on GitHub Pages)
+│   ├── src/                 # App source (compiles → signer.html on the signer's origin)
 │   │   └── lib/shared.ts    # Shared sign-in: the signer's own Web3Auth clientId and off switch
 │   └── vite.config.ts
 ├── portal/
@@ -433,16 +433,18 @@ nostr-shard-signer/
 │   └── package.json
 └── .github/
     └── workflows/
-        └── deploy.yml       # CI/CD — Pages + Cloudflare Worker on push to main
+        └── deploy.yml       # CI/CD — the signer, the site and the Worker on push to main
 ```
 
-On every push to `main`, GitHub Actions publishes three assets to GitHub Pages and deploys the Cloudflare Worker:
+On every push to `main`, GitHub Actions deploys the signer to its own origin, the portal and docs to GitHub Pages, and the Cloudflare Worker. The signer's origin serves nothing else (#60): every script there could read its storage.
 
-| URL                                                           | Asset                         |
-| ------------------------------------------------------------- | ----------------------------- |
-| `https://<user>.github.io/nostr-shard-signer/nostr-bridge.js` | CDN bundle                    |
-| `https://<user>.github.io/nostr-shard-signer/signer.html`     | iframe bunker                 |
-| `https://<user>.github.io/nostr-shard-signer/portal/`         | Developer registration portal |
+| URL                                                       | Asset                                          |
+| --------------------------------------------------------- | ---------------------------------------------- |
+| `https://signer.shardsigner.com/signer.html`              | the signer (Cloudflare Pages project `shardsigner`) |
+| `https://signer.shardsigner.com/nostr-bridge.js`          | the bridge, next to its signer                 |
+| `https://signer.shardsigner.com/restore/`                 | `/restore`                                     |
+| `https://<user>.github.io/nostr-shard-signer/portal/`     | Developer registration portal                  |
+| `https://<user>.github.io/nostr-shard-signer/llms.txt`    | Docs for AI coding agents                      |
 
 ---
 
@@ -577,7 +579,7 @@ The bunker is a Vite + React + TypeScript app. Build it with:
 cd bunker && npm install && VITE_ROOT_PUBKEY_HEX=<hex> npm run build
 ```
 
-The compiled output is published to GitHub Pages as `signer.html` by the deploy workflow.
+The deploy workflow builds it with `SIGNER_BASE=/` and publishes it (`scripts/assemble-signer.sh`) to its own Cloudflare Pages project, `shardsigner` (`SIGNER_PAGES_PROJECT` in `deploy.yml`), whose custom domain is the signer's origin. Other builds keep the path `/nostr-shard-signer/`.
 
 #### c. Create the Cloudflare KV namespaces (once)
 
@@ -601,7 +603,7 @@ In **Settings → Secrets → Actions**, add:
 
 | Secret                  | Value                                               |
 | ----------------------- | --------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`  | Cloudflare API token with `Workers:Edit` permission |
+| `CLOUDFLARE_API_TOKEN`  | Cloudflare API token with `Workers:Edit` and `Cloudflare Pages: Edit` permissions |
 | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                          |
 
 #### e. Enable GitHub Pages
@@ -610,29 +612,35 @@ In **Settings → Pages**, set source to **GitHub Actions**.
 
 #### f. Update the portal registrar URL and client ID
 
-In `site-config.js` (used by the portal and `examples/evolustr.html`), set your Worker URL and the portal's own Web3Auth client ID:
+In `site-config.js` (used by the portal and `examples/evolustr.html`), set your Worker URL, the portal's own Web3Auth client ID and your signer's origin:
 
 ```js
 registrarUrl: "https://nostr-shard-registrar.__ACCOUNT__.workers.dev",
 portalClientId: "YOUR_PORTAL_CLIENT_ID",
+signerOrigin: "https://signer.example.com",
 ```
+
+#### g. The signer's domain
+
+After the first deploy, open the Cloudflare Pages project `shardsigner` → **Custom domains** and add the signer's hostname (a domain used only for the signer and its own static pages, #92). Then list `https://<that hostname>` in the Web3Auth allowlists: the shared project's (only that), the portal's and every own `clientId`'s, and set `DEFAULT_SIGNER_ORIGIN` in `registrar/registrar-worker.js` (or `SIGNER_ORIGIN`) and `DEFAULT_BUNKER_ORIGIN` in `nostr-bridge.js` and `npm/index.js`.
 
 ### 2. Automated deploy (push to `main`)
 
 After the one-time setup, every push to `main` automatically:
 
-1. Publishes `nostr-bridge.js`, `site-config.js`, `signer.html`, and `portal/index.html` to GitHub Pages
-2. Deploys `registrar-worker.js` to Cloudflare Workers
+1. Deploys the signer (`signer.html`, `/restore`, their assets and `nostr-bridge.js`) to the Cloudflare Pages project `shardsigner`
+2. Then publishes the portal, docs, examples, `site-config.js` and a copy of `nostr-bridge.js` to GitHub Pages; `signer.html` and `restore/` there only say where the signer went
+3. Deploys `registrar-worker.js` to Cloudflare Workers
 
 ```
-https://<user>.github.io/nostr-shard-signer/nostr-bridge.js   ← CDN bundle
-https://<user>.github.io/nostr-shard-signer/signer.html        ← iframe bunker
+https://signer.shardsigner.com/nostr-bridge.js                 ← the bridge
+https://signer.shardsigner.com/signer.html                     ← the signer
 https://<user>.github.io/nostr-shard-signer/portal/            ← developer portal
 ```
 
 ### PR previews
 
-Pull requests from this repo are built and deployed to Cloudflare Pages (`.github/workflows/preview.yml`) at one shared https URL, which the workflow posts as a PR comment. The registry refuses localhost, so use this URL to test signer changes. One-time setup:
+Pull requests from this repo are built and deployed to Cloudflare Pages (`.github/workflows/preview.yml`) at one shared https URL, which the workflow posts as a PR comment. A preview serves the signer and the site together under `/nostr-shard-signer/`, with a test Web3Auth project for shared sign-in: never add a preview origin to a production `clientId`'s allowlist or to the shared project. The registry refuses localhost, so use this URL to test signer changes. One-time setup:
 
 - Give `CLOUDFLARE_API_TOKEN` the **Cloudflare Pages: Edit** permission as well.
 - Add the preview origin to every clientId you test with, including the portal's own: use the portal's **Register** tab with the same clientId, signed in with the key that owns it. That adds the domain. Don't use **Update Domains**, which replaces the whole list. Also add the origin to the Web3Auth Allowlist URLs.
@@ -841,7 +849,7 @@ Approval settings are stored per host site. Confirmations are queued and shown o
 
 ### `POST /register`
 
-Claim a clientId, with proof that you hold the npub's key (two phases, as `/update`). The first signed claim wins; the same npub can add more domains. The domain and the signer origin (`SIGNER_ORIGIN`, default `https://saintego.github.io`) must be in the clientId's Web3Auth Allowlist URLs; `/update` checks every domain the same way.
+Claim a clientId, with proof that you hold the npub's key (two phases, as `/update`). The first signed claim wins; the same npub can add more domains. The domain and the signer origin (`SIGNER_ORIGIN`, default `https://signer.shardsigner.com`) must be in the clientId's Web3Auth Allowlist URLs; `/update` checks every domain the same way.
 
 - **Web3Auth's settings unreadable:** `/register` and `/update` answer `503` ("try again later"); sites already registered keep working. Emergency switch for the operator: the Worker variable `ALLOW_UNCHECKED = "true"` accepts them without that check, with a `note` saying so.
 - **Registrants named by the project owner:** an allowlist entry `https://<npub>.nostr-registrant.invalid` names that npub. Only the project owner can edit the allowlist, so such an npub may claim the clientId even over another npub's claim; once a project lists any, only those npubs can claim it.
@@ -945,7 +953,7 @@ curl -s https://nostr-shard-registrar.nostr-shard-signer.workers.dev/health     
 
 **After first deploy**
 
-- [ ] Pass `bunkerOrigin` (your Pages `signer.html` URL) to `NostrBridge.init()` — otherwise the hosted signer is used
+- [ ] Pass `bunkerOrigin` (your signer's origin) to `NostrBridge.init()` — otherwise the hosted signer is used
 - [ ] Add SRI hashes to CDN `<script>` tags in `signer.html`
 - [ ] Restrict `Access-Control-Allow-Origin` in `registrar-worker.js` to your admin origins
 - [ ] Configure `REGISTRY_RELAYS` in `signer.html` to relays you control or trust
@@ -966,6 +974,8 @@ If you are contributing or using this in production, please be aware of the foll
 Changes to `nostr-bridge.js` and the signer reach every page that loads them from the hosted signer, without a release on the page's side. Behaviour changes are listed first. Each npm release copies its entry into the GitHub release notes.
 
 ### Unreleased: shared sign-in (npm 0.2.0)
+
+**The hosted signer moved to its own origin, `https://signer.shardsigner.com` (#60).** It was `https://saintego.github.io/nostr-shard-signer`, which it shared with the portal, the examples and other sites. The bridge's default `bunkerOrigin` follows; load the bridge from `https://signer.shardsigner.com/nostr-bridge.js`. With your own `clientId`, add `https://signer.shardsigner.com` to the project's Web3Auth allowlist, or sign-in fails with `WEB3AUTH_INIT_FAILED`. Users' keys don't change (they depend on the `clientId`), but passkeys made for the old address don't carry over.
 
 **Changed behaviour, for pages that pass no `clientId`:**
 

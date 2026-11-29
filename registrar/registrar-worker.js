@@ -12,7 +12,7 @@
  *   CHALLENGES_KV         — KV namespace for one-time ownership challenges
  *   RELAY_URLS            — comma-separated relay WebSocket URLs (env var)
  *   SIGNER_ORIGIN         — optional; origin of the signer iframe that must be on each
- *                           clientId's Web3Auth allowlist (default https://saintego.github.io)
+ *                           clientId's Web3Auth allowlist (default https://signer.shardsigner.com, #60)
  *
  * Endpoints:
  *   GET  /pubkey    — return root pubkey hex + configured relay URLs (public, no auth)
@@ -62,7 +62,7 @@ const SYNC_COOLDOWN_SEC = 300; // minimum gap between POST /sync runs
 const MIN_HEALTHY_COPIES = 3;
 const MAX_DOMAINS = 50; // per clientId
 const MAX_CLIENT_ID_LEN = 512;
-const DEFAULT_SIGNER_ORIGIN = "https://saintego.github.io";
+const DEFAULT_SIGNER_ORIGIN = "https://signer.shardsigner.com";
 // Public Web3Auth project config, including the dashboard's Allowlist URLs. The
 // Web3Auth SDK reads it during init(); it is not a documented API.
 const WEB3AUTH_CONFIG_URL =

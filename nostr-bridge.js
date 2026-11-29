@@ -25,7 +25,7 @@
  *
  * INITIALIZATION (required):
  *
- *   <script src="https://saintego.github.io/nostr-shard-signer/nostr-bridge.js"></script>
+ *   <script src="https://signer.shardsigner.com/nostr-bridge.js"></script>
  *   <script>
  *     NostrBridge.init({
  *       // Everything is optional. Without clientId, Google/Apple/X sign-in goes
@@ -117,7 +117,7 @@
   const API_VERSION = 1;
 
   // Hosted deployment, used when init() is called without bunkerOrigin.
-  const DEFAULT_BUNKER_ORIGIN = "https://saintego.github.io/nostr-shard-signer";
+  const DEFAULT_BUNKER_ORIGIN = "https://signer.shardsigner.com";
   const PORTAL_URL = "https://saintego.github.io/nostr-shard-signer/portal/";
   const DOCS_URL = "https://saintego.github.io/nostr-shard-signer/llms.txt";
 
@@ -153,7 +153,7 @@
       "Google/Apple/X sign-in.",
     WEB3AUTH_INIT_FAILED:
       "Check that clientId is your Web3Auth client ID and that the signer origin (" +
-      "https://saintego.github.io for the hosted signer) is in " + WEB3AUTH_ALLOWLIST + ".",
+      "https://signer.shardsigner.com for the hosted signer) is in " + WEB3AUTH_ALLOWLIST + ".",
     MISSING_ROOT_PUBKEY:
       "The signer was built without a registry key (VITE_ROOT_PUBKEY_HEX), so only the Web3Auth " +
       "allowlist can authorize this origin. Omit bunkerOrigin to use the hosted signer, or rebuild " +

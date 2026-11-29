@@ -10,11 +10,12 @@ cd "$(dirname "$0")/.."
 
 VITE_LOCAL_TEST=true npm run build --workspace=bunker
 
-# Same layout as the "Assemble Pages artifact" step in .github/workflows/deploy.yml,
-# nested under /nostr-shard-signer/ to match the Pages URL.
+# The PR preview's layout: the site and the signer in one folder, nested
+# under /nostr-shard-signer/ (the hosted signer has its own origin, #60).
 root=.local-site
 site=$root/nostr-shard-signer
 rm -rf "$root"
+scripts/assemble-signer.sh "$site" # the signer first: it empties the folder
 scripts/assemble-site.sh "$site"
 # Serve portal/ as its index.html, but keep signer.html as-is: serve's clean-URL
 # redirect to /signer would drop the query string the bridge passes.

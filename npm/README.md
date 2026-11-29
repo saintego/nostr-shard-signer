@@ -87,7 +87,7 @@ Social login goes through [Web3Auth](https://web3auth.io): the user signs in wit
 1. **Create a project** in the [Web3Auth dashboard](https://dashboard.web3auth.io) (it now redirects to the MetaMask developer dashboard; free tier; network **Sapphire Mainnet**) and copy its **Client ID**. That is your `clientId`.
 
 2. **Allowlist the origins** under Project Settings → Domains → Allowlist URLs:
-   - `https://saintego.github.io`: the hosted signer iframe runs there, and it is what talks to Web3Auth. Without it, sign-in fails with `WEB3AUTH_INIT_FAILED`.
+   - `https://signer.shardsigner.com`: the hosted signer iframe runs there, and it is what talks to Web3Auth. Without it, sign-in fails with `WEB3AUTH_INIT_FAILED`.
    - Your site's exact origin, e.g. `https://myapp.com` (scheme + host + port, no path). This authorizes your site to use the `clientId`. Without it, the signer refuses with `DOMAIN_NOT_REGISTERED`.
    - For local development, also your dev origin, e.g. `http://localhost:5173`.
 

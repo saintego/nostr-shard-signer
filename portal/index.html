@@ -376,7 +376,7 @@
         <div class="card">
           <h2>Register a new clientId</h2>
           <p>Binds your Web3Auth <code>clientId</code> to an allowed domain. Your connected Nostr key signs once, to prove the npub is yours; the claim is published as a NIP-33 event signed by the registry root key.</p>
-          <p>The domain and <code>https://saintego.github.io</code> must both be in the project's Allowlist URLs in the Web3Auth dashboard (Project Settings → Domains).</p>
+          <p>The domain and <code>https://signer.shardsigner.com</code> must both be in the project's Allowlist URLs in the Web3Auth dashboard (Project Settings → Domains).</p>
           <p><strong>Already claimed by someone else?</strong> If the Web3Auth project is yours, add <code>https://&lt;your npub&gt;.nostr-registrant.invalid</code> to its Allowlist URLs and register again: only the project owner can edit that list, so the claim moves to you. Once a project lists such entries, only those npubs can register it.</p>
 
           <label for="reg-client-id">Web3Auth Client ID</label>
@@ -439,13 +439,14 @@
 
   <script type="module">
     // ── Config ──────────────────────────────────────────────────────────────────
-    // Registrar URL and the portal's client ID: /nostr-shard-signer/site-config.js.
-    const { registrarUrl: REGISTRAR_URL, portalClientId: PORTAL_CLIENT_ID } = window.NOSTR_SHARD_SITE;
+    // Registrar URL, the portal's client ID and the signer: /nostr-shard-signer/site-config.js.
+    const { registrarUrl: REGISTRAR_URL, portalClientId: PORTAL_CLIENT_ID, signerOrigin: SIGNER_ORIGIN } =
+      window.NOSTR_SHARD_SITE;
     // Initialize the bridge (required once)
     if (typeof NostrBridge !== "undefined") {
       NostrBridge.init({
         clientId:     PORTAL_CLIENT_ID,
-        bunkerOrigin: window.location.origin + "/nostr-shard-signer",
+        bunkerOrigin: SIGNER_ORIGIN, // its own origin (#60), not this page's
       });
     }
 
