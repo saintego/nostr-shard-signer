@@ -1,4 +1,4 @@
-// Which browsers forget unused sites after about a week (#75 day 8): Safari,
+// Which browsers forget the widget's data when they quit (#75 day 10): Safari,
 // and every browser on iPhone and iPad (they all use Safari's engine).
 import { expect, test } from '@playwright/test';
 import { forgetsUnusedSites } from '../bunker/src/lib/safariNotice.ts';

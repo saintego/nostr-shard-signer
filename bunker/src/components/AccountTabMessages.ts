@@ -5,7 +5,7 @@ export const accountTabMessages = defineMessages('accountTab', {
   backUp: 'Back up your account',
   backUpHint: 'Opens the signer’s own window: your master key and a backup file.',
   safariNotice:
-    'Safari signs you out of sites unused for a week (on iPhone, every browser does). Your account is safe: just sign in again.',
+    'Safari signs you out of sites when you quit it (on iPhone, every browser does). Your account is safe: just sign in again.',
   safariGotIt: 'Got it',
   logOut: 'Log out',
   logOutHint: 'Signs you out on this site only.',

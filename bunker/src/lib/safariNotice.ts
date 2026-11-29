@@ -1,7 +1,8 @@
 // Safari (and every browser on iPhone and iPad, which use Safari's engine)
-// deletes a site's storage after about a week without a visit: the widget's
-// device secret and the site's cache go, so the user signs in again (#75,
-// day 8). Their account is safe; they're told once, without alarm.
+// keeps a third-party frame's localStorage and IndexedDB only until the
+// browser quits (#75, day 10): the widget's device secret and the site's cache
+// go, so the user signs in again. Their account is safe; they're told once,
+// without alarm.
 
 const SEEN_KEY = 'nss_safari_notice_seen';
 
@@ -21,7 +22,7 @@ export function safariNoticeDue(): boolean {
   }
 }
 
-/** "Got it". Safari's own wipe brings it back after a week unused, which is when it matters. */
+/** "Got it". Kept in the widget's storage too, so after Safari quits it shows once more: when it matters. */
 export function dismissSafariNotice(): void {
   try {
     localStorage.setItem(SEEN_KEY, '1');

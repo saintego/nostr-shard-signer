@@ -435,7 +435,7 @@ test.describe('in Safari (#75 day 8)', () => {
     // The dot on the avatar, then the notice in the Account tab.
     await expect(signer.getByRole('button', { name: /Open Nostr profile/ })).toBeVisible();
     await signer.getByRole('button', { name: /Open Nostr profile/ }).click();
-    const notice = signer.getByText(/Safari signs you out of sites unused for a week/);
+    const notice = signer.getByText(/Safari signs you out of sites when you quit it/);
     await expect(notice).toBeVisible();
     await snap(page, 'safari notice');
     await signer.getByRole('button', { name: 'Got it' }).click();
