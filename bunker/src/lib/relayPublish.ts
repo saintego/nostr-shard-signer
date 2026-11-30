@@ -192,6 +192,30 @@ export async function queryEach(
 export const publishToSignerRelaysWithResults = (events: Event[]) =>
   publishSpaced(events, SIGNER_RELAYS, { publishOne: publishToRelay });
 
+/**
+ * The relays that don't answer a small read within QUERY_WAIT_MS: closed
+ * (e.g. auth-required, rate-limited), refused or silent (#177).
+ */
+export async function silentRelays(relays: readonly string[]): Promise<string[]> {
+  const pool = new SimplePool();
+  try {
+    const answered = await Promise.all(
+      relays.map((relay) =>
+        Promise.race([
+          queryOne(pool, relay, { kinds: [0], limit: 1 }).then(
+            () => true,
+            () => false
+          ),
+          new Promise<boolean>((r) => setTimeout(() => r(false), QUERY_WAIT_MS)),
+        ])
+      )
+    );
+    return relays.filter((_, i) => !answered[i]);
+  } finally {
+    pool.destroy();
+  }
+}
+
 /** Publishes the signer's own events to SIGNER_RELAYS, spaced out (never throws). */
 export const publishToSignerRelays = async (events: Event[]): Promise<void> => {
   await publishSpaced(events, SIGNER_RELAYS, { publishOne: publishToRelay });

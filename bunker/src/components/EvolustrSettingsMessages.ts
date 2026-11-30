@@ -18,6 +18,9 @@ export const evolustrSettingsMessages = defineMessages('evolustrSettings', {
   exposed:
     '{who} could still open your app keys: they were protected by your login before, and adding a passkey doesn’t change them.',
   addPasskey: 'Add a passkey',
+  // A relay that keeps refusing blocks a first setup (#177). {relays}: their addresses.
+  relaysSilent:
+    '{relays} didn’t answer. Remove it from your relays in Settings, or try again later.',
   addAnotherPasskey: 'Add another passkey',
   appsHint: 'Apps you allowed on this site (forgetting one makes it ask again):',
   forget: 'Forget',

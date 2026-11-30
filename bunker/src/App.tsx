@@ -17,6 +17,7 @@ import { acceptedWnjPubkey } from './lib/wnjSession';
 import { safariNoticeDue } from './lib/safariNotice';
 import { initWeb3Auth, extractKey, getProvider } from './lib/web3auth';
 import { useOwnSigner } from './useOwnSigner';
+import { explainRelayError } from './lib/evolustrRelays';
 import { useSharedSignIn } from './useSharedSignIn';
 import { useSyncedApps } from './useSyncedApps';
 import { useSignerTab } from './useSignerTab';
@@ -946,13 +947,14 @@ export function App({ parentOrigin, urlParams }: AppProps) {
             });
         } catch (e) {
             custodyRef.current = before;
-            setEvolustrMsg(`Error: ${(e as Error).message}`);
+            // Names the relays that keep refusing, when they blocked it (#177).
+            setEvolustrMsg(`Error: ${await explainRelayError((e as Error).message, publishRelays, document.documentElement.lang)}`);
         } finally {
             enrollConsentRef.current = false;
             afterConfirmViewRef.current = 'avatar';
             setEvolustrBusy(false);
         }
-    }, [keyInfo, wnjPubkey]);
+    }, [keyInfo, wnjPubkey, publishRelays]);
 
     const handleSaveProfile = useCallback(async (profile: UserProfile) => {
         const pk = privateKeyRef.current;
