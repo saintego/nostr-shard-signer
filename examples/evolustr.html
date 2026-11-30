@@ -2,18 +2,18 @@
 <!--
   Test page for the Evolustr Signer API (window.nostr.evolustr).
 
-  Served next to the signer (GitHub Pages or the PR preview), it uses the signer
-  on its own origin, with the portal's Web3Auth client ID (from site-config.js),
-  which is registered for saintego.github.io and the PR preview. The sign-in sheet offers Google,
-  Apple or X, and a Nostr extension or bunker.
+  It uses the site's signer (site-config.js signerOrigin: https://signer.shardsigner.com
+  on GitHub Pages, the signer next to this page on the PR preview), with the
+  portal's Web3Auth client ID, which is registered for saintego.github.io, the
+  signer's origin and the PR preview. The sign-in sheet offers Google, Apple or
+  X, and a Nostr extension or bunker.
     ?clientId=<id>     another client ID (registered for this page's origin)
     ?clientId=none     extension / bunker sign-in only
     &bunker=<url>      another signer path on this page's origin
 
-  The bridge is only loaded from this page's own origin: this page is served
-  from the signer's origin, so a script from elsewhere would run with access to
-  the signer's keys and sessions. To test another signer, open the copy of this
-  page that ships with that signer's deployment.
+  The bridge is only loaded from the site's signer or from this page's own
+  origin: a script from elsewhere could act as this page with the signer. To
+  test another signer, open the copy of this page that ships with its deployment.
 -->
 <html lang="en">
   <head>
@@ -43,9 +43,9 @@
       (function () {
         const q = new URLSearchParams(location.search);
         const clientId = q.get("clientId") ?? window.NOSTR_SHARD_SITE.portalClientId;
-        // The bridge from the same signer it talks to, and only from this
-        // origin (see the comment at the top).
-        let bunker = location.href.replace(/\/examples\/.*$/, "");
+        // The bridge from the same signer it talks to: the site's signer, or
+        // one on this origin (see the comment at the top).
+        let bunker = window.NOSTR_SHARD_SITE.signerOrigin;
         const given = q.get("bunker");
         if (given) {
           try {

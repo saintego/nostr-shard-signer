@@ -34,13 +34,15 @@ jobs:
   preview:
     name: Deploy preview to Cloudflare Pages
     runs-on: ubuntu-latest
-    # Secrets aren't available to PRs from forks.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Secrets aren't available to PRs from forks, nor to Dependabot's (it gets
+    # only Dependabot secrets): skip both. A dependency bump needs no preview;
+    # its tests run in the Test workflow.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -62,13 +64,31 @@ jobs:
         env:
           VITE_ROOT_PUBKEY_HEX: ${{ vars.ROOT_PUBKEY_HEX }}
           VITE_REGISTRY_RELAYS: ${{ vars.REGISTRY_RELAYS }}
+          VITE_POPUP_CONFIRM: ${{ vars.POPUP_CONFIRM }}
+          # Previews only (#96): a test Web3Auth project for shared sign-in, so the
+          # global flows can be tried before launch; the widget then says it's a
+          # test version. Never the real shared project here (lib/shared.ts).
+          VITE_PREVIEW: "1"
+          VITE_CHECKS: "1" # the v1 check kit, checks.html (#75)
+          VITE_PREVIEW_SHARED_CLIENT_ID: ${{ vars.PREVIEW_SHARED_CLIENT_ID }}
+          VITE_PREVIEW_SHARED_NETWORK: ${{ vars.PREVIEW_SHARED_NETWORK }}
 
-      # Nested under /nostr-shard-signer/ to match the GitHub Pages URL: the
-      # portal loads /nostr-shard-signer/nostr-bridge.js and uses that path as
-      # its bunkerOrigin.
+      # The signer and the site in one folder, nested under /nostr-shard-signer/:
+      # the portal loads /nostr-shard-signer/nostr-bridge.js, and site-config.js
+      # points it at the signer next to it. (The hosted signer has its own
+      # origin, #60; a preview uses a test Web3Auth project only.)
       - name: Assemble site
         run: |
+          scripts/assemble-signer.sh _preview/nostr-shard-signer # first: it empties the folder
+          rm _preview/nostr-shard-signer/_headers # Pages reads it at the root only
           scripts/assemble-site.sh _preview/nostr-shard-signer
+          cp bunker/dist/checks.html _preview/nostr-shard-signer/checks.html # the check kit (#75)
+          # The minimal example loads the hosted bridge and signer; on a preview
+          # it should try this build instead (#96).
+          ex=_preview/nostr-shard-signer/examples/minimal.html
+          sed -i -e 's#src="https://signer.shardsigner.com/nostr-bridge.js"#src="/nostr-shard-signer/nostr-bridge.js"#' \
+            -e 's#await NostrBridge.init()#await NostrBridge.init({ bunkerOrigin: location.origin + "/nostr-shard-signer" })#' "$ex"
+          grep -q 'src="/nostr-shard-signer/nostr-bridge.js"' "$ex" && grep -q 'bunkerOrigin: location.origin' "$ex"
           echo "/ /nostr-shard-signer/portal/ 302" > _preview/_redirects
 
       - name: Create Pages project if missing
@@ -111,7 +131,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Comment preview URL on the PR
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
           CHECKS_URL: ${{ steps.checks.outputs.url }}

@@ -1,0 +1,35 @@
+# Dependency updates (asked for in chat, 2026-11-30). Weekly, with minor and
+# patch updates grouped so they come as one PR; major versions come one by one
+# (Web3Auth's majors change its API: read their notes before merging).
+# Security updates also come at once, outside this schedule, when Dependabot
+# alerts and security updates are on (Settings → Code security).
+# Transitive fixes Dependabot can't make go in package.json's "overrides"
+# (uuid for @metamask/utils, GHSA-w5hq-g745-h8pq).
+# Vendored code isn't on npm and isn't covered: Evolustr
+# (scripts/vendor-evolustr.sh) and @nostr-post/ui (scripts/vendor-nostr-post-ui.sh).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /  # the workspaces' one lockfile: bunker, registrar, npm
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+        # Evolu isn't 1.0 and changes its API in minor versions (#184): its
+        # updates come on their own, so they can't block the group.
+        exclude-patterns: ["@evolu/*"]
+    ignore:
+      # Vite 8 needs a migration of the build (#183); its patches still come.
+      - dependency-name: vite
+        update-types: [version-update:semver-major]
+      - dependency-name: "@vitejs/plugin-react"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

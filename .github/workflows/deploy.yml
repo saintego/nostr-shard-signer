@@ -16,18 +16,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # ── Job 1: GitHub Pages ────────────────────────────────────────────────────────
-  pages:
-    name: Deploy to GitHub Pages
+  # ── Job 1: the signer, on its own origin (#60) ────────────────────────────────
+  # https://signer.shardsigner.com: the Cloudflare Pages project below with that
+  # custom domain, serving only scripts/assemble-signer.sh's output. Its
+  # <project>.pages.dev address serves the same files, but no Web3Auth project
+  # lists it, so sign-in can't run there.
+  signer:
+    name: Deploy the signer (Cloudflare Pages)
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      SIGNER_PAGES_PROJECT: shardsigner
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -47,24 +50,63 @@ jobs:
           fi
           npm run build --workspace=bunker
         env:
+          SIGNER_BASE: /
           VITE_ROOT_PUBKEY_HEX: ${{ vars.ROOT_PUBKEY_HEX }}
           VITE_REGISTRY_RELAYS: ${{ vars.REGISTRY_RELAYS }}
+          VITE_POPUP_CONFIRM: ${{ vars.POPUP_CONFIRM }}
+
+      - name: Assemble the signer
+        run: scripts/assemble-signer.sh _signer
+
+      - name: Create Pages project if missing
+        run: |
+          npx wrangler pages project list | grep -q " $SIGNER_PAGES_PROJECT " ||
+            npx wrangler pages project create "$SIGNER_PAGES_PROJECT" --production-branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy
+        run: |
+          npx wrangler pages deploy _signer --project-name="$SIGNER_PAGES_PROJECT" \
+            --branch=main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ── Job 2: GitHub Pages: the portal, docs and examples ────────────────────────
+  # https://saintego.github.io/nostr-shard-signer/, after the signer is live.
+  # signer.html and restore/ there only say where the signer went.
+  pages:
+    name: Deploy to GitHub Pages
+    needs: signer
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v7
 
       - name: Assemble Pages artifact
-        run: scripts/assemble-site.sh _site
+        run: |
+          scripts/assemble-site.sh _site
+          mkdir -p _site/restore
+          cp portal/signerMoved.html _site/signer.html
+          cp portal/signerMoved.html _site/restore/index.html
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       # Sites that load the bridge from jsDelivr (@main) would otherwise get the
-      # cached old copy for up to 12h while Pages already serves the new signer.
-      # Runs after the Pages deploy so bridge and signer switch together.
+      # cached old copy for up to 12h while the new signer is already live.
+      # Runs after both deploys so bridge and signer switch together.
       # Non-fatal: a failed purge only delays the CDN update.
       - name: Purge jsDelivr cache for nostr-bridge.js
         continue-on-error: true
@@ -72,15 +114,15 @@ jobs:
           curl -fsS --retry 3 --retry-delay 5 \
             "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/nostr-bridge.js"
 
-  # ── Job 2: Cloudflare Worker ───────────────────────────────────────────────────
+  # ── Job 3: Cloudflare Worker ───────────────────────────────────────────────────
   worker:
     name: Deploy Cloudflare Worker
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm

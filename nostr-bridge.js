@@ -25,18 +25,24 @@
  *
  * INITIALIZATION (required):
  *
- *   <script src="https://saintego.github.io/nostr-shard-signer/nostr-bridge.js"></script>
+ *   <script src="https://signer.shardsigner.com/nostr-bridge.js"></script>
  *   <script>
  *     NostrBridge.init({
- *       // Everything is optional. Without clientId, users sign in with a NIP-07
- *       // extension or a NIP-46 bunker only.
- *       clientId:       "YOUR_WEB3AUTH_CLIENT_ID",    // adds Google/Apple/X sign-in; allowlist your origin in Web3Auth
+ *       // Everything is optional. Without clientId, Google/Apple/X sign-in goes
+ *       // through the hosted signer's shared project (free while donations cover
+ *       // it; may be limited or become paid), next to NIP-07 extensions and
+ *       // NIP-46 bunkers.
+ *       clientId:       "YOUR_WEB3AUTH_CLIENT_ID",    // your own Web3Auth project for Google/Apple/X; allowlist your origin in Web3Auth
+ *       nostrOnly:      false,                        // true: extension or bunker sign-in only, no Google/Apple/X
+ *       globalLogin:    "offer",                      // with clientId: "offer" | "off" | "require" the user's global account
  *       bunkerOrigin:   "https://yourdomain.com/path",// self-hosted signer; defaults to the hosted one
  *       forceIframe:    false,                        // skip native extensions if true
  *       layout:         "floating",                   // "floating" | "in-place"
  *       buttonSize:     "standard",                   // "standard" | "large_social_grid"
  *       mountSelector:  "#nostr-btn",                 // only used when layout === "in-place"
  *       poweredBy:      true,                         // false hides the library link on the sign-in sheet
+ *       locale:         "es",                         // the widget's language, if the signer has it
+ *       signInUi:       "panel",                      // shared sign-in: "panel" (Web3Auth's, in the widget) | "buttons" (the signer's own, in its window)
  *     });
  *   </script>
  *
@@ -46,10 +52,11 @@
  *                            in place of this script tag and NostrBridge.init(config).
  *
  * Or let the script tag carry the config (init() runs automatically when the
- * tag has any of the data-* options, e.g. data-layout alone for Nostr-only sign-in):
+ * tag has any of the data-* options, e.g. data-layout alone for the defaults):
  *
  *   <script src=".../nostr-bridge.js" data-client-id="YOUR_WEB3AUTH_CLIENT_ID"
  *           data-layout="floating"></script>
+ *   <script src=".../nostr-bridge.js" data-nostr-only="true"></script>
  *
  * init() is idempotent: later calls return the first call's promise.
  * NostrBridge.ready resolves once it has completed.
@@ -110,7 +117,7 @@
   const API_VERSION = 1;
 
   // Hosted deployment, used when init() is called without bunkerOrigin.
-  const DEFAULT_BUNKER_ORIGIN = "https://saintego.github.io/nostr-shard-signer";
+  const DEFAULT_BUNKER_ORIGIN = "https://signer.shardsigner.com";
   const PORTAL_URL = "https://saintego.github.io/nostr-shard-signer/portal/";
   const DOCS_URL = "https://saintego.github.io/nostr-shard-signer/llms.txt";
 
@@ -121,25 +128,39 @@
   const SIGNER_ERROR_HINTS = {
     CLIENT_ID_NOT_FOUND:
       "Copy the Client ID of your Sapphire Mainnet project from the Web3Auth dashboard, " +
-      "or leave clientId out for Nostr-only sign-in.",
+      "or leave clientId out to use the hosted signer's shared sign-in.",
     DOMAIN_NOT_REGISTERED:
       "Register this page's origin for your clientId in the portal (" + PORTAL_URL + "), using " +
       "the Update Domains tab if the clientId is already registered, or add it to " +
       WEB3AUTH_ALLOWLIST + ". Either one authorizes it. The registry lookup is cached per tab, " +
       "so reload in a new tab afterwards.",
+    KEY_EXPORT_OFF:
+      "Your Web3Auth project has key export turned off, so it can't give users Nostr keys. Turn " +
+      "it on in the project's settings in the Web3Auth dashboard, or leave " +
+      "clientId out to use the hosted signer's shared sign-in. Extensions and bunkers still work.",
+    SHARED_SIGN_IN_PAUSED:
+      "The hosted signer's shared Web3Auth project changed unexpectedly (a site was added to its " +
+      "allowlist, or key export was turned off), so the signer paused new shared sign-ins to keep " +
+      "users' keys safe. Users already signed in, extensions and bunkers keep working. Nothing to " +
+      "fix on this page; pass your own clientId to avoid depending on the shared project.",
+    NESTED_FRAME:
+      "The page using the signer must be the top-level window. Inside another site's frame it " +
+      "can't sign in, so that site can't hide or cover the signer's prompts. Open the app in its own tab.",
     NO_SIGN_IN_METHOD:
-      "Without a clientId, users sign in with a NIP-07 extension or a NIP-46 bunker through " +
-      "window.nostr.js, and neither is available (window.nostr.js failed to load). Pass a " +
-      "clientId to offer Google/Apple/X sign-in.",
+      "This signer offers no Google/Apple/X sign-in to this page (nostrOnly, or no shared " +
+      "sign-in on this signer), and no NIP-07 extension or NIP-46 bunker is available " +
+      "(window.nostr.js failed to load, or forceIframe skipped it). Pass a clientId to offer " +
+      "Google/Apple/X sign-in.",
     WEB3AUTH_INIT_FAILED:
       "Check that clientId is your Web3Auth client ID and that the signer origin (" +
-      "https://saintego.github.io for the hosted signer) is in " + WEB3AUTH_ALLOWLIST + ".",
+      "https://signer.shardsigner.com for the hosted signer) is in " + WEB3AUTH_ALLOWLIST + ".",
     MISSING_ROOT_PUBKEY:
       "The signer was built without a registry key (VITE_ROOT_PUBKEY_HEX), so only the Web3Auth " +
       "allowlist can authorize this origin. Omit bunkerOrigin to use the hosted signer, or rebuild " +
       "your self-hosted signer with its registrar's key.",
     NOT_EMBEDDED:
-      "signer.html only works inside the iframe that nostr-bridge.js creates; do not open or embed it directly.",
+      "signer.html only works inside the iframe that nostr-bridge.js creates; do not open or embed it directly. " +
+      "In Firefox, also update a copied or pinned nostr-bridge.js: the signer checks the page that embeds it.",
     PROTOCOL_UNSUPPORTED:
       "This nostr-bridge.js and the signer at bunkerOrigin are different versions. Load " +
       "nostr-bridge.js from the signer's own origin (<bunkerOrigin>/nostr-bridge.js), or use " +
@@ -153,6 +174,9 @@
     NOT_ALLOWLISTED:
       "Sign-in works because the origin is in the NIP-33 registry. Also add it to " +
       WEB3AUTH_ALLOWLIST + ".",
+    SHARED_BLOCKED:
+      "The hosted signer's operator turned shared sign-in off for this site. Extension and " +
+      "bunker sign-in still work. For Google/Apple/X, pass your own Web3Auth clientId.",
   };
 
   // ── State ────────────────────────────────────────────────────────────────────
@@ -174,6 +198,8 @@
   let sessionRestoreProtect = false; // true for one AUTH_STATE cycle after session restore
   let wnjDisconnectFn = null; // set inside init() when WNJ is loaded; callable from onMessage
   let signerError = null; // set when signer.html reports a setup error before AUTH_STATE
+  let signerHello = false; // the signer answered SIGNER_HELLO
+  let ownSignerSignedIn = false; // the user's own signer reported a sign-in on this page (#72)
   let nativeNostrRef = null; // NIP-07 extension found on the page at init, if any
   let nativeWatchInstalled = false; // visibilitychange disconnect probe added
   let initPromise = null; // first init() call's promise; later calls return it
@@ -184,6 +210,12 @@
   let resolveIframeLoaded; // resolves once the signer iframe fires "load"
   const iframeLoaded = new Promise(function (resolve) {
     resolveIframeLoaded = resolve;
+  });
+  // The iframe's app has reported its own state (AUTH_STATE / AUTH_SUCCESS): it
+  // is listening and done restoring. Before that a LOGOUT is lost (#121).
+  let resolveIframeAnswered;
+  const iframeAnswered = new Promise(function (resolve) {
+    resolveIframeAnswered = resolve;
   });
   let signerSession = null; // pubkey the signer iframe reports signed in (any mode)
   let signerSessionWaiters = []; // Evolustr calls waiting for signerSession
@@ -207,6 +239,73 @@
     try {
       localStorage.removeItem(SESSION_KEY);
     } catch (_) {}
+  }
+  // The provider a user last signed in with through the signer (#149), sent by
+  // the signer only in Safari and iPhone/iPad browsers, which forget the
+  // widget's sign-in when they quit: the widget then offers "Continue with
+  // Google" as one tap. Kept apart from the session, which the widget's
+  // signed-out state clears; only an explicit log out clears it.
+  const PROVIDER_KEY = "nostr-bridge:provider";
+  const KNOWN_PROVIDERS = ["google", "apple", "facebook", "twitter"];
+  function rememberProvider(provider) {
+    try {
+      if (KNOWN_PROVIDERS.indexOf(provider) !== -1) localStorage.setItem(PROVIDER_KEY, provider);
+      else localStorage.removeItem(PROVIDER_KEY);
+    } catch (_) {}
+  }
+  function rememberedProvider() {
+    try {
+      var p = localStorage.getItem(PROVIDER_KEY);
+      return KNOWN_PROVIDERS.indexOf(p) !== -1 ? p : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  // "Use my own signer" (#72): the user runs their own copy of the signer, with
+  // their own Web3Auth project, and chose it in the widget. Kept for this site
+  // only; the bridge then frames it instead of bunkerOrigin, without the site's
+  // clientId. A page that writes this key itself gains nothing it couldn't do
+  // with bunkerOrigin: Web3Auth starts only where the user's project allows.
+  const OWN_SIGNER_KEY = "nostr-bridge:signer";
+  // How long the chosen signer has to answer before the bridge goes back to
+  // the site's signer (a mistyped address, or the signer is down).
+  const OWN_SIGNER_HELLO_MS = 15000;
+  // The bar above the widget that says whose signer this is (#72).
+  const OWN_SIGNER_BAR_ID = "nostr-signer-own";
+  const OWN_SIGNER_BAR_H = 26;
+  function signerAddress(value) {
+    if (typeof value !== "string" || value.length > 200) return null;
+    let url;
+    try {
+      url = new URL(value);
+    } catch (_) {
+      return null;
+    }
+    const host = url.hostname;
+    const local = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || /\.localhost$/.test(host);
+    if (url.username || url.password) return null;
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) return null;
+    return url.origin + (url.pathname === "/" ? "" : url.pathname.replace(/\/$/, ""));
+  }
+  function loadOwnSigner() {
+    try {
+      return signerAddress(localStorage.getItem(OWN_SIGNER_KEY));
+    } catch (_) {
+      return null;
+    }
+  }
+  function saveOwnSigner(address) {
+    try {
+      if (address) localStorage.setItem(OWN_SIGNER_KEY, address);
+      else localStorage.removeItem(OWN_SIGNER_KEY);
+    } catch (_) {}
+  }
+  /** Back to the site's signer (#72): forget the choice and the session it made, and reload. */
+  function forgetOwnSigner() {
+    saveOwnSigner(null);
+    clearSession();
+    rememberProvider(null);
+    global.location.reload();
   }
   function loadSession() {
     try {
@@ -256,6 +355,14 @@
     }
     if (!dims) return;
     if (state === "modal" && height) dims = { w: dims.w, h: height };
+    // The user's own signer (#72): the bar above the frame, except behind the
+    // avatar (signed in, the owner's own choice).
+    const bar = document.getElementById(OWN_SIGNER_BAR_ID);
+    if (bar) {
+      const shown = state !== "avatar";
+      bar.style.display = shown ? "flex" : "none";
+      if (shown && typeof dims.h === "number") dims = { w: dims.w, h: dims.h + OWN_SIGNER_BAR_H };
+    }
     containerEl.style.width =
       typeof dims.w === "number" ? dims.w + "px" : dims.w;
     containerEl.style.height =
@@ -293,6 +400,21 @@
       // button into a white box. Matching schemes keeps the iframe transparent.
       "  color-scheme: normal;",
       "}",
+      // The user's own signer (#72): a bar above the frame, from the bridge
+      // itself, so it shows even if that signer is old, broken or hostile.
+      "#" + CONTAINER_ID + ".nss-own { display: flex; flex-direction: column; }",
+      "#" + CONTAINER_ID + ".nss-own #" + IFRAME_ID + " { flex: 1; height: auto; min-height: 0; }",
+      "#" + OWN_SIGNER_BAR_ID + " {",
+      "  flex: none; height: " + OWN_SIGNER_BAR_H + "px; box-sizing: border-box;",
+      "  display: flex; align-items: center; gap: 6px; padding: 0 10px;",
+      "  font: 12px/1 system-ui, -apple-system, sans-serif;",
+      "  background: #fff4d6; color: #5c4400;",
+      "}",
+      "#" + OWN_SIGNER_BAR_ID + " span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+      "#" + OWN_SIGNER_BAR_ID + " button {",
+      "  flex: none; padding: 0; border: none; background: none; font: inherit; font-weight: 600;",
+      "  color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap;",
+      "}",
     ].join("\n");
     document.head.appendChild(style);
   }
@@ -307,6 +429,25 @@
     url.searchParams.set("protocol", String(PROTOCOL_VERSION));
     // Only sent to turn the link off, so signers default to showing it.
     if (config.poweredBy === false) url.searchParams.set("poweredBy", "0");
+    if (config.nostrOnly) url.searchParams.set("nostrOnly", "1");
+    // Sites with their own clientId: whether users may use their global account.
+    if (config.globalLogin === "off" || config.globalLogin === "require")
+      url.searchParams.set("globalLogin", config.globalLogin);
+    // A language code only: the signer shows it if it has that language.
+    if (typeof config.locale === "string" && /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/.test(config.locale))
+      url.searchParams.set("locale", config.locale);
+    // The page remembers a sign-in through the signer here (its saved session):
+    // after the browser forgot it (Safari quits it), the widget says "Sign in
+    // again". Only a label: the signer still checks everything itself.
+    // With a remembered provider (#149) it offers "Continue with Google".
+    const saved = loadSession();
+    const provider = rememberedProvider();
+    if ((saved && saved.mode === MODE_IFRAME) || provider) url.searchParams.set("returning", "1");
+    if (provider) url.searchParams.set("provider", provider);
+    // The user's own signer (#72): it offers the way back to the site's signer.
+    if (config._ownSigner) url.searchParams.set("ownSigner", "1");
+    // The only choice a page has over the sign-in window: the signer's own buttons (#113).
+    if (config.signInUi === "buttons") url.searchParams.set("signInUi", "buttons");
     // Tells the signer to offer a Nostr signer in its sign-in chooser; picking
     // it posts OPEN_NOSTR_SIGNER back so we open window.nostr.js or ask the
     // extension. "extension" changes the option's label.
@@ -357,6 +498,25 @@
       resolveIframeLoaded();
     });
 
+    if (config._ownSigner) {
+      // Whose signer this is, and the way back, drawn by the bridge (#72): a
+      // shared browser's next user sees it, and it works whatever that signer does.
+      const bar = document.createElement("div");
+      bar.id = OWN_SIGNER_BAR_ID;
+      const label = document.createElement("span");
+      label.textContent = "Signer: " + new URL(config.bunkerOrigin).host;
+      label.title = "Chosen on this device: " + config.bunkerOrigin;
+      const back = document.createElement("button");
+      back.type = "button";
+      back.textContent = "Use site's";
+      back.title = "Use this site's signer again";
+      back.addEventListener("click", forgetOwnSigner);
+      bar.appendChild(label);
+      bar.appendChild(back);
+      containerEl.classList.add("nss-own");
+      containerEl.appendChild(bar);
+      applySize(authState === "loggedIn" ? "avatar" : "button");
+    }
     containerEl.appendChild(iframeEl);
 
     if (config.layout === "in-place" && config.mountSelector) {
@@ -391,6 +551,18 @@
   // (origin === "", kept for existing consumers), a "nostr-bridge:auth"
   // CustomEvent, and NostrBridge.onAuthChange callbacks. The last two only fire
   // when the state actually changes.
+  // A saved Web3Auth session didn't come back (expired, or the signer has no
+  // Web3Auth for this page): show the page signed out.
+  function endSessionRestore() {
+    if (!sessionRestoreProtect) return; // already cleared by AUTH_SUCCESS
+    sessionRestoreProtect = false;
+    authState = "loggedOut";
+    currentPubkey = null;
+    clearSession();
+    applySize("button");
+    emitAuthState(false, null);
+  }
+
   function emitAuthState(loggedIn, pubkey) {
     loggedIn = !!loggedIn;
     pubkey = loggedIn ? pubkey || null : null;
@@ -470,8 +642,16 @@
     const data = event.data;
     if (!data || typeof data !== "object") return;
 
+    // The signer's check that this page embeds it, where the browser can't tell
+    // it (Firefox, #67): answer with its nonce, to its origin only.
+    if (data.type === "SIGNER_PING" && typeof data.nonce === "string") {
+      event.source.postMessage({ type: "SIGNER_PONG", nonce: data.nonce }, event.origin);
+      return;
+    }
+
     // ── UI/State messages (custom schema) ────────────────────────────────────
     if (data.type === "AUTH_STATE" || data.type === "AUTH_SUCCESS") {
+      resolveIframeAnswered();
       setSignerSession(
         data.type === "AUTH_SUCCESS" || data.loggedIn ? data.pubkey || null : null,
       );
@@ -515,6 +695,16 @@
       if (sessionRestoreProtect && data.loggedIn) {
         sessionRestoreProtect = false;
       }
+      // Logging out of the user's own signer ends the choice (#72): the next
+      // person on a shared browser gets the site's signer.
+      if (config._ownSigner && activeMode === MODE_IFRAME) {
+        if (data.loggedIn) ownSignerSignedIn = true;
+        else if (ownSignerSignedIn) {
+          console.info("nostr-bridge: signed out of the user's own signer; back to the site's signer.");
+          forgetOwnSigner();
+          return;
+        }
+      }
       authState = data.loggedIn ? "loggedIn" : "loggedOut";
       currentPubkey = data.pubkey || null;
       // Only reset activeMode when not in WNJ mode; WNJ routing must not be
@@ -532,7 +722,27 @@
       return;
     }
 
+    // "Use my own signer" / "Use this site's signer" in the widget (#72): kept
+    // for this site, then the page reloads with that signer. The address is
+    // checked again here; an invalid one changes nothing.
+    if (data.type === "USE_SIGNER") {
+      const address = data.url === null ? null : signerAddress(data.url);
+      if (data.url !== null && !address) {
+        console.warn("nostr-bridge: ignoring an invalid signer address from the signer.");
+        return;
+      }
+      saveOwnSigner(address);
+      clearSession(); // the session belonged to the other signer
+      rememberProvider(null);
+      global.location.reload();
+      return;
+    }
+    if (data.type === "SIGN_IN_PROVIDER") {
+      rememberProvider(data.provider); // null (log out) or an unknown value forgets it
+      return;
+    }
     if (data.type === "AUTH_SUCCESS") {
+      if (config._ownSigner) ownSignerSignedIn = true; // its log out ends the choice (#72)
       if (authStateTimer) {
         clearTimeout(authStateTimer);
         authStateTimer = null;
@@ -581,7 +791,9 @@
         "nostr-bridge: signer error " + code + ": " + message +
           (hint ? "\n→ " + hint : "") + "\nDocs: " + DOCS_URL,
       );
-      if (code !== "LOGIN_FAILED") {
+      // A failed login (key export off, or shared sign-in paused) leaves extension and
+      // bunker sign-in working.
+      if (code !== "LOGIN_FAILED" && code !== "KEY_EXPORT_OFF" && code !== "SHARED_SIGN_IN_PAUSED") {
         signerError = "nostr-bridge: signer error " + code + ": " + message;
         // Setup failed before the iframe reported AUTH_STATE: fail queued calls
         // now with the real cause instead of after the AUTH_STATE timeout. Not
@@ -600,12 +812,35 @@
       return;
     }
     if (data.type === "SIGNER_HELLO") {
+      signerHello = true;
       // Signers older than the handshake never send it; they speak protocol 1.
       if (data.protocol !== PROTOCOL_VERSION)
         console.warn(
           "nostr-bridge: signer speaks protocol " + data.protocol + ", this script " +
             PROTOCOL_VERSION + ".\n→ " + SIGNER_ERROR_HINTS.PROTOCOL_UNSUPPORTED,
         );
+      // Which Google/Apple/X sign-in the page gets: "own" clientId, the
+      // signer's "shared" project, or "none". Signers older than shared mode
+      // don't say; for them it follows from the clientId.
+      const oauth = data.oauth || (config.clientId ? "own" : "none");
+      if (!config.clientId && !config.nostrOnly) {
+        if (oauth === "shared")
+          console.info(
+            "nostr-bridge: no clientId, so Google/Apple/X sign-in goes through the signer's " +
+              "shared project: every site using it gives a user the same npub. It is free while " +
+              "donations cover it and may be limited or become paid. Pass your own clientId " +
+              "for keys of your own, or nostrOnly: true to turn it off (pages without a clientId " +
+              "were Nostr-only before shared sign-in). Docs: " + DOCS_URL,
+          );
+        else
+          console.warn(
+            "nostr-bridge: no clientId, so Google/Apple/X sign-in is off; users sign in with a " +
+              "Nostr extension or bunker. To offer social login, pass your Web3Auth client ID. " +
+              "Docs: " + DOCS_URL,
+          );
+      }
+      // A saved Web3Auth session can't come back without Web3Auth.
+      if (oauth === "none" && activeMode === MODE_IFRAME) endSessionRestore();
       return;
     }
     if (data.type === "EVOLUSTR_SIGN") {
@@ -1116,16 +1351,17 @@
       );
       delete userConfig.registrarUrl;
     }
-    if (!userConfig.clientId) {
-      console.warn(
-        "nostr-bridge: no clientId, so Google/Apple/X sign-in is off; users sign in with a " +
-          "Nostr extension or bunker. To offer social login, pass your Web3Auth client ID. " +
-          "Docs: " + DOCS_URL,
-      );
+    // Without a clientId, the signer says in SIGNER_HELLO whether the page
+    // gets its shared sign-in; the "no clientId" notice is logged then.
+    if (userConfig.nostrOnly) {
+      if (userConfig.clientId) {
+        console.warn("nostr-bridge: nostrOnly turns Google/Apple/X sign-in off; ignoring clientId.");
+        delete userConfig.clientId;
+      }
       // forceIframe skips the extension and window.nostr.js, which are the
       // only sign-in left without Web3Auth.
       if (userConfig.forceIframe) {
-        console.warn("nostr-bridge: forceIframe needs a clientId; ignoring it.");
+        console.warn("nostr-bridge: forceIframe needs Google/Apple/X sign-in; ignoring it with nostrOnly.");
         userConfig.forceIframe = false;
       }
     }
@@ -1145,7 +1381,20 @@
     }
     const normalizedPath =
       bunkerUrl.pathname === "/" ? "" : bunkerUrl.pathname.replace(/\/$/, "");
-    const sanitizedOrigin = bunkerUrl.origin + normalizedPath;
+    let sanitizedOrigin = bunkerUrl.origin + normalizedPath;
+
+    // The user's own signer on this site (#72), unless the page is Nostr-only:
+    // it signs in with the user's own Web3Auth project, so the site's clientId
+    // and its account choice don't go to it.
+    const ownSigner = userConfig.nostrOnly ? null : loadOwnSigner();
+    const siteSigner = sanitizedOrigin;
+    if (ownSigner && ownSigner !== siteSigner) {
+      console.info("nostr-bridge: using the signer this user chose for this site: " + ownSigner);
+      sanitizedOrigin = ownSigner;
+      bunkerUrl = new URL(ownSigner);
+      delete userConfig.clientId;
+      delete userConfig.globalLogin;
+    }
 
     config = Object.assign(
       { layout: "floating", buttonSize: "standard", forceIframe: false },
@@ -1155,6 +1404,7 @@
         // Browsers report event.origin as scheme+host+port only (no path).
         // Store the bare origin separately for postMessage origin validation.
         _bunkerMessageOrigin: bunkerUrl.origin,
+        _ownSigner: sanitizedOrigin !== siteSigner,
       },
     );
 
@@ -1166,8 +1416,10 @@
     // sessionRestoreProtect immediately prevents the iframe's bootstrap false
     // from wiping the saved WNJ session before we can use it.
     let savedSession = loadSession();
-    // A Web3Auth session can't be restored without a clientId.
-    if (savedSession && savedSession.mode !== MODE_WNJ && !config.clientId) {
+    // A Web3Auth session can't be restored on a Nostr-only page. Without a
+    // clientId it may come back through the shared project; SIGNER_HELLO
+    // ends the wait if the signer has none.
+    if (savedSession && savedSession.mode !== MODE_WNJ && config.nostrOnly) {
       clearSession();
       savedSession = null;
     }
@@ -1453,15 +1705,7 @@
         // AUTH_STATE:false while Web3Auth restores its own session in the background.
         // Safety net: if AUTH_SUCCESS never arrives (session truly expired),
         // expire the protection and notify the portal as disconnected.
-        setTimeout(function () {
-          if (!sessionRestoreProtect) return; // already cleared by AUTH_SUCCESS
-          sessionRestoreProtect = false;
-          authState = "loggedOut";
-          currentPubkey = null;
-          clearSession();
-          applySize("button");
-          emitAuthState(false, null);
-        }, IFRAME_AUTH_STATE_TIMEOUT_MS);
+        setTimeout(endSessionRestore, IFRAME_AUTH_STATE_TIMEOUT_MS);
       }
 
       // Notify the portal so it shows the connected state on reload.
@@ -1485,6 +1729,18 @@
     } else {
       document.addEventListener("DOMContentLoaded", injectIframe);
     }
+
+    // The user's own signer didn't answer (#72): forget it and reload with the
+    // site's signer, or the widget would stay broken on this site.
+    if (config._ownSigner)
+      setTimeout(function () {
+        if (signerHello) return;
+        console.warn(
+          "nostr-bridge: the signer this user chose (" + config.bunkerOrigin + ") didn't answer; " +
+            "going back to the site's signer.",
+        );
+        forgetOwnSigner();
+      }, OWN_SIGNER_HELLO_MS);
   }
 
   // Opens the signer's sign-in modal, the same one the widget's "Sign in"
@@ -1512,6 +1768,15 @@
     // A pending session restore would swallow the iframe's AUTH_STATE:false.
     sessionRestoreProtect = false;
     await iframeLoaded;
+    // After a reload the bridge restores its saved session at once, before the
+    // iframe has restored its own: a LOGOUT sent then was lost, and the site
+    // stayed signed in (#121). Wait for the iframe's own state first.
+    await Promise.race([
+      iframeAnswered,
+      new Promise(function (resolve) {
+        setTimeout(resolve, IFRAME_AUTH_STATE_TIMEOUT_MS);
+      }),
+    ]);
     await new Promise(function (resolve) {
       var done = false;
       var unsubscribe = function () {};
@@ -1544,8 +1809,8 @@
   // option) initializes itself; an explicit init() afterwards gets the same promise.
   function autoInit() {
     var ds = currentScript && currentScript.dataset;
-    var keys = ["clientId", "bunkerOrigin", "layout", "buttonSize", "mountSelector"];
-    var flags = ["forceIframe", "poweredBy"];
+    var keys = ["clientId", "bunkerOrigin", "layout", "buttonSize", "mountSelector", "locale", "globalLogin", "signInUi"];
+    var flags = ["forceIframe", "poweredBy", "nostrOnly"];
     if (!ds || !keys.concat(flags).some(function (key) { return ds[key] !== undefined; }))
       return;
     var cfg = {};

@@ -21,9 +21,14 @@ id      = "c18dbae47fb04780ae6848013e804979"
 [vars]
 # Relays must keep kind 30078 events from this key: damus never took them and
 # snort answers OK but never returns them (every sync "missing");
-# relay.nostr.net stopped answering.
+# relay.nostr.net stopped answering; nostr.oxtr.dev refuses every write
+# ("mdb_txn_commit: Input/output error", C13, Nov 2026); nostr.bitcoiner.social
+# drops every event within a week (C13, #153). Replacements: C13 candidates (#150).
 # Keep bunker/src/lib/nostr.ts DEFAULT_REGISTRY_RELAYS in step.
-RELAY_URLS = "wss://nos.lol,wss://nostr.mom,wss://relay.primal.net,wss://nostr.bitcoiner.social,wss://nostr.oxtr.dev,wss://offchain.pub"
+# Emergency switch (#68): "true" accepts /register and /update without the
+# Web3Auth allowlist check while Web3Auth's settings can't be read. Off by default.
+# ALLOW_UNCHECKED = "true"
+RELAY_URLS = "wss://nos.lol,wss://nostr.mom,wss://relay.primal.net,wss://offchain.pub"
 
 # Daily registry sync: re-sends registry events to relays that lost or missed
 # them and refreshes the GET /health report.

@@ -2,6 +2,7 @@ node_modules/
 .wrangler/
 .history/
 dist/
+dist-fake/
 *.tsbuildinfo
 *.local
 .env
@@ -19,3 +20,4 @@ npm/LICENSE
 # Playwright output
 test-results/
 playwright-report/
+.vercel-out/

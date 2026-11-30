@@ -2,7 +2,7 @@
 // Generates the v1 derivation test vectors (#73, D2; check C12) with Node's own
 // HKDF, independent of the WebCrypto code in bunker/src/lib/derive.ts.
 //
-//   node scripts/derive-vectors.mjs > bunker/src/checks/vectors.json
+//   node scripts/derive-vectors.mjs > bunker/src/lib/derive.vectors.json
 //
 // The vectors are frozen at launch: regenerate only while v1 is a draft.
 
@@ -37,6 +37,9 @@ const LOGIN_KEYS = [
   "f3a1c5d2e4b6978899aabbccddeeff00112233445566778899aabbccddeeff01",
 ];
 
+// A site's own login key (a site with its own clientId), for the marker address (D7).
+const SITE_LOGIN_KEY = "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a";
+
 const vectors = LOGIN_KEYS.map((loginHex) => {
   const login = Buffer.from(loginHex, "hex");
   const root = secret(login, P + "root");
@@ -49,7 +52,16 @@ const vectors = LOGIN_KEYS.map((loginHex) => {
       canonical,
       markerKey: withPub(secret(root, P + "site-marker/" + canonical)),
       storeKey: hex(hkdf(root, P + "site-store/" + canonical)),
+      markerAddress: { siteLoginKey: SITE_LOGIN_KEY, d: hex(hkdf(Buffer.from(SITE_LOGIN_KEY, "hex"), P + "marker-address/" + canonical)) },
     })),
+    globalStoreKey: hex(hkdf(root, P + "global-store")),
+    // D25: keys of a linked sign-in, from that login's key (the global login key stands in here).
+    linked: {
+      envelopeKey: hex(hkdf(login, P + "envelope")),
+      envelopeOwner: hex(hkdf(login, P + "envelope-owner")),
+      pointerKey: withPub(secret(login, P + "pointer")),
+      pointerD: hex(hkdf(login, P + "pointer-d")),
+    },
     counterKey: withPub(secret(root, P + "counter")),
     configKey: withPub(secret(root, P + "config")),
     backupKey: hex(hkdf(root, P + "backup")),

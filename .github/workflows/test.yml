@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -29,11 +29,21 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      # A hook that misses a dependency keeps stale values (the logout of #117):
+      # an error. Deliberate exceptions carry a biome-ignore with the reason.
+      - name: Lint React hook dependencies
+        run: npm run lint:hooks
+
       # Builds the signer, type-checks the npm package, runs Playwright.
       - name: Test
         run: npm test
 
-      - uses: actions/upload-artifact@v4
+      # Prompts in a popup (shared sign-in, or VITE_POPUP_CONFIRM=always): a
+      # second build, with the clickjacking tests that need it (#62).
+      - name: Test prompts in a popup
+        run: VITE_POPUP_CONFIRM=always npm run build && VITE_POPUP_CONFIRM=always npx playwright test tests/clickjacking.spec.js
+
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces

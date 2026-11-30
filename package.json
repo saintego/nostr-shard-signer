@@ -10,19 +10,27 @@
     "npm"
   ],
   "scripts": {
-    "build": "npm run build --workspace=bunker",
+    "build": "VITE_HOSTED_SHARED=1 VITE_CHECKS=1 npm run build --workspace=bunker && npm run build:fake --workspace=bunker",
     "dev:bunker": "npm run dev --workspace=bunker",
     "dev:registrar": "npm run dev --workspace=registrar",
     "local": "./scripts/local.sh",
     "test": "npm run build && npm run test:types && playwright test",
     "test:e2e": "playwright test",
-    "test:types": "npm run sync-files --workspace=npm && tsc -p tests/types"
+    "test:types": "npm run sync-files --workspace=npm && tsc -p tests/types",
+    "lint": "biome lint .",
+    "lint:hooks": "biome lint --only=correctness/useExhaustiveDependencies --error-on-warnings bunker/src",
+    "lint:changed": "biome lint --changed --since=origin/shared-mode",
+    "lint:fix": "biome lint --write .",
+    "format": "biome format --write ."
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.8",
     "@playwright/test": "^1.64.0",
-    "serve": "^14.2.6"
+    "serve": "^14.2.8"
   },
   "overrides": {
-    "vite": "^7.3.6"
+    "@metamask/utils": {
+      "uuid": "^11.1.1"
+    }
   }
 }
