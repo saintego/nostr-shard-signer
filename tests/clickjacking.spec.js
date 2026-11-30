@@ -76,6 +76,21 @@ test.describe("prompts", () => {
   test.describe("in a popup", () => {
     test.skip(!POPUP_PROMPTS, "needs shared sign-in or a build with VITE_POPUP_CONFIRM=always");
 
+    /**
+     * Clicks an answer in the popup, which closes itself at once: sometimes
+     * before Playwright's click returns ("Target page … has been closed").
+     * The close is the expected outcome, so wait for it alongside the click.
+     */
+    const answer = (popup, name) =>
+      Promise.all([
+        popup.waitForEvent("close"),
+        popup.getByRole("button", { name }).click().catch((e) => {
+          if (!/closed/.test(String(e))) throw e;
+        }),
+      ]);
+    const keyAnswer = (page) =>
+      expect.poll(() => page.evaluate(() => window.keyAnswer ?? null)).not.toBeNull();
+
     test("the iframe only offers to review; the answer comes from the popup", async ({ page }) => {
       const review = signer(page).locator("#review-request");
       await expect(review).toBeEnabled({ timeout: 3000 });
@@ -83,7 +98,8 @@ test.describe("prompts", () => {
       const popupOpened = page.waitForEvent("popup");
       await review.click();
       const popup = await popupOpened;
-      await popup.getByRole("button", { name: "Don't allow" }).click();
+      await answer(popup, "Don't allow");
+      await keyAnswer(page);
       expect(await page.evaluate(() => window.keyAnswer)).toMatch(/didn't allow/);
     });
 
@@ -93,12 +109,13 @@ test.describe("prompts", () => {
       const popupOpened = page.waitForEvent("popup");
       await review.click();
       const popup = await popupOpened;
-      await popup.getByRole("button", { name: "Create passkey" }).click();
+      await answer(popup, "Create passkey");
       // The signer goes on to read its key vault, which fails offline: the
       // answer was "allow", not a refusal.
-      const answer = await page.evaluate(() => window.keyAnswer);
-      expect(answer).not.toMatch(/didn't allow/);
-      expect(answer).toMatch(/relay/);
+      await keyAnswer(page);
+      const result = await page.evaluate(() => window.keyAnswer);
+      expect(result).not.toMatch(/didn't allow/);
+      expect(result).toMatch(/relay/);
     });
 
     test("the embedding page can't reach the popup by its old name (#77)", async ({ page, context }) => {
