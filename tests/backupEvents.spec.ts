@@ -2,11 +2,7 @@
 // again" (#146).
 import { expect, test } from '@playwright/test';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
-import {
-  collectBackupEvents,
-  eventsToPublish,
-  newestPerAddress,
-} from '../bunker/src/lib/backupEvents.ts';
+import { collectBackupEvents, newestPerAddress } from '../bunker/src/lib/backupEvents.ts';
 import {
   buildBackupFile,
   openBackupFile,
@@ -46,14 +42,6 @@ test('collects vaults, the counter, profiles and pointers; no other app data', a
   const ids = kept.events.map((e) => e.id).sort();
   expect(ids).toEqual([vault.id, profile.id, follows.id, counter.id].sort());
   expect(kept.pointers.map((e) => e.id)).toEqual([pointer.id]);
-});
-
-test('old link pointers are sent only when the user asks', () => {
-  const kept = { events: [ev(0, 1)], pointers: [ev(30078, 1, [['d', 'p']])] };
-  const now = Date.parse('2026-12-31T00:00:00Z');
-  expect(eventsToPublish(kept, '2026-12-20T00:00:00Z', now, false)).toHaveLength(2); // 11 days
-  expect(eventsToPublish(kept, '2026-10-01T00:00:00Z', now, false)).toHaveLength(1); // 91 days
-  expect(eventsToPublish(kept, '2026-10-01T00:00:00Z', now, true)).toHaveLength(2);
 });
 
 test('the backup file carries the events through encryption', async () => {

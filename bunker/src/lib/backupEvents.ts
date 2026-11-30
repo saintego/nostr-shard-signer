@@ -76,21 +76,5 @@ export async function collectBackupEvents(
   return { events, pointers: newestPerAddress(pointers) };
 }
 
-/** Days after which a backup's link pointers are left out unless the user asks (#146). */
+/** Days after which a backup's link pointers are left out unless the user ticks them (#146, lib/republish.ts). */
 export const POINTERS_FRESH_DAYS = 30;
-
-/**
- * What "Publish again" sends: every kept event, and the link pointers only
- * when the backup is recent or the user chose to. An old pointer can bring
- * back a link removed after the backup, if relays lost the newer one.
- */
-export function eventsToPublish(
-  kept: BackupEvents,
-  backupAt: string,
-  now: number,
-  includeOldPointers: boolean
-): Event[] {
-  const ageDays = (now - Date.parse(backupAt)) / 86_400_000;
-  const pointers = ageDays <= POINTERS_FRESH_DAYS || includeOldPointers ? kept.pointers : [];
-  return [...kept.events, ...pointers].filter((e) => validSignature(e));
-}
