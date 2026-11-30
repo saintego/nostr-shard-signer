@@ -1,4 +1,4 @@
-import { SimplePool, finalizeEvent } from "nostr-tools";
+import { finalizeEvent } from "nostr-tools";
 import type { UserProfile } from "../types";
 
 export const DEFAULT_PUBLISH_RELAYS = [
@@ -97,23 +97,4 @@ export function newestProfile(
     }
   }
   return null;
-}
-
-export async function fetchProfile(
-  pubkeyHex: string,
-  relays = DEFAULT_PUBLISH_RELAYS,
-): Promise<UserProfile | null> {
-  const pool = new SimplePool();
-  try {
-    const events = await pool.querySync(
-      relays,
-      { authors: [pubkeyHex], kinds: [0], limit: 1 },
-      { maxWait: 5000 },
-    );
-    return newestProfile(events);
-  } catch (_) {
-    return null;
-  } finally {
-    pool.close(relays);
-  }
 }
