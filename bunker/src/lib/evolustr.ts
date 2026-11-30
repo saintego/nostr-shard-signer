@@ -27,6 +27,7 @@ import {
 } from '../vendor/evolustr/evolustr.js';
 import { openPasskeyPopup, popupPasskeys } from './passkeyPopup';
 import { type GestureReason, passkeyRules } from './passkeyRules';
+import { signerKeyFor } from './signerKey';
 
 export { isProtectedEvent } from '../vendor/evolustr/evolustr.js';
 export type { EvolustrSigner, ConfirmRequest };
@@ -233,8 +234,9 @@ export const createHostSigner = (o: HostOptions): EvolustrSigner =>
         // doesn't hold up unlocking (evolustr #60, #111). "No vault" and every
         // write still wait for every relay (evolustr #62, #135).
         relayQuorum: Math.min(3, o.relays.length),
-        // The origin of this signer, the same on every site that embeds it.
-        signerKey: location.origin,
+        // A fixed name, not this origin: the same vaults on every origin of the
+        // hosted signer (#154, D16, D18). Self-hosted copies use their own.
+        signerKey: signerKeyFor(location.origin),
         getPublicKey: async () => o.pubkey,
         sign: o.sign,
         ...(o.getSecretKey ? { getSecretKey: o.getSecretKey } : {}),
