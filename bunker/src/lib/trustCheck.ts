@@ -124,8 +124,10 @@ async function currentAt(
       ? { kinds: [evt.kind], authors: [pubkey], '#d': [dTag(evt.tags)] }
       : { kinds: [evt.kind], authors: [pubkey] };
     // Counted answers (#141): relays that can't be reached, or one relay
-    // answering empty, are no proof that nothing is there (D13).
-    const events = await queryRelays(filter, all);
+    // answering empty, are no proof that nothing is there (D13). Every relay
+    // (#176): a fast relay's older version mustn't decide over a newer one
+    // on a slower relay (often the user's own), since a write builds on it.
+    const events = await queryRelays(filter, all, { all: true });
     if (events === null) return undefined;
     const newest = events.sort((a, b) => b.created_at - a.created_at)[0];
     return newest ? { id: newest.id, tags: newest.tags, content: newest.content } : null;

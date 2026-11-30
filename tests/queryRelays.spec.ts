@@ -44,3 +44,19 @@ test('nothing on any relay: "nothing there" once every relay answered', async ()
   expect(await queryEach(URLS, answerOf)).toEqual([]);
   expect(Date.now() - start).toBeGreaterThanOrEqual(300); // it waited for the slowest
 });
+
+test("#176: with all, a fast relay's older version doesn't stop the read; the slow newer one is there", async () => {
+  const v1 = { id: 'v1', created_at: 1 } as Event;
+  const v2 = { id: 'v2', created_at: 2 } as Event;
+  const answerOf = (relay: string): Promise<Event[]> =>
+    new Promise((r) =>
+      setTimeout(() => r(relay === 'wss://slow' ? [v2] : [v1]), relay === 'wss://slow' ? 300 : 5)
+    );
+  // Without all, the quorum stops at the old version.
+  expect((await queryEach(URLS, answerOf))?.map((e) => e.id)).toEqual(['v1']);
+  // With all (the trust rule, markers, relisting), the newer one is in the answer.
+  expect((await queryEach(URLS, answerOf, { all: true }))?.map((e) => e.id).sort()).toEqual([
+    'v1',
+    'v2',
+  ]);
+});

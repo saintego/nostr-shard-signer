@@ -3,7 +3,7 @@
 // widget keeps of them (#138). Split out of globalAccount.ts.
 
 import { deriveIdentity } from './derive';
-import { pointerAddress } from './envelope';
+import { type EnvelopeBody, newer, pointerAddress, pointerFilter, readCopy } from './envelope';
 import type { AccountDeps, GlobalAccount } from './globalAccount';
 import type { GlobalList, LinkRecord, ListedIdentity } from './globalListModel';
 import {
@@ -53,6 +53,21 @@ export async function openAccountLinks(
     }
     return { kind: 'restricted', identities };
   };
+  /**
+   * Whether the login was unlinked after the version it signed in with, on any
+   * relay (#176): a fast relay may still hold the old full pointer. Unknown
+   * counts as yes: relisting is a convenience, undoing an unlink isn't.
+   */
+  const unlinkedSince = async (via: { readonly login: Login; readonly version: number }) => {
+    const address = await pointerAddress(via.login.key);
+    const events = await (deps.queryAll ?? deps.query)(pointerFilter(address));
+    if (events === null) return true;
+    let newest: EnvelopeBody | null = null;
+    for (const e of events)
+      if (e.pubkey === address.pubkey)
+        newest = newer(newest, await readCopy(e.content, via.login.key));
+    return newest !== null && 'unlinked' in newest && newest.version > via.version;
+  };
   // Re-send the stored pointers, linked and unlinked (review 8, item 9).
   if (links.length && deps.scope !== 'site')
     void deps.publish(storedPointers(links)).catch(() => {});
@@ -62,7 +77,7 @@ export async function openAccountLinks(
   // (#142). Not from an unsynced list, which would add duplicates.
   let relistedLink: GlobalAccount['relistedLink'] = null;
   const listSynced = list.synced === 'Synced' || list.synced === 'NoRelays';
-  if (!via && deps.viaLogin && listSynced) {
+  if (!via && deps.viaLogin && listSynced && !(await unlinkedSince(deps.viaLogin))) {
     const { login, version } = deps.viaLogin;
     // Sealed once more (#158): a record rebuilt from the login has no pointer
     // event, so the backup would hold none for it. Without the primary here,

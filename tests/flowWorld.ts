@@ -76,6 +76,8 @@ export function world() {
     deps,
     relay,
     offline: () => (answered = false),
+    /** Every login's Evolu copy is gone (Evolu's relay was wiped). */
+    wipeCopies: () => copies.clear(),
     /** Every list forgets its link records (a lost or half-written list, #142). */
     dropLinks: () => {
       for (const st of lists.values()) st.links = [];

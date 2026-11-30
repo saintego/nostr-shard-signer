@@ -198,7 +198,8 @@ export async function openGlobalAccountFromRoot(
   const [rows, counterEvents, markerEvents, copyEvents] = await Promise.all([
     list.load(),
     deps.query(counterFilter(counterPub)),
-    address ? deps.query(markerFilter(address)) : Promise.resolve(null),
+    // Every relay (#176): a stale "paired" mustn't hide a newer "unpaired".
+    address ? (deps.queryAll ?? deps.query)(markerFilter(address)) : Promise.resolve(null),
     deps.query(listCopyFilter(counterPub)),
   ]);
   const complete = list.synced === 'Synced' || list.synced === 'NoRelays'; // NoRelays: sync off on purpose (tests)

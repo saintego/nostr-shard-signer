@@ -160,3 +160,29 @@ test('#145: identities opened by a restricted link count as used elsewhere; the 
     true
   );
 });
+
+test("#176: a link unlinked on a slower relay isn't listed again from a fast relay's old pointer", async () => {
+  const w = world();
+  const google = login('google', 'a…@gmail.com');
+  const own = await openOwn(google, SITE, w.deps);
+  if (own.step !== 'account') throw new Error(own.step);
+  await own.account.pair(own.account.list[0]?.pubkey ?? '');
+  const apple = login('apple', 'a…@icloud.com');
+  await own.account.link(apple.login, 'full');
+  const before = w.relay.length;
+  await own.account.unlink(own.account.links[0]?.pointerPubkey ?? '');
+  const later = new Set(w.relay.slice(before).map((e) => e.id));
+  // Evolu wiped; the fast relays still hold the old full pointer, only a slower one the "unlinked".
+  w.dropLinks();
+  w.wipeCopies();
+  const deps = {
+    ...w.deps,
+    query: async (f: Parameters<typeof w.deps.query>[0]) =>
+      ((await w.deps.query(f)) ?? []).filter((e) => !later.has(e.id)),
+    queryAll: w.deps.query,
+  };
+  const viaApple = await afterLogin(apple, SITE, deps);
+  if (viaApple.step !== 'account') throw new Error(viaApple.step);
+  expect(viaApple.account.relistedLink).toBeNull();
+  expect(viaApple.account.links).toEqual([]);
+});
