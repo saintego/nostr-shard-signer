@@ -80,6 +80,25 @@ export async function publishProfile(
   await Promise.any(relays.map((r) => publishToRelay(r, event)));
 }
 
+/**
+ * The newest readable profile among the relays' answers (#198): relays can
+ * hold different versions, and the first to answer isn't the newest.
+ */
+export function newestProfile(
+  events: readonly { created_at: number; content: string }[],
+): UserProfile | null {
+  for (const e of [...events].sort((a, b) => b.created_at - a.created_at)) {
+    try {
+      const profile = JSON.parse(e.content) as unknown;
+      if (profile && typeof profile === "object" && !Array.isArray(profile))
+        return profile as UserProfile;
+    } catch {
+      // not JSON: try the next one
+    }
+  }
+  return null;
+}
+
 export async function fetchProfile(
   pubkeyHex: string,
   relays = DEFAULT_PUBLISH_RELAYS,
@@ -91,8 +110,7 @@ export async function fetchProfile(
       { authors: [pubkeyHex], kinds: [0], limit: 1 },
       { maxWait: 5000 },
     );
-    if (!events.length) return null;
-    return JSON.parse(events[0].content) as UserProfile;
+    return newestProfile(events);
   } catch (_) {
     return null;
   } finally {

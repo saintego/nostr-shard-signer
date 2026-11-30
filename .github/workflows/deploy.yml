@@ -95,14 +95,14 @@ jobs:
           cp portal/signerMoved.html _site/signer.html
           cp portal/signerMoved.html _site/restore/index.html
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       # Sites that load the bridge from jsDelivr (@main) would otherwise get the
       # cached old copy for up to 12h while the new signer is already live.
