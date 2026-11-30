@@ -9,6 +9,7 @@ import * as nip04 from 'nostr-tools/nip04';
 import * as nip44 from 'nostr-tools/nip44';
 import { isProtectedEvent } from '../vendor/evolustr/evolustr.js';
 import { requiresConfirmation } from './approval';
+import { writeRelays } from './profileRead';
 import { queryRelays } from './relayPublish';
 import {
   addedEntries,
@@ -101,11 +102,7 @@ async function relaysFor(pool: SimplePool, pubkey: string, base: string[]): Prom
     const list = await withTimeout(
       pool.querySync(base, { kinds: [10002], authors: [pubkey], limit: 1 })
     );
-    const newest = list.sort((a, b) => b.created_at - a.created_at)[0];
-    const write = (newest?.tags ?? [])
-      .filter((t) => t[0] === 'r' && t[2] !== 'read')
-      .map((t) => t[1] ?? '');
-    return [...new Set([...base, ...write.filter((u) => u.startsWith('wss://'))])];
+    return [...new Set([...base, ...writeRelays(list)])];
   } catch {
     return base;
   }

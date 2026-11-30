@@ -23,7 +23,8 @@ import { useSyncedApps } from './useSyncedApps';
 import { useSignerTab } from './useSignerTab';
 import type { GestureReason } from './lib/passkeyRules';
 import type { KeyMaterial } from './lib/web3auth';
-import { fetchProfile, publishProfile, DEFAULT_PUBLISH_RELAYS, DEFAULT_REGISTRY_RELAYS } from './lib/nostr';
+import { publishProfile, DEFAULT_PUBLISH_RELAYS, DEFAULT_REGISTRY_RELAYS } from './lib/nostr';
+import { readProfile } from './lib/profileRead';
 import { processRpc } from './lib/crypto';
 import { decideRequest, refusalMessage } from './lib/trustCheck'; // the trust rule (#85)
 import { loadAutoApproveKinds, saveAutoApproveKinds } from './lib/approval';
@@ -218,7 +219,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
 
         setUserProfile({}); // not the previous identity's while this one's loads (#84)
         setProfileLoading(true);
-        const profile = await fetchProfile(km.publicKeyHex, publishRelays).finally(() => setProfileLoading(false));
+        const profile = await readProfile(km.publicKeyHex, publishRelays).finally(() => setProfileLoading(false));
         // Prefer Nostr kind-0 fields; fall back to the OAuth profile (e.g. Google name/avatar).
         const mergedProfile = profile
             ? { ...profile, name: profile.name || w3aProfile?.name, picture: profile.picture || w3aProfile?.picture }
@@ -320,7 +321,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
                 setKeyInfo({ publicKeyHex: pk, nsecStr: '', npubStr: npubEncode(pk) });
                 postToParent({ type: 'AUTH_STATE', loggedIn: true, pubkey: pk });
                 setView('avatar');
-                fetchProfile(pk, publishRelays)
+                readProfile(pk, publishRelays)
                     .then(profile => { if (profile) setUserProfile(profile); })
                     .catch(() => { /* ignore */ });
                 return;
