@@ -35,6 +35,8 @@ interface Props {
   readonly onUnlink: (pointerPubkey: string) => Promise<void>;
   /** Signed in through a link: who created the account (D25). */
   readonly createdWith?: { readonly provider: string; readonly masked: string } | null;
+  /** The identity the site uses now: kept when Manage's Done applies the changes (#192). */
+  readonly activePubkey?: string;
 }
 
 const hostOf = (origin: string | null) => {
@@ -62,6 +64,7 @@ export function WelcomeBackView({
   onFinish,
   onError,
   initialMode = 'choose',
+  activePubkey,
   restoreAddress,
   onBackedUp,
   onLinkProvider,
@@ -110,7 +113,7 @@ export function WelcomeBackView({
         host={host}
         signInProfile={signInProfile}
         busy={busy}
-        onBack={() => setMode('choose')}
+        onBack={() => setMode(initialMode === 'manage' ? 'manage' : 'choose')}
         onCreate={(label, profile) =>
           run(async () => onFinish((await account.create(label, profile)).pubkey))
         }
@@ -142,6 +145,9 @@ export function WelcomeBackView({
         <p className="np-hint">
           {format(paired.length ? m.unpairHint : m.noneLeft, { site: host })}
         </p>
+        {initialMode === 'manage' && (
+          <p className="np-hint">{format(m.applyHint, { site: host })}</p>
+        )}
         {others.length > 0 && (
           <>
             <h3 className="np-label">{m.others}</h3>
@@ -164,9 +170,24 @@ export function WelcomeBackView({
         )}
         <button
           type="button"
+          className="np-button np-outlined"
+          disabled={busy}
+          onClick={() => setMode('create')}
+        >
+          {m.create}
+        </button>
+        <button
+          type="button"
           className="np-button np-filled"
           disabled={busy}
-          onClick={() => (paired.length ? setMode('choose') : onFinish('none'))}
+          onClick={() => {
+            // Opened for "Add or manage identities": Done applies the changes on
+            // the site and closes (#192). From Welcome back, back to the list.
+            if (!paired.length) return onFinish('none');
+            if (initialMode !== 'manage') return setMode('choose');
+            const keep = paired.find((i) => i.pubkey === activePubkey) ?? paired[0];
+            onFinish(keep?.pubkey ?? 'none');
+          }}
         >
           {m.done}
         </button>
