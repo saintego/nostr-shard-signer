@@ -16,5 +16,22 @@
     <p>The signer is now at <strong>https://signer.shardsigner.com</strong>.</p>
     <p>Sites load it with <code>https://signer.shardsigner.com/nostr-bridge.js</code>.</p>
     <p>Restoring an account: <a href="https://signer.shardsigner.com/restore/">signer.shardsigner.com/restore/</a>.</p>
+    <script>
+      // An old bridge that still frames this address: tell it why, so it logs the
+      // reason in the site's console and fails at once instead of timing out.
+      // The message is public; it carries nothing of the user's.
+      if (window.parent !== window) {
+        window.parent.postMessage(
+          {
+            type: "SIGNER_ERROR",
+            code: "SIGNER_MOVED",
+            message:
+              "The signer moved to https://signer.shardsigner.com. Load " +
+              "https://signer.shardsigner.com/nostr-bridge.js, and drop bunkerOrigin if you set it to the old address.",
+          },
+          "*",
+        );
+      }
+    </script>
   </body>
 </html>

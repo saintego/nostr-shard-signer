@@ -975,7 +975,7 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 
 ### Unreleased: shared sign-in (npm 0.2.0)
 
-**The hosted signer moved to its own origin, `https://signer.shardsigner.com` (#60).** It was `https://saintego.github.io/nostr-shard-signer`, which it shared with the portal, the examples and other sites. The bridge's default `bunkerOrigin` follows; load the bridge from `https://signer.shardsigner.com/nostr-bridge.js`. With your own `clientId`, add `https://signer.shardsigner.com` to the project's Web3Auth allowlist, or sign-in fails with `WEB3AUTH_INIT_FAILED`. Users' keys don't change (they depend on the `clientId`), but passkeys made for the old address don't carry over.
+**The hosted signer moved to its own origin, `https://signer.shardsigner.com` (#60).** It was `https://saintego.github.io/nostr-shard-signer`, which it shared with the portal, the examples and other sites. The bridge's default `bunkerOrigin` follows; load the bridge from `https://signer.shardsigner.com/nostr-bridge.js`. With your own `clientId`, add `https://signer.shardsigner.com` to the project's Web3Auth allowlist, or sign-in fails with `WEB3AUTH_INIT_FAILED`. Users' keys don't change (they depend on the `clientId`), but passkeys made for the old address don't carry over. `https://saintego.github.io/nostr-shard-signer/nostr-bridge.js`, jsDelivr `@main` and the npm package already load the new bridge; a copy of an old bridge, or `bunkerOrigin` set to the old address, gets `SIGNER_MOVED` in the console.
 
 **Changed behaviour, for pages that pass no `clientId`:**
 
