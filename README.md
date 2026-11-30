@@ -546,7 +546,8 @@ For a signer of your own, for your sites with their own Web3Auth `clientId` and 
 
 A user who runs their own copy of this signer, with their own Web3Auth project as its shared project (`SHARED_CLIENT_ID`), can use it on any site that embeds the bridge ([#72](https://github.com/saintego/nostr-shard-signer/issues/72)). Under Web3Auth's sign-in panel, the widget offers **"Use my own signer"**: the user enters their signer's address, the page reloads, and from then on the bridge frames their signer on that site instead of the site's.
 
-- **Kept per site,** in the page's `localStorage` (`nostr-bridge:signer`). The user's signer offers **"Use this site's signer"** in the same place to go back.
+- **Kept per site,** in the page's `localStorage` (`nostr-bridge:signer`), **until the user logs out** of their signer there: the page then reloads with the site's signer, so the next person on a shared browser doesn't sign in through someone else's signer.
+- **Visible:** while signed out and during sign-in, the bridge draws a bar above the widget, "Signer: `<host>`", with **"Use site's"** to go back. The bridge draws it, not the chosen signer, so it shows even if that signer is old, broken or hostile. The user's signer also offers "Use this site's signer" under its sign-in panel.
 - **The site's `clientId` and `globalLogin` aren't sent to it:** it signs in with the user's own project, so they get their own keys there.
 - **Not on Nostr-only pages** (`nostrOnly`), which offer no Google/Apple/X sign-in.
 - **A signer that doesn't answer** within 15 s (a mistyped address, or it's down) is forgotten, and the page reloads with the site's signer.

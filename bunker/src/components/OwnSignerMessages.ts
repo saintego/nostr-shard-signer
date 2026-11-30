@@ -10,7 +10,8 @@ export const ownSignerMessages = defineMessages('ownSigner', {
     'If you run your own copy of this signer, enter its address. {site} will then use it for you, with your own sign-in setup. {site} can’t see your keys.',
   label: 'Your signer’s address',
   placeholder: 'signer.example.com',
-  reload: 'The page reloads once. To come back, choose “Use this site’s signer” in your signer.',
+  reload:
+    'The page reloads once. A bar above the sign-in button then shows your signer. Logging out, or “Use site’s” in that bar, goes back to this site’s signer.',
   use: 'Use it',
   cancel: 'Cancel',
   invalid: 'That isn’t a web address.',

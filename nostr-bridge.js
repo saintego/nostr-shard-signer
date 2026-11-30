@@ -199,6 +199,7 @@
   let wnjDisconnectFn = null; // set inside init() when WNJ is loaded; callable from onMessage
   let signerError = null; // set when signer.html reports a setup error before AUTH_STATE
   let signerHello = false; // the signer answered SIGNER_HELLO
+  let ownSignerSignedIn = false; // the user's own signer reported a sign-in on this page (#72)
   let nativeNostrRef = null; // NIP-07 extension found on the page at init, if any
   let nativeWatchInstalled = false; // visibilitychange disconnect probe added
   let initPromise = null; // first init() call's promise; later calls return it
@@ -269,6 +270,9 @@
   // How long the chosen signer has to answer before the bridge goes back to
   // the site's signer (a mistyped address, or the signer is down).
   const OWN_SIGNER_HELLO_MS = 15000;
+  // The bar above the widget that says whose signer this is (#72).
+  const OWN_SIGNER_BAR_ID = "nostr-signer-own";
+  const OWN_SIGNER_BAR_H = 26;
   function signerAddress(value) {
     if (typeof value !== "string" || value.length > 200) return null;
     let url;
@@ -295,6 +299,13 @@
       if (address) localStorage.setItem(OWN_SIGNER_KEY, address);
       else localStorage.removeItem(OWN_SIGNER_KEY);
     } catch (_) {}
+  }
+  /** Back to the site's signer (#72): forget the choice and the session it made, and reload. */
+  function forgetOwnSigner() {
+    saveOwnSigner(null);
+    clearSession();
+    rememberProvider(null);
+    global.location.reload();
   }
   function loadSession() {
     try {
@@ -344,6 +355,14 @@
     }
     if (!dims) return;
     if (state === "modal" && height) dims = { w: dims.w, h: height };
+    // The user's own signer (#72): the bar above the frame, except behind the
+    // avatar (signed in, the owner's own choice).
+    const bar = document.getElementById(OWN_SIGNER_BAR_ID);
+    if (bar) {
+      const shown = state !== "avatar";
+      bar.style.display = shown ? "flex" : "none";
+      if (shown && typeof dims.h === "number") dims = { w: dims.w, h: dims.h + OWN_SIGNER_BAR_H };
+    }
     containerEl.style.width =
       typeof dims.w === "number" ? dims.w + "px" : dims.w;
     containerEl.style.height =
@@ -380,6 +399,21 @@
       // opaque white backdrop behind the (transparent) signer, turning the
       // button into a white box. Matching schemes keeps the iframe transparent.
       "  color-scheme: normal;",
+      "}",
+      // The user's own signer (#72): a bar above the frame, from the bridge
+      // itself, so it shows even if that signer is old, broken or hostile.
+      "#" + CONTAINER_ID + ".nss-own { display: flex; flex-direction: column; }",
+      "#" + CONTAINER_ID + ".nss-own #" + IFRAME_ID + " { flex: 1; height: auto; min-height: 0; }",
+      "#" + OWN_SIGNER_BAR_ID + " {",
+      "  flex: none; height: " + OWN_SIGNER_BAR_H + "px; box-sizing: border-box;",
+      "  display: flex; align-items: center; gap: 6px; padding: 0 10px;",
+      "  font: 12px/1 system-ui, -apple-system, sans-serif;",
+      "  background: #fff4d6; color: #5c4400;",
+      "}",
+      "#" + OWN_SIGNER_BAR_ID + " span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+      "#" + OWN_SIGNER_BAR_ID + " button {",
+      "  flex: none; padding: 0; border: none; background: none; font: inherit; font-weight: 600;",
+      "  color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap;",
       "}",
     ].join("\n");
     document.head.appendChild(style);
@@ -464,6 +498,25 @@
       resolveIframeLoaded();
     });
 
+    if (config._ownSigner) {
+      // Whose signer this is, and the way back, drawn by the bridge (#72): a
+      // shared browser's next user sees it, and it works whatever that signer does.
+      const bar = document.createElement("div");
+      bar.id = OWN_SIGNER_BAR_ID;
+      const label = document.createElement("span");
+      label.textContent = "Signer: " + new URL(config.bunkerOrigin).host;
+      label.title = "Chosen on this device: " + config.bunkerOrigin;
+      const back = document.createElement("button");
+      back.type = "button";
+      back.textContent = "Use site's";
+      back.title = "Use this site's signer again";
+      back.addEventListener("click", forgetOwnSigner);
+      bar.appendChild(label);
+      bar.appendChild(back);
+      containerEl.classList.add("nss-own");
+      containerEl.appendChild(bar);
+      applySize(authState === "loggedIn" ? "avatar" : "button");
+    }
     containerEl.appendChild(iframeEl);
 
     if (config.layout === "in-place" && config.mountSelector) {
@@ -642,6 +695,16 @@
       if (sessionRestoreProtect && data.loggedIn) {
         sessionRestoreProtect = false;
       }
+      // Logging out of the user's own signer ends the choice (#72): the next
+      // person on a shared browser gets the site's signer.
+      if (config._ownSigner && activeMode === MODE_IFRAME) {
+        if (data.loggedIn) ownSignerSignedIn = true;
+        else if (ownSignerSignedIn) {
+          console.info("nostr-bridge: signed out of the user's own signer; back to the site's signer.");
+          forgetOwnSigner();
+          return;
+        }
+      }
       authState = data.loggedIn ? "loggedIn" : "loggedOut";
       currentPubkey = data.pubkey || null;
       // Only reset activeMode when not in WNJ mode; WNJ routing must not be
@@ -679,6 +742,7 @@
       return;
     }
     if (data.type === "AUTH_SUCCESS") {
+      if (config._ownSigner) ownSignerSignedIn = true; // its log out ends the choice (#72)
       if (authStateTimer) {
         clearTimeout(authStateTimer);
         authStateTimer = null;
@@ -1675,9 +1739,7 @@
           "nostr-bridge: the signer this user chose (" + config.bunkerOrigin + ") didn't answer; " +
             "going back to the site's signer.",
         );
-        saveOwnSigner(null);
-        clearSession();
-        global.location.reload();
+        forgetOwnSigner();
       }, OWN_SIGNER_HELLO_MS);
   }
 

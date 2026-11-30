@@ -594,6 +594,11 @@ test.describe('use my own signer (#72)', () => {
     expect(src.searchParams.get('ownSigner')).toBe('1');
     expect(src.searchParams.get('clientId')).toBeNull();
 
+    // The bridge's bar says whose signer this is.
+    const bar = page.locator('#nostr-signer-own');
+    await expect(bar).toContainText('Signer: own-signer.test');
+    await snap(page, 'own signer bar');
+
     // Its own sign-in panel offers the way back.
     await signer.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(signer.getByRole('dialog', { name: 'Web3Auth sign-in' })).toBeVisible();
@@ -629,5 +634,41 @@ test.describe('a chosen signer that does not answer (#72)', () => {
     await expect
       .poll(() => page.locator('#nostr-signer-iframe').getAttribute('src'))
       .toContain(`${SECURE_BUNKER}/signer.html`);
+  });
+});
+
+test.describe("the user's own signer on a shared browser (#72)", () => {
+  test("logging out of it, or \"Use site's\" in the bridge's bar, goes back to the site's signer", async ({
+    page,
+    pages,
+  }) => {
+    const OWN = `${OWN_SIGNER_ORIGIN}/nostr-shard-signer`;
+    const frameSrc = () => page.locator('#nostr-signer-iframe').getAttribute('src');
+    await openApp(page, pages);
+    await page.evaluate((own) => localStorage.setItem('nostr-bridge:signer', own), OWN);
+    let signer = await openApp(page, pages);
+    await expect.poll(frameSrc).toContain(`${OWN}/signer.html`);
+
+    // Signed in through it, then logged out: the choice ends.
+    await signUp(page, signer);
+    await expect(page.locator('#nostr-signer-own')).toBeHidden(); // behind the avatar
+    const reloaded = page.waitForEvent('load');
+    await expect(async () => {
+      await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+      await signer.getByRole('button', { name: 'Log out' }).first().click({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+    await reloaded; // the bridge goes back to the site's signer
+    expect(await page.evaluate(() => localStorage.getItem('nostr-bridge:signer'))).toBeNull();
+    await openApp(page, pages);
+    await expect.poll(frameSrc).toContain(`${SECURE_BUNKER}/signer.html`);
+
+    // The bar's "Use site's", whatever the chosen signer does.
+    await page.evaluate((own) => localStorage.setItem('nostr-bridge:signer', own), OWN);
+    signer = await openApp(page, pages);
+    await expect(page.locator('#nostr-signer-own')).toBeVisible();
+    const back = page.waitForEvent('load');
+    await page.locator('#nostr-signer-own').getByRole('button', { name: "Use site's" }).click();
+    await back;
+    expect(await page.evaluate(() => localStorage.getItem('nostr-bridge:signer'))).toBeNull();
   });
 });
