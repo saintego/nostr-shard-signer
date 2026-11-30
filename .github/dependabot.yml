@@ -33,3 +33,13 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # deploy-pages v5 (with upload-pages-artifact v5) couldn't find the
+      # uploaded artifact (#196): these stay on the pair that deploys until a
+      # newer one is tried on a branch.
+      - dependency-name: actions/configure-pages
+        update-types: [version-update:semver-major]
+      - dependency-name: actions/upload-pages-artifact
+        update-types: [version-update:semver-major]
+      - dependency-name: actions/deploy-pages
+        update-types: [version-update:semver-major]

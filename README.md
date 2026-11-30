@@ -988,7 +988,7 @@ If you are contributing or using this in production, please be aware of the foll
 
 Changes to `nostr-bridge.js` and the signer reach every page that loads them from the hosted signer, without a release on the page's side. Behaviour changes are listed first. Each npm release copies its entry into the GitHub release notes.
 
-### Unreleased: shared sign-in (npm 0.2.0)
+### 0.2.0: shared sign-in
 
 **The hosted signer moved to its own origin, `https://signer.shardsigner.com` (#60).** It was `https://saintego.github.io/nostr-shard-signer`, which it shared with the portal, the examples and other sites. The bridge's default `bunkerOrigin` follows; load the bridge from `https://signer.shardsigner.com/nostr-bridge.js`. With your own `clientId`, add `https://signer.shardsigner.com` to the project's Web3Auth allowlist, or sign-in fails with `WEB3AUTH_INIT_FAILED`. Users' keys don't change (they depend on the `clientId`), but passkeys made for the old address don't carry over, and neither do Evolustr app keys set up there: the signer's Evolustr vault is now bound to a fixed name instead of the address (#154), and nothing is migrated from the old one (nobody used it there but tests). `https://saintego.github.io/nostr-shard-signer/nostr-bridge.js`, jsDelivr `@main` and the npm package already load the new bridge; a copy of an old bridge, or `bunkerOrigin` set to the old address, gets `SIGNER_MOVED` in the console.
 
