@@ -36,6 +36,8 @@ export type Step =
       readonly step: 'question';
       readonly kind: 'none';
       readonly wasUnlinked: boolean;
+      /** The version found for this login ("unlinked", or 0): a new link goes above it (#155). */
+      readonly version: number;
       readonly first: PopupLogin;
     }
   | { readonly step: 'question'; readonly kind: 'unknown'; readonly first: PopupLogin }
@@ -125,7 +127,13 @@ export async function afterLogin(first: PopupLogin, site: string, deps: FlowDeps
       version: r.version,
     };
   if (r.kind === 'none')
-    return { step: 'question', kind: 'none', wasUnlinked: r.wasUnlinked, first };
+    return {
+      step: 'question',
+      kind: 'none',
+      wasUnlinked: r.wasUnlinked,
+      version: r.version,
+      first,
+    };
   return { step: 'question', kind: 'unknown', first };
 }
 

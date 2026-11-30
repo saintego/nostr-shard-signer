@@ -108,7 +108,9 @@ test('#142: a linked sign-in missing from the synced list is listed again, and c
   if (viaApple.step !== 'account') throw new Error(viaApple.step);
   expect(viaApple.account.relistedLink).toEqual({ provider: 'apple', masked: 'a…@icloud.com' });
   const listed = viaApple.account.links;
-  expect(listed.map((l) => [l.provider, l.version])).toEqual([['apple', 1]]);
+  // The relisted record keeps the live envelope's version: the link's (at least the time, #155).
+  expect(listed.map((l) => l.provider)).toEqual(['apple']);
+  expect(listed[0]?.version).toBeGreaterThanOrEqual(1_700_000_000);
   // Unlinking it works: Apple then finds the link was removed.
   await viaApple.account.unlink(listed[0]?.pointerPubkey ?? '');
   expect(await afterLogin(apple, SITE, w.deps)).toMatchObject({

@@ -230,7 +230,8 @@ export function GlobalSignInPopupView() {
     });
 
   /** "Made one with another sign-in?": sign in with it, then link the first login to that account. */
-  const linkFirstTo = (site: string, first: PopupLogin, provider: Choice) =>
+  // `after`: the version found for `first` ("unlinked", or 0), so the link goes above it (#155).
+  const linkFirstTo = (site: string, first: PopupLogin, provider: Choice, after: number) =>
     run(site, async () => {
       const second = await loginOrCancel(provider);
       if (!second) return;
@@ -243,7 +244,7 @@ export function GlobalSignInPopupView() {
       if (step.step !== 'account') return setState({ site, ...step });
       sessionRef.current = second;
       accountRef.current = step.account;
-      setState({ ...step, step: 'link-confirm', site, candidate: first, refused: null });
+      setState({ ...step, step: 'link-confirm', site, candidate: first, refused: null, after });
     });
 
   /** "Link another sign-in" in Manage: sign in with it and check it before asking (review 8). */
@@ -265,14 +266,9 @@ export function GlobalSignInPopupView() {
         ? linkRefusal(session.login, candidate.login, found, half?.root)
         : 'unknown';
       const refused = refusalText(refusal, lm);
-      setState({
-        ...current,
-        step: 'link-confirm',
-        site,
-        candidate,
-        refused,
-        ...(half ? { after: half.version } : {}),
-      });
+      // Above whatever version the candidate had, "unlinked" included (#155).
+      const after = Math.max(half?.version ?? 0, found.envelope?.version ?? 0);
+      setState({ ...current, step: 'link-confirm', site, candidate, refused, after });
     });
 
   /** Runs a flow step with this window's dependencies, then shows where it leads. */
@@ -335,7 +331,9 @@ export function GlobalSignInPopupView() {
           <AccountQuestionView
             step={s}
             busy={busy}
-            onProvider={(p) => void linkFirstTo(s.site, s.first, p)}
+            onProvider={(p) =>
+              void linkFirstTo(s.site, s.first, p, s.kind === 'none' ? s.version : 0)
+            }
             choices={choices}
             onCreate={() =>
               next(s.site, (d) =>

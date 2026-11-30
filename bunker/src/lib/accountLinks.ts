@@ -10,6 +10,7 @@ import {
   type LinkingDeps,
   type LinkScope,
   type Login,
+  nextLinkVersion,
   rebuiltLinkRecord,
   sealLink,
   storedPointers,
@@ -82,12 +83,14 @@ export async function openAccountLinks(
       if (!deps.primary) throw new Error('The account’s first sign-in isn’t known here');
       const { pubkey } = await pointerAddress(login.key);
       const previous = links.find((l) => l.pointerPubkey === pubkey);
+      // Above every version this login had, "unlinked" included (#155).
+      const version = nextLinkVersion(previous?.version ?? 0, after, now());
       const record = await sealLink(
         root,
         login,
         await linkScope(scope),
         deps.primary,
-        Math.max(previous?.version ?? 0, after) + 1,
+        version,
         linkingDeps()
       );
       await list.saveLink(record);

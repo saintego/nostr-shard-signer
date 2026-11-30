@@ -21,6 +21,7 @@ import {
   type Login,
   linkRefusal,
   lookUp,
+  nextLinkVersion,
   resolve,
   sealLink,
   storedPointers,
@@ -163,7 +164,11 @@ test('scenarios 51 and 52: Apple linked to a Google account opens the same root'
   const apple = login('apple', 'a…@icloud.com');
   const root = await w.ownAccount(google.key);
   // Before linking, Apple finds nothing: "No account uses this sign-in yet".
-  expect(resolve(await lookUp(apple.key, w.deps))).toEqual({ kind: 'none', wasUnlinked: false });
+  expect(resolve(await lookUp(apple.key, w.deps))).toEqual({
+    kind: 'none',
+    wasUnlinked: false,
+    version: 0,
+  });
   expect(linkRefusal(google, apple, await lookUp(apple.key, w.deps))).toBeNull();
   const record = await sealLink(root, apple, { kind: 'full' }, primary, 1, w.deps);
   expect(record.scope).toBe('full');
@@ -188,7 +193,11 @@ test("scenarios 54 and 58: unlinking from the stored keys, without Apple's login
   expect(unlinked.version).toBeGreaterThan(record.version);
   expect(unlinked.version).toBeGreaterThanOrEqual(1_700_000_000);
   expect(unlinked.unlinkedAt).not.toBeNull();
-  expect(resolve(await lookUp(apple.key, w.deps))).toEqual({ kind: 'none', wasUnlinked: true });
+  expect(resolve(await lookUp(apple.key, w.deps))).toEqual({
+    kind: 'none',
+    wasUnlinked: true,
+    version: unlinked.version,
+  });
   // Relinking: a newer version wins again (the window takes the record's version + 1).
   const relinked = await sealLink(
     root,
@@ -295,5 +304,47 @@ test('#145: an unlink from a record that is behind still beats the live envelope
   // A relink reached the relays (version 5), but the list kept version 1.
   await sealLink(root, apple, { kind: 'full' }, primary, 5, w.deps);
   await unlinkRecord(stale, w.deps);
-  expect(resolve(await lookUp(apple.key, w.deps))).toEqual({ kind: 'none', wasUnlinked: true });
+  expect(resolve(await lookUp(apple.key, w.deps))).toMatchObject({
+    kind: 'none',
+    wasUnlinked: true,
+  });
+});
+
+test('#155: a sign-in unlinked before can be linked again, to another account or after a lost list', async () => {
+  const w = world();
+  const x = login('apple', 'x…@icloud.com');
+  const rootA = await w.ownAccount(login('google', 'a…@gmail.com').key);
+  const rootB = await w.ownAccount(login('google', 'b…@gmail.com').key);
+  const unlinked = await unlinkRecord(
+    await sealLink(rootA, x, { kind: 'full' }, primary, 1, w.deps),
+    w.deps
+  );
+
+  // What the window sees for X: "No account uses this sign-in yet", with the "unlinked" version.
+  const none = resolve(await lookUp(x.key, w.deps));
+  expect(none).toEqual({ kind: 'none', wasUnlinked: true, version: unlinked.version });
+  const found = none.kind === 'none' ? none.version : 0;
+
+  // The old rule (the list's record + 1, here none): version 1 stays below "unlinked".
+  await sealLink(rootB, x, { kind: 'full' }, primary, 1, w.deps);
+  expect(resolve(await lookUp(x.key, w.deps)).kind).toBe('none');
+
+  // Linked to account B (no record for X in B's list): above "unlinked".
+  const version = nextLinkVersion(0, found, 1_700_000_000);
+  expect(version).toBeGreaterThan(unlinked.version);
+  await sealLink(rootB, x, { kind: 'full' }, primary, version, w.deps);
+  const toB = resolve(await lookUp(x.key, w.deps));
+  expect(toB.kind === 'linked' && hex(toB.root)).toBe(hex(rootB));
+
+  // Back to A after A's list lost its record: the version found still lifts it.
+  const unlinkedAgain = await unlinkRecord(
+    { ...(await sealLink(rootB, x, { kind: 'full' }, primary, version + 1, w.deps)) },
+    w.deps
+  );
+  const again = resolve(await lookUp(x.key, w.deps));
+  const v2 = nextLinkVersion(0, again.kind === 'none' ? again.version : 0, 1_700_000_000);
+  expect(v2).toBeGreaterThan(unlinkedAgain.version);
+  await sealLink(rootA, x, { kind: 'full' }, primary, v2, w.deps);
+  const toA = resolve(await lookUp(x.key, w.deps));
+  expect(toA.kind === 'linked' && hex(toA.root)).toBe(hex(rootA));
 });

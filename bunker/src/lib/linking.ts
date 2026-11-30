@@ -169,8 +169,12 @@ export type Resolution =
       readonly primary: Primary;
       readonly version: number;
     }
-  /** Nothing anywhere, every place answered: "No account uses this sign-in yet" (item 1). */
-  | { readonly kind: 'none'; readonly wasUnlinked: boolean }
+  /**
+   * Nothing anywhere, every place answered: "No account uses this sign-in yet"
+   * (item 1). `version`: the "unlinked" envelope's, or 0; linking this login
+   * again must write a higher one (#155).
+   */
+  | { readonly kind: 'none'; readonly wasUnlinked: boolean; readonly version: number }
   /** Something didn't answer: "Couldn't check right now. Try again", no create button (item 5). */
   | { readonly kind: 'unknown' };
 
@@ -186,7 +190,9 @@ export function resolve(found: Pick<Found, 'envelope' | 'own' | 'answered'>): Re
   }
   // A login whose own account is found signs in without waiting for the pointer lookup (item 5).
   if (found.own) return { kind: 'own' };
-  return found.answered ? { kind: 'none', wasUnlinked: e !== null } : { kind: 'unknown' };
+  return found.answered
+    ? { kind: 'none', wasUnlinked: e !== null, version: e?.version ?? 0 }
+    : { kind: 'unknown' };
 }
 
 /** Why linking a login is refused, or null if it may be linked (review 8, items 4 and 8). */
@@ -222,6 +228,16 @@ export function halfDoneLink(
     ? { root: e.root, version: e.version }
     : null;
 }
+
+/**
+ * The version a new link of a login gets (#155): above the list's record
+ * (`previous`), above what was found for the login on relays or in its Evolu
+ * copy (`found`, "unlinked" included), and at least the time in seconds, as
+ * unlinking does. Lower, the copy keeps "unlinked" as the newer row and the
+ * new link never opens.
+ */
+export const nextLinkVersion = (previous: number, found: number, now: number): number =>
+  Math.max(previous + 1, found + 1, now);
 
 /** What a new link opens: the whole account, or chosen identities (a restricted link). */
 export type LinkScope =
