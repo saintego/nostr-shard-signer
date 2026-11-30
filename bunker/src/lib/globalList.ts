@@ -30,7 +30,9 @@ const query = createQueryBuilder(globalSchema);
 const identitiesQuery = query((db) =>
   db
     .selectFrom('identity')
-    .select(['id', 'pubkey', 'derivationIndex', 'label', 'createdOn', 'usedElsewhere'])
+    // storedKey too (#193): without it a stored identity (brought over, D9)
+    // can't be granted to a site, and backups leave its key out.
+    .select(['id', 'pubkey', 'derivationIndex', 'storedKey', 'label', 'createdOn', 'usedElsewhere'])
     .where('isDeleted', 'is not', sqliteTrue)
 );
 const pairingsQuery = query((db) =>

@@ -85,7 +85,7 @@ async function evolu(): Promise<Check> {
   return { name: 'evolu', ok, detail: `${rows.length} rows` };
 }
 
-/** The global list on Evolu, in memory (#84): add, pair, unpair, read back. */
+/** The global list on Evolu, in memory (#84): add, pair, unpair, read back; a stored key too (#193). */
 async function globalList(): Promise<Check> {
   const { openGlobalList } = await import('../lib/globalList');
   const root = crypto.getRandomValues(new Uint8Array(32));
@@ -95,14 +95,21 @@ async function globalList(): Promise<Check> {
   await list.pair(pubkey, 'https://example.com');
   await list.pair(pubkey, 'https://other.example');
   await list.unpair(pubkey, 'https://other.example');
+  // A stored identity (brought over, D9): its key must read back (#193).
+  const storedKey = 'cd'.repeat(32);
+  await list.addStored(storedKey, 'ef'.repeat(32), 'https://site.example', null);
   const rows = await list.load();
   await list.close(0);
+  const main = rows.find((r) => r.pubkey === pubkey);
+  const stored = rows.find((r) => r.pubkey === 'ef'.repeat(32));
   const ok =
     list.synced === 'NoRelays' &&
-    rows.length === 1 &&
-    rows[0]?.label === 'Main' &&
-    rows[0]?.createdOn === 'https://example.com' &&
-    JSON.stringify(rows[0]?.sites) === '["https://example.com"]';
+    rows.length === 2 &&
+    main?.label === 'Main' &&
+    main?.createdOn === 'https://example.com' &&
+    JSON.stringify(main?.sites) === '["https://example.com"]' &&
+    stored?.storedKey === storedKey &&
+    stored?.index === null;
   return { name: 'globalList', ok, detail: JSON.stringify(rows) };
 }
 
