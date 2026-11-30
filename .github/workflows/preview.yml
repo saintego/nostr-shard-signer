@@ -34,8 +34,10 @@ jobs:
   preview:
     name: Deploy preview to Cloudflare Pages
     runs-on: ubuntu-latest
-    # Secrets aren't available to PRs from forks.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Secrets aren't available to PRs from forks, nor to Dependabot's (it gets
+    # only Dependabot secrets): skip both. A dependency bump needs no preview;
+    # its tests run in the Test workflow.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
 
     steps:
       - uses: actions/checkout@v4

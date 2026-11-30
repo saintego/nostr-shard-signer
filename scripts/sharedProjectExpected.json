@@ -2,7 +2,25 @@
   "_comment": "What the shared Web3Auth projects' public configuration must say (#91, #145). scripts/checkSharedProject.mjs compares it every 6 hours; update it in the same PR as an intended change. connections: authConnection:group:clientId; a new one in a group already listed fails the check, a new one in its own group is only reported.",
   "production": {
     "network": "sapphire_mainnet",
-    "urls": ["https://signer.shardsigner.com"]
+    "urls": [
+      "https://signer.shardsigner.com"
+    ],
+    "connections": [
+      "apple:web3auth-auth0-apple-sapphire:2ZsUMrUcXTIOIP9VwarKwEseBu7jnBvR",
+      "discord:web3auth-discord-sapphire:1135962294761824316",
+      "email_passwordless:web3auth-auth0-email-passwordless-sapphire:zz6FAnVObMSfLYAk5P3FmJZLZLBHj8uE",
+      "facebook:web3auth-facebook-sapphire:599696922222388",
+      "farcaster:web3auth-farcaster-sapphire:6df6481ef7891e18",
+      "github:web3auth-auth0-github-sapphire:cCaKDbd3U3qLK8Eh9lXFo5ZD59Lj4LLg",
+      "google:web3auth-google-sapphire:876733105116-gksnup3bm0nngpucmerrp9qrt15igcih.apps.googleusercontent.com",
+      "kakao:web3auth-auth0-kakao-sapphire:GlEDRR3FmvQ26nqiPddeqyqiz1VUpqNf",
+      "line:web3auth-auth0-line-sapphire:rkerdvKbiRk1NaJXE6diAQWG4ckdvENZ",
+      "linkedin:web3auth-auth0-linkedin-sapphire:HPdrWQqltA4HjJTvDTrbixTSk0BhtQUr",
+      "reddit:web3auth-auth0-reddit-sapphire:6jZCC08uyG54QVAqDFd8GxTNMbF1u7LG",
+      "twitch:web3auth-twitch-sapphire:tl3sd6b61rm2jjjzatmvd4f6omw072",
+      "twitter:web3auth-auth0-twitter-sapphire:ODXwxg9r4HOC5Af7odbQFjIEa5YxFhVG",
+      "wechat:web3auth-auth0-wechat-sapphire:IiC2dvjR3BNpEEn9iwTrTUv4cQxctUsY"
+    ]
   },
   "preview": {
     "network": "sapphire_devnet",
