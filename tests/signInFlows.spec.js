@@ -581,7 +581,8 @@ test.describe('use my own signer (#72)', () => {
     await expect(signer.getByText('Your signer needs an https:// address.')).toBeVisible();
 
     const reloaded = page.waitForEvent('load');
-    await signer.getByLabel('Your signer’s address').fill(OWN);
+    // Without https://, as people type it: the widget adds it.
+    await signer.getByLabel('Your signer’s address').fill(OWN.replace('https://', ''));
     await signer.getByRole('button', { name: 'Use it' }).click();
     await reloaded;
     expect(await page.evaluate(() => localStorage.getItem('nostr-bridge:signer'))).toBe(OWN);

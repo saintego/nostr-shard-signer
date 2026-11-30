@@ -9,7 +9,7 @@ export const ownSignerMessages = defineMessages('ownSigner', {
   explain:
     'If you run your own copy of this signer, enter its address. {site} will then use it for you, with your own sign-in setup. {site} can’t see your keys.',
   label: 'Your signer’s address',
-  placeholder: 'https://signer.example.com',
+  placeholder: 'signer.example.com',
   reload: 'The page reloads once. To come back, choose “Use this site’s signer” in your signer.',
   use: 'Use it',
   cancel: 'Cancel',

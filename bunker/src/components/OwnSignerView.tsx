@@ -30,7 +30,8 @@ export function OwnSignerView({ site, current, onUse, onCancel }: Props) {
   };
   return (
     <InlineSheet>
-      <form className="own-signer" onSubmit={submit}>
+      {/* noValidate: the browser would refuse an address without https://, which parseSignerAddress adds. */}
+      <form className="own-signer" onSubmit={submit} noValidate>
         <h2 className="np-title">{m.title}</h2>
         <p>{format(m.explain, { site })}</p>
         <label className="np-label" htmlFor="own-signer-address">
