@@ -7,6 +7,7 @@ export const profileModalMessages = defineMessages('profileModal', {
   tabProfile: 'Profile',
   tabKeys: 'Keys',
   tabSettings: 'Settings',
+  loadingProfile: 'Loading your profile from the relays…',
   keyInWindow:
     'To see or copy your secret key, use Export key: it opens in the signer’s own window, where this site can’t see or cover it.',
   viaExtension:

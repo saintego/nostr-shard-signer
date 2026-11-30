@@ -18,7 +18,7 @@ const dist = builds.dist;
  * one store per test (#127). Replaceable and addressable events keep only the
  * newest version.
  */
-function memoryRelay() {
+function memoryRelay(delayMs = 0) {
   const events = [];
   const d = (e) => e.tags.find((t) => t[0] === "d")?.[1] ?? "";
   const replaceable = (k) => k === 0 || k === 3 || (k >= 10000 && k < 20000);
@@ -38,9 +38,14 @@ function memoryRelay() {
         ws.send(JSON.stringify(["OK", e.id, true, ""]));
       } else if (msg[0] === "REQ") {
         const [, sub, ...filters] = msg;
-        for (const e of events)
-          if (filters.some((f) => matchFilter(f, e))) ws.send(JSON.stringify(["EVENT", sub, e]));
-        ws.send(JSON.stringify(["EOSE", sub]));
+        const answer = () => {
+          for (const e of events)
+            if (filters.some((f) => matchFilter(f, e))) ws.send(JSON.stringify(["EVENT", sub, e]));
+          ws.send(JSON.stringify(["EOSE", sub]));
+        };
+        // A slow relay, for tests that need the answer to come late.
+        if (delayMs > 0 && filters.some((f) => f.kinds?.includes(0))) setTimeout(answer, delayMs);
+        else answer();
       }
     });
 }
@@ -96,7 +101,8 @@ export const test = base.extend({
   bridgePatch: [null, { option: true }],
   // Which signer build the signer's origin serves: "dist", or "dist-fake" (#127).
   signerBuild: ["dist", { option: true }],
-  // Relays answer from memory instead of refusing connections (#127).
+  // Relays answer from memory instead of refusing connections (#127); a
+  // number delays their answers to profile (kind 0) reads by that many ms.
   fakeRelays: [false, { option: true }],
 
   context: async ({ context, pages, bridgePatch, signerBuild, fakeRelays }, use) => {
@@ -133,7 +139,10 @@ export const test = base.extend({
       return route.abort();
     });
     // Relays: refuse connections, or answer from memory.
-    await context.routeWebSocket(/.*/, fakeRelays ? memoryRelay() : (ws) => ws.close());
+    await context.routeWebSocket(
+      /.*/,
+      fakeRelays ? memoryRelay(typeof fakeRelays === "number" ? fakeRelays : 0) : (ws) => ws.close(),
+    );
     await use(context);
   },
 });

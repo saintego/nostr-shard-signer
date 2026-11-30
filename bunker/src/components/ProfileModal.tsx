@@ -39,6 +39,8 @@ interface Props {
     onOpenTab?: () => void;
     /** This site's identities and switching (#84), shared sign-in only. */
     identitySection?: ReactNode;
+    /** The identity's profile is still being read from the relays. */
+    profileLoading?: boolean;
 }
 
 export function ProfileModal({
@@ -62,6 +64,7 @@ export function ProfileModal({
     onClose,
     evolustrSection,
     identitySection,
+    profileLoading = false,
 }: Props) {
     const m = useMessages(profileModalMessages);
     const [activeTab, setActiveTab] = useState<TabId>('account');
@@ -71,6 +74,20 @@ export function ProfileModal({
     const [picture, setPicture] = useState(profile.picture ?? '');
     const [about, setAbout] = useState(profile.about ?? '');
     const [lud16, setLud16] = useState(profile.lud16 ?? '');
+    // The profile arrives from the relays after the panel opens, or changes
+    // with the identity: fill the form then, unless the user started editing.
+    const edited = useRef(false);
+    useEffect(() => {
+        if (edited.current) return;
+        setName(profile.name ?? '');
+        setPicture(profile.picture ?? '');
+        setAbout(profile.about ?? '');
+        setLud16(profile.lud16 ?? '');
+    }, [profile]);
+    const edit = (set: (v: string) => void) => (v: string) => {
+        edited.current = true;
+        set(v);
+    };
     const [saving, setSaving] = useState(false);
     const [saveMsg, setSaveMsg] = useState('');
     const saveMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -233,13 +250,14 @@ export function ProfileModal({
                     {/* ── Profile tab ── */}
                     {activeTab === 'profile' && (
                         <div className="tab-content">
+                            {profileLoading && <p className="np-loading">{m.loadingProfile}</p>}
                             <div className="field-row">
                                 <label htmlFor="pm-name">Display name</label>
                                 <input
                                     id="pm-name"
                                     type="text"
                                     value={name}
-                                    onChange={e => setName(e.target.value)}
+                                    onChange={e => edit(setName)(e.target.value)}
                                     placeholder="Satoshi"
                                 />
                             </div>
@@ -249,7 +267,7 @@ export function ProfileModal({
                                     id="pm-picture"
                                     type="url"
                                     value={picture}
-                                    onChange={e => setPicture(e.target.value)}
+                                    onChange={e => edit(setPicture)(e.target.value)}
                                     placeholder="https://…"
                                 />
                             </div>
@@ -259,7 +277,7 @@ export function ProfileModal({
                                     id="pm-about"
                                     rows={3}
                                     value={about}
-                                    onChange={e => setAbout(e.target.value)}
+                                    onChange={e => edit(setAbout)(e.target.value)}
                                     placeholder="A short bio"
                                 />
                             </div>
@@ -269,7 +287,7 @@ export function ProfileModal({
                                     id="pm-lud16"
                                     type="email"
                                     value={lud16}
-                                    onChange={e => setLud16(e.target.value)}
+                                    onChange={e => edit(setLud16)(e.target.value)}
                                     placeholder="user@wallet.example"
                                 />
                             </div>
@@ -278,7 +296,7 @@ export function ProfileModal({
                                 <button
                                     className="action-btn btn-primary"
                                     onClick={handleSaveProfile}
-                                    disabled={saving}
+                                    disabled={saving || profileLoading}
                                 >
                                     {saving ? 'Saving…' : 'Save to relays'}
                                 </button>

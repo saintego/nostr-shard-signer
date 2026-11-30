@@ -432,6 +432,7 @@ export function GlobalSignInPopupView() {
           onLinkProvider={(p) => void linkAnother(s.site, s, p)}
           choices={choices}
           onUnlink={(pointer) => s.account.unlink(pointer)}
+          {...(optionsRef.current.active ? { activePubkey: optionsRef.current.active } : {})}
         />
       )}
     </>

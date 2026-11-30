@@ -138,11 +138,15 @@ test('Add or manage identities: the window signs in, and its buttons respond', a
   });
   await expect(win.getByRole('button', { name: 'Unpair' })).toBeVisible();
   await snap(win, '6 window: Manage');
-  // Nothing covers the window: Done, then "Create a new identity" opens its form.
-  await win.getByRole('button', { name: 'Done' }).click();
-  await expect(win.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  // Nothing covers the window: "Create a new identity" opens its form, Back returns.
   await win.getByRole('button', { name: 'Create a new identity' }).click();
   await expect(win.getByRole('heading', { name: 'A new identity' })).toBeVisible();
+  await win.getByRole('button', { name: 'Back' }).click();
+  // Done applies the changes on the site and closes the window (#192).
+  const closed = win.waitForEvent('close');
+  await win.getByRole('button', { name: 'Done' }).click();
+  await closed;
+  await expect.poll(() => pubkey(page)).not.toBeNull();
 });
 
 test('Manage: an unpaired identity is listed under the others and can be paired again (#189)', async ({
@@ -169,7 +173,6 @@ test('Manage: an unpaired identity is listed under the others and can be paired 
   };
   // A second identity, paired with this site.
   let win = await openManage();
-  await win.getByRole('button', { name: 'Done' }).click();
   await win.getByRole('button', { name: 'Create a new identity' }).click();
   await win.getByRole('button', { name: 'Create', exact: true }).click();
   await win.waitForEvent('close', { timeout: 20000 });
@@ -183,6 +186,37 @@ test('Manage: an unpaired identity is listed under the others and can be paired 
   await win.getByRole('button', { name: 'Pair with signer.test' }).click();
   await expect(win.getByRole('button', { name: 'Unpair' })).toHaveCount(2);
   await expect(win.getByText('Your other identities')).toHaveCount(0);
+  // Done applies it on the site: the widget lists both identities (#192).
+  const closed = win.waitForEvent('close');
+  await win.getByRole('button', { name: 'Done' }).click();
+  await closed;
+  await expect(async () => {
+    await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+    await expect(signer.getByText('Identity 2')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await expect(signer.getByText('Identity 1')).toBeVisible();
+});
+
+test.describe('a slow relay', () => {
+  // Profile reads answer after 3 s: the panel is open before the profile arrives.
+  test.use({ fakeRelays: 3000 });
+
+  test('the Profile tab fills in when the profile arrives, without switching tabs', async ({
+    page,
+    pages,
+  }) => {
+    let signer = await openApp(page, pages);
+    await signUp(page, signer); // with the sign-in account's name, "Alice"
+    await page.reload();
+    signer = await openApp(page, pages);
+    // Open the panel and the Profile tab as soon as possible, before the relays answer.
+    await expect(async () => {
+      await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+      await signer.getByRole('tab', { name: 'Profile' }).click({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+    await expect(signer.getByText('Loading your profile from the relays…')).toBeVisible();
+    await expect(signer.locator('#pm-name')).toHaveValue('Alice', { timeout: 15000 });
+  });
 });
 
 test('Sign in: no empty panel while Web3Auth loads; the widget waits button-sized', async ({

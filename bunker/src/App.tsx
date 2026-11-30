@@ -120,6 +120,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
 
     // ── Profile and settings (persisted in localStorage) ──────────────────────
     const [userProfile, setUserProfile] = useState<UserProfile>({});
+    const [profileLoading, setProfileLoading] = useState(false); // read from the relays after sign-in
     const [publishRelays, setPublishRelays] = useState<string[]>(() => {
         try {
             const s = localStorage.getItem('nostr_signer_relays');
@@ -215,7 +216,9 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         syncBackupMarker(km.privateKeyBytes, km.publicKeyHex, publishRelays)
             .then(found => { if (found) setBackupAsk(false); });
 
-        const profile = await fetchProfile(km.publicKeyHex, publishRelays);
+        setUserProfile({}); // not the previous identity's while this one's loads (#84)
+        setProfileLoading(true);
+        const profile = await fetchProfile(km.publicKeyHex, publishRelays).finally(() => setProfileLoading(false));
         // Prefer Nostr kind-0 fields; fall back to the OAuth profile (e.g. Google name/avatar).
         const mergedProfile = profile
             ? { ...profile, name: profile.name || w3aProfile?.name, picture: profile.picture || w3aProfile?.picture }
@@ -1117,7 +1120,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         return (
             <ProfileModal
                 keyInfo={keyInfo}
-                profile={userProfile}
+                profile={userProfile} profileLoading={profileLoading}
                 publishRelays={publishRelays}
                 autoApproveKinds={autoApproveKinds}
                 origin={parentOrigin}
