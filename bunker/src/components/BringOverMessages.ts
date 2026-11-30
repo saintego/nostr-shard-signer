@@ -7,6 +7,6 @@ export const bringOverMessages = defineMessages('bringOver', {
     'This account works only on {site}. Add it to your global account to use it on other sites too. {site} keeps the access it has today, and changes to your lists and app data will ask first.',
   action: 'Add to my global account',
   working: 'Waiting for the sign-in window…',
-  done: 'Added. On other sites, pair it from “Welcome back”.',
+  done: 'This account is in your global account. To use it on another site, sign in there, open “Add or manage identities” and pair it.',
   failed: 'That didn’t work: {reason}',
 });
