@@ -2,11 +2,16 @@
 // hold up a read. Resolves with the answers in hand once `quorum` tasks have
 // succeeded, once every task has finished, or after `maxMs`, whichever comes
 // first. Failed tasks just don't count.
+//
+// With `found`, the quorum ends the wait only once some answer satisfies it
+// (#153): when the fastest answers hold nothing, the slower ones may hold it,
+// so "nothing there" waits for every task, up to `maxMs`.
 
 export function firstAnswers<T>(
   tasks: readonly (() => Promise<T>)[],
   quorum: number,
-  maxMs: number
+  maxMs: number,
+  found?: (answer: T) => boolean
 ): Promise<T[]> {
   return new Promise((resolve) => {
     const answers: T[] = [];
@@ -26,7 +31,8 @@ export function firstAnswers<T>(
           if (done) return;
           answers.push(answer);
           finished++;
-          if (answers.length >= quorum || finished === tasks.length) end();
+          const enough = answers.length >= quorum && (!found || answers.some(found));
+          if (enough || finished === tasks.length) end();
         },
         () => {
           if (done) return;

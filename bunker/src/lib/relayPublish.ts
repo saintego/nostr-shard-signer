@@ -9,14 +9,14 @@ import { firstAnswers } from './quorum';
 
 /**
  * Relays for the signer's own events: the ones that kept markers, the counter
- * and settings in C13 (16 min). nostr.oxtr.dev and relay.nostr.band failed.
+ * and settings in C13 (16 min). nostr.oxtr.dev and relay.nostr.band failed;
+ * nostr.bitcoiner.social dropped every event within a week (#153).
  * TODO(#82): confirm from C13 retention (1 day, 1 week, 1 month).
  */
 export const SIGNER_RELAYS = [
   'wss://nos.lol',
   'wss://relay.primal.net',
   'wss://nostr.mom',
-  'wss://nostr.bitcoiner.social',
   'wss://offchain.pub',
   'wss://relay.damus.io',
 ] as const;
@@ -150,8 +150,10 @@ export function readAnswers(
 }
 
 /**
- * Events matching `filter`, once QUERY_QUORUM relays have answered (a slow
- * relay isn't waited for, #111), or what answered within QUERY_WAIT_MS. With
+ * Events matching `filter`, once QUERY_QUORUM relays have answered and one of
+ * them holds an event (a slow relay isn't waited for, #111), or what answered
+ * within QUERY_WAIT_MS. "Nothing there" waits for every relay (#153): the
+ * fastest ones often lack an app's data that a slower one holds. With
  * `all`, it waits for every relay up to QUERY_WAIT_MS: for a read a write
  * builds on, e.g. before publishing a counter (#140).
  *
@@ -165,15 +167,25 @@ export async function queryRelays(
 ): Promise<Event[] | null> {
   const pool = new SimplePool();
   try {
-    const answers = await firstAnswers(
-      relays.map((relay) => () => queryOne(pool, relay, filter)),
-      opts.all ? relays.length : Math.min(QUERY_QUORUM, relays.length),
-      QUERY_WAIT_MS
-    );
-    return readAnswers(answers, relays.length);
+    return await queryEach(relays, (relay) => queryOne(pool, relay, filter), opts);
   } finally {
     pool.destroy();
   }
+}
+
+/** queryRelays' waiting rule, with each relay's answer from `answerOf` (tests give their own). */
+export async function queryEach(
+  relays: readonly string[],
+  answerOf: (relay: string) => Promise<Event[]>,
+  opts: { readonly all?: boolean } = {}
+): Promise<Event[] | null> {
+  const answers = await firstAnswers(
+    relays.map((relay) => () => answerOf(relay)),
+    opts.all ? relays.length : Math.min(QUERY_QUORUM, relays.length),
+    QUERY_WAIT_MS,
+    (events) => events.length > 0
+  );
+  return readAnswers(answers, relays.length);
 }
 
 /** Publishes the signer's own events to SIGNER_RELAYS, spaced out (never throws). */

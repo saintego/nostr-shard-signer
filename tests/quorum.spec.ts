@@ -40,3 +40,27 @@ test('"nothing there" needs two relays to say so (#139, #141)', async () => {
   expect(readAnswers([[e], [e]], 6)).toEqual([e]); // deduplicated
   expect(readAnswers([[]], 1)).toEqual([]); // a single relay configured
 });
+
+test('with found: three fast empty answers wait for a slow one that has it (#153)', async () => {
+  const has = (a: string[]) => a.length > 0;
+  const empty = (ms: number) => after<string[]>(ms, []);
+  const start = Date.now();
+  const answers = await firstAnswers(
+    [empty(5), empty(10), empty(15), after(300, ['event'])],
+    3,
+    4000,
+    has
+  );
+  expect(answers.flat()).toEqual(['event']);
+  expect(Date.now() - start).toBeGreaterThanOrEqual(250);
+  // Found among the fastest: no waiting for the rest.
+  const quick = Date.now();
+  expect(
+    (await firstAnswers([after(5, ['event']), empty(10), empty(15), never], 3, 4000, has)).flat()
+  ).toEqual(['event']);
+  expect(Date.now() - quick).toBeLessThan(1000);
+  // Nothing anywhere: every task, then the cap.
+  const all = Date.now();
+  expect(await firstAnswers([empty(5), empty(10), empty(15), never], 3, 300, has)).toHaveLength(3);
+  expect(Date.now() - all).toBeGreaterThanOrEqual(250);
+});
