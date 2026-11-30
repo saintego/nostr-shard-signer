@@ -119,6 +119,8 @@ export function WelcomeBackView({
 
   if (mode === 'manage') {
     const paired = account.paired;
+    // The account's other identities, to pair here without going back (#189).
+    const others = account.list.filter((i) => !paired.some((p) => p.pubkey === i.pubkey));
     return (
       <section className="welcome-back">
         <h2 className="np-title">{format(m.manageTitle, { site: host })}</h2>
@@ -140,6 +142,26 @@ export function WelcomeBackView({
         <p className="np-hint">
           {format(paired.length ? m.unpairHint : m.noneLeft, { site: host })}
         </p>
+        {others.length > 0 && (
+          <>
+            <h3 className="np-label">{m.others}</h3>
+            <ul className="welcome-list">
+              {others.map((i) => (
+                <li key={i.pubkey} className="np-list-item welcome-item">
+                  <IdentityText identity={i} name={nameOf(i, account.list.indexOf(i))} />
+                  <button
+                    type="button"
+                    className="np-button np-outlined"
+                    disabled={busy}
+                    onClick={() => void run(() => account.pair(i.pubkey))}
+                  >
+                    {format(m.pairWith, { site: host })}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <button
           type="button"
           className="np-button np-filled"

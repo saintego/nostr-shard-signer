@@ -9,15 +9,19 @@ interface Props {
   readonly site: string;
   /** Opens the signer's popup and hands it this account's key: call from the click. */
   readonly onBringOver: () => Promise<void>;
+  /** Brought over already, on this device (#189): say so instead of offering it again. */
+  readonly broughtOver?: boolean;
 }
 
 /**
  * "Use this account on other sites" (#73 D9, #83), for a site-only account on
  * its own site. A guarded click (#62): the page can't press it for the user.
  */
-export function BringOver({ site, onBringOver }: Props) {
+export function BringOver({ site, onBringOver, broughtOver = false }: Props) {
   const m = useMessages(bringOverMessages);
-  const [state, setState] = useState<'idle' | 'working' | 'done' | { failed: string }>('idle');
+  const [state, setState] = useState<'idle' | 'working' | 'done' | { failed: string }>(
+    broughtOver ? 'done' : 'idle'
+  );
   const start = () => {
     const pending = onBringOver(); // the popup opens in this click
     setState('working');

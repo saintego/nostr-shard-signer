@@ -17,7 +17,7 @@ export const globalSignInMessages = defineMessages('globalSignIn', {
   working: 'Signing in…',
   done: 'Done. You can go back to {site}.',
   broughtOver:
-    'Your account from {site} is now in your global account. On other sites, pair it from “Welcome back”.',
+    'Your account from {site} is now in your global account. To use it on another site, sign in there, open “Add or manage identities” and pair it.',
   close: 'Close',
   retry: 'Try again',
   back: 'Back',

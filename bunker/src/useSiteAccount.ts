@@ -24,6 +24,7 @@ import {
   saveAnswer,
   setLastLogin,
 } from './lib/siteAccount';
+import { isMarkedUsedElsewhere } from './lib/trustCheck';
 import type { KeyMaterial } from './lib/web3auth';
 import type { GlobalTarget } from './useSharedSignIn';
 
@@ -177,6 +178,8 @@ export function useSiteAccount({
     siteOnly && globalLogin !== 'off'
       ? createElement(BringOver, {
           site: hostOf(parentOrigin),
+          // Brought over before (#189): bringOverGlobally marks it on this device.
+          broughtOver: isMarkedUsedElsewhere(siteOnly.publicKeyHex),
           onBringOver: () =>
             bringOverGlobally(
               parentOrigin,

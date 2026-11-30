@@ -145,6 +145,46 @@ test('Add or manage identities: the window signs in, and its buttons respond', a
   await expect(win.getByRole('heading', { name: 'A new identity' })).toBeVisible();
 });
 
+test('Manage: an unpaired identity is listed under the others and can be paired again (#189)', async ({
+  page,
+  pages,
+}) => {
+  const signer = await openApp(page, pages);
+  await signUp(page, signer);
+  const openManage = async () => {
+    await expect(async () => {
+      await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+      await expect(signer.getByRole('button', { name: 'Add or manage identities' })).toBeVisible({
+        timeout: 1000,
+      });
+    }).toPass({ timeout: 15000 });
+    const opened = page.waitForEvent('popup');
+    await signer.getByRole('button', { name: 'Add or manage identities' }).click();
+    const win = await opened;
+    await win.getByRole('button', { name: 'Fake google' }).click();
+    await expect(win.getByRole('heading', { name: 'Identities on signer.test' })).toBeVisible({
+      timeout: 20000,
+    });
+    return win;
+  };
+  // A second identity, paired with this site.
+  let win = await openManage();
+  await win.getByRole('button', { name: 'Done' }).click();
+  await win.getByRole('button', { name: 'Create a new identity' }).click();
+  await win.getByRole('button', { name: 'Create', exact: true }).click();
+  await win.waitForEvent('close', { timeout: 20000 });
+  // Unpair one: it stays in the account, listed under the others, and can be paired again.
+  win = await openManage();
+  await expect(win.getByRole('button', { name: 'Unpair' })).toHaveCount(2);
+  await win.getByRole('button', { name: 'Unpair' }).first().click();
+  await expect(win.getByText('Your other identities')).toBeVisible();
+  await expect(win.getByRole('button', { name: 'Unpair' })).toHaveCount(1);
+  await snap(win, 'manage: other identities');
+  await win.getByRole('button', { name: 'Pair with signer.test' }).click();
+  await expect(win.getByRole('button', { name: 'Unpair' })).toHaveCount(2);
+  await expect(win.getByText('Your other identities')).toHaveCount(0);
+});
+
 test('Sign in: no empty panel while Web3Auth loads; the widget waits button-sized', async ({
   page,
   pages,
