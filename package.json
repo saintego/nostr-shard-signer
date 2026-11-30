@@ -24,8 +24,8 @@
     "format": "biome format --write ."
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@playwright/test": "^1.64.0",
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "^1.65.1",
     "serve": "^14.2.8"
   },
   "overrides": {
