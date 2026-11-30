@@ -197,6 +197,28 @@ test('Manage: an unpaired identity is listed under the others and can be paired 
   await expect(signer.getByText('Identity 1')).toBeVisible();
 });
 
+test.describe('a slow relay', () => {
+  // Profile reads answer after 3 s: the panel is open before the profile arrives.
+  test.use({ fakeRelays: 3000 });
+
+  test('the Profile tab fills in when the profile arrives, without switching tabs', async ({
+    page,
+    pages,
+  }) => {
+    let signer = await openApp(page, pages);
+    await signUp(page, signer); // with the sign-in account's name, "Alice"
+    await page.reload();
+    signer = await openApp(page, pages);
+    // Open the panel and the Profile tab as soon as possible, before the relays answer.
+    await expect(async () => {
+      await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+      await signer.getByRole('tab', { name: 'Profile' }).click({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+    await expect(signer.getByText('Loading your profile from the relays…')).toBeVisible();
+    await expect(signer.locator('#pm-name')).toHaveValue('Alice', { timeout: 15000 });
+  });
+});
+
 test('Sign in: no empty panel while Web3Auth loads; the widget waits button-sized', async ({
   page,
   pages,
