@@ -27,7 +27,8 @@
     "urls": [
       "https://preview.nostr-shard-signer.pages.dev",
       "https://saintego.github.io/nostr-shard-signer",
-      "https://nostr-shard-checks.pages.dev"
+      "https://nostr-shard-checks.pages.dev",
+      "https://signer.shardsigner.com"
     ],
     "connections": [
       "apple:web3auth-auth0-apple-sapphire-devnet:ADG0f0EZsBHvcbu2in7W938XngxJQJrJ",
