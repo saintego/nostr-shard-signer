@@ -147,7 +147,8 @@ declare global {
     /**
      * Base URL where signer.html is hosted. Defaults to the hosted signer,
      * "https://signer.shardsigner.com". Only set it when you
-     * self-host the signer.
+     * self-host the signer. A user who chose their own signer in the widget
+     * ("Use my own signer") gets that one instead, without your clientId.
      */
     bunkerOrigin?: string;
     /**

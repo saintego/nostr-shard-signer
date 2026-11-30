@@ -7,7 +7,14 @@
 // with sync off. Real users always go through memory and Evolu's sync: that
 // part, and a second site, aren't covered here.
 import { devices } from '@playwright/test';
-import { expect, PUBKEY, SECURE_BUNKER, SECURE_SIGNER_ORIGIN, test } from './fixtures.js';
+import {
+  expect,
+  OWN_SIGNER_ORIGIN,
+  PUBKEY,
+  SECURE_BUNKER,
+  SECURE_SIGNER_ORIGIN,
+  test,
+} from './fixtures.js';
 
 const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
 test.use({ ...pixel, signerBuild: 'dist-fake', fakeRelays: true });
@@ -550,5 +557,76 @@ test.describe('a page with a Nostr extension', () => {
     await signer.getByRole('button', { name: /Browser extension/ }).click();
     await expect.poll(() => pubkey(page), { timeout: 15000 }).toBe(PUBKEY);
     expect(await page.evaluate(() => window.extensionCalls)).toContain('getPublicKey');
+  });
+});
+
+test.describe('use my own signer (#72)', () => {
+  const OWN = `${OWN_SIGNER_ORIGIN}/nostr-shard-signer`;
+  const frameSrc = (page) => page.locator('#nostr-signer-iframe').getAttribute('src');
+
+  test("the link under the panel switches the site to the user's signer, and back", async ({
+    page,
+    pages,
+  }) => {
+    let signer = await openApp(page, pages);
+    await signer.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(signer.getByRole('dialog', { name: 'Web3Auth sign-in' })).toBeVisible();
+    await signer.getByRole('button', { name: 'Use my own signer' }).click();
+    await expect(signer.getByRole('heading', { name: 'Use your own signer' })).toBeVisible();
+    await snap(page, 'own signer form');
+
+    // Checked in the widget first; the same signer is refused.
+    await signer.getByLabel('Your signer’s address').fill('http://own-signer.test');
+    await signer.getByRole('button', { name: 'Use it' }).click();
+    await expect(signer.getByText('Your signer needs an https:// address.')).toBeVisible();
+
+    const reloaded = page.waitForEvent('load');
+    await signer.getByLabel('Your signer’s address').fill(OWN);
+    await signer.getByRole('button', { name: 'Use it' }).click();
+    await reloaded;
+    expect(await page.evaluate(() => localStorage.getItem('nostr-bridge:signer'))).toBe(OWN);
+
+    // The bridge frames the user's signer, flagged, without the site's clientId.
+    signer = await openApp(page, pages);
+    await expect.poll(() => frameSrc(page)).toContain(`${OWN}/signer.html`);
+    const src = new URL(await frameSrc(page));
+    expect(src.searchParams.get('ownSigner')).toBe('1');
+    expect(src.searchParams.get('clientId')).toBeNull();
+
+    // Its own sign-in panel offers the way back.
+    await signer.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(signer.getByRole('dialog', { name: 'Web3Auth sign-in' })).toBeVisible();
+    const back = page.waitForEvent('load');
+    await signer.getByRole('button', { name: 'Use this site’s signer' }).click();
+    await back;
+    expect(await page.evaluate(() => localStorage.getItem('nostr-bridge:signer'))).toBeNull();
+    await openApp(page, pages);
+    await expect.poll(() => frameSrc(page)).toContain(`${SECURE_BUNKER}/signer.html`);
+  });
+});
+
+test.describe('a chosen signer that does not answer (#72)', () => {
+  test.use({
+    bridgePatch: { from: 'OWN_SIGNER_HELLO_MS = 15000', to: 'OWN_SIGNER_HELLO_MS = 1500' },
+  });
+
+  test("the bridge forgets it and goes back to the site's signer", async ({ page, pages }) => {
+    await openApp(page, pages);
+    await page.evaluate(() => localStorage.setItem('nostr-bridge:signer', 'https://gone.test'));
+    await openApp(page, pages); // frames https://gone.test, which never answers
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => localStorage.getItem('nostr-bridge:signer')).catch(() => 'reloading'),
+        {
+          timeout: 10000,
+        }
+      )
+      .toBeNull();
+    // After the reload, the site's signer again.
+    await openApp(page, pages);
+    await expect
+      .poll(() => page.locator('#nostr-signer-iframe').getAttribute('src'))
+      .toContain(`${SECURE_BUNKER}/signer.html`);
   });
 });

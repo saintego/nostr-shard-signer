@@ -10,6 +10,7 @@ import { CONFIRM_PARAM } from './lib/confirmPopup';
 import { ConfirmPopupView } from './components/ConfirmPopupView';
 import { GLOBAL_PARAM } from './lib/globalPopup';
 import { parseProvider } from './lib/rememberedProvider';
+import { OWN_SIGNER_PARAM } from './lib/ownSigner';
 import { GlobalSignInPopupView } from './components/GlobalSignInPopupView';
 import { TAB_PARAM } from './lib/signerTab';
 import { SignerTabView } from './components/SignerTabView';
@@ -44,6 +45,8 @@ const urlParams = {
     globalLogin: parseGlobalLogin(searchParams.get('globalLogin')),
     // "1": the page remembers a sign-in here; the button says "Sign in again".
     returning: searchParams.get('returning') === '1',
+    // "1": the user chose this signer on the site (#72), instead of the site's.
+    ownSigner: searchParams.get(OWN_SIGNER_PARAM) === '1',
     // The provider the page remembers (#149, Safari): "Continue with Google".
     provider: parseProvider(searchParams.get('provider')),
     // "buttons": the signer's own provider buttons instead of Web3Auth's panel (#113).

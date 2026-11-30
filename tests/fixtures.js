@@ -54,6 +54,8 @@ export const BUNKER = SIGNER_ORIGIN + "/nostr-shard-signer";
 // uses ignores --unsafely-treat-insecure-origin-as-secure.
 export const SECURE_SIGNER_ORIGIN = "https://signer.test";
 export const SECURE_BUNKER = SECURE_SIGNER_ORIGIN + "/nostr-shard-signer";
+// A user's own copy of the signer, on another origin (#72): the same build.
+export const OWN_SIGNER_ORIGIN = "https://own-signer.test";
 export const APP = "http://app.test";
 // An app on localhost: the signer gives app keys (Evolustr) only to https: or
 // http://localhost pages, so prompts can be tested offline.
@@ -101,7 +103,7 @@ export const test = base.extend({
     const dist = builds[signerBuild];
     await context.route("**/*", async (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === SIGNER_ORIGIN || url.origin === SECURE_SIGNER_ORIGIN) {
+      if (url.origin === SIGNER_ORIGIN || url.origin === SECURE_SIGNER_ORIGIN || url.origin === OWN_SIGNER_ORIGIN) {
         const p = url.pathname.replace(/^\/nostr-shard-signer/, "");
         // Test pages on the signer's origin: pages.set("signer:/path", html).
         if (pages.has("signer:" + p))

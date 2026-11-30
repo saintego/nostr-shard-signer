@@ -542,6 +542,17 @@ For a signer of your own, for your sites with their own Web3Auth `clientId` and 
 
 **Who can obtain your users' keys:** everyone who can change what your Vercel project serves: your GitHub and Vercel accounts, and the build's dependencies. Every push to your copy redeploys it, so protect both accounts with 2FA.
 
+### Users with a signer of their own ("Use my own signer")
+
+A user who runs their own copy of this signer, with their own Web3Auth project as its shared project (`SHARED_CLIENT_ID`), can use it on any site that embeds the bridge ([#72](https://github.com/saintego/nostr-shard-signer/issues/72)). Under Web3Auth's sign-in panel, the widget offers **"Use my own signer"**: the user enters their signer's address, the page reloads, and from then on the bridge frames their signer on that site instead of the site's.
+
+- **Kept per site,** in the page's `localStorage` (`nostr-bridge:signer`). The user's signer offers **"Use this site's signer"** in the same place to go back.
+- **The site's `clientId` and `globalLogin` aren't sent to it:** it signs in with the user's own project, so they get their own keys there.
+- **Not on Nostr-only pages** (`nostrOnly`), which offer no Google/Apple/X sign-in.
+- **A signer that doesn't answer** within 15 s (a mistyped address, or it's down) is forgotten, and the page reloads with the site's signer.
+- **Safe for the user by design:** a page or signer that points them to a fake address gets no key, because Web3Auth starts only on the origins in the user's own project's allowlist. Only `https:` addresses are accepted (plain `http:` on `localhost`).
+- **Not yet:** a way to keep strangers from using your signer and your Web3Auth quota (a PIN or passkey before sign-in, allowed sites only, alerts): #72 part 2. Only the block list applies today.
+
 ### 1. One-time setup
 
 #### a. Generate the root keypair
@@ -976,6 +987,8 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 ### Unreleased: shared sign-in (npm 0.2.0)
 
 **The hosted signer moved to its own origin, `https://signer.shardsigner.com` (#60).** It was `https://saintego.github.io/nostr-shard-signer`, which it shared with the portal, the examples and other sites. The bridge's default `bunkerOrigin` follows; load the bridge from `https://signer.shardsigner.com/nostr-bridge.js`. With your own `clientId`, add `https://signer.shardsigner.com` to the project's Web3Auth allowlist, or sign-in fails with `WEB3AUTH_INIT_FAILED`. Users' keys don't change (they depend on the `clientId`), but passkeys made for the old address don't carry over. `https://saintego.github.io/nostr-shard-signer/nostr-bridge.js`, jsDelivr `@main` and the npm package already load the new bridge; a copy of an old bridge, or `bunkerOrigin` set to the old address, gets `SIGNER_MOVED` in the console.
+
+**"Use my own signer" (#72):** a user who runs their own signer can choose it in the widget, under the sign-in panel; the bridge then frames it on that site instead of `bunkerOrigin`, without the site's `clientId` (see [Users with a signer of their own](#users-with-a-signer-of-their-own-use-my-own-signer)).
 
 **Changed behaviour, for pages that pass no `clientId`:**
 

@@ -1,0 +1,9 @@
+/* "Use my own signer" (#72): the address form in the widget's sheet. */
+.own-signer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--np-space-3);
+}
+.own-signer p {
+  margin: 0;
+}

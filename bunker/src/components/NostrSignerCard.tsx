@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useMessages } from '../lib/useMessages';
+import { nostrSignerCardMessages } from './NostrSignerCardMessages';
+import './NostrSignerCard.css';
 
 // Web3Auth's sheet ends with 24px of empty bottom padding; the panel overlaps it
 // so the two read as one sheet.
@@ -19,6 +22,8 @@ interface Props {
     onClick: () => void;
     /** Asks the parent to size the iframe so Web3Auth's sheet and the panel both fit. */
     onHeight: (height: number) => void;
+    /** "Use my own signer", or in the user's own signer "Use this site's signer" (#72). */
+    ownSigner?: { label: string; onClick: () => void };
 }
 
 /**
@@ -32,7 +37,8 @@ interface Props {
  * link are dropped, and if even that doesn't fit the panel is hidden and the sheet left
  * untouched, so its close button is never pushed off the top.
  */
-export function NostrSignerCard({ kind, poweredBy, onClick, onHeight }: Props) {
+export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner }: Props) {
+    const m = useMessages(nostrSignerCardMessages);
     const panelRef = useRef<HTMLDivElement>(null);
     const fullHeightRef = useRef(0); // panel height with caption, once measured
     const [fit, setFit] = useState<Fit>('full');
@@ -82,23 +88,26 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight }: Props) {
             style={{ visibility: fit === 'none' ? 'hidden' : 'visible' }}
         >
             {kind && <>
-                <div className="nostr-signer-or">or</div>
+                <div className="nostr-signer-or">{m.or}</div>
                 <button className="nostr-signer-btn" onClick={onClick}>
-                    <span>{kind === 'extension' ? 'Browser extension' : 'Nostr signer or bunker'}</span>
+                    <span>{kind === 'extension' ? m.extension : m.bunker}</span>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <circle cx="7.5" cy="15.5" r="5.5" />
                         <path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" />
                     </svg>
                 </button>
                 <p className="nostr-signer-caption">
-                    {kind === 'extension'
-                        ? 'Your own key via Alby, nos2x or another NIP-07 extension'
-                        : 'Your own key via Amber, nsecBunker or any NIP-46 bunker'}
+                    {kind === 'extension' ? m.extensionCaption : m.bunkerCaption}
                 </p>
             </>}
+            {ownSigner && (
+                <button type="button" className="nostr-signer-own" onClick={ownSigner.onClick}>
+                    {ownSigner.label}
+                </button>
+            )}
             {poweredBy && (
                 <a className="nostr-signer-lib" href={LIB_URL} target="_blank" rel="noopener noreferrer">
-                    Powered by nostr-shard-signer
+                    {m.poweredBy}
                 </a>
             )}
         </div>

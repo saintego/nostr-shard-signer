@@ -198,6 +198,7 @@
   let sessionRestoreProtect = false; // true for one AUTH_STATE cycle after session restore
   let wnjDisconnectFn = null; // set inside init() when WNJ is loaded; callable from onMessage
   let signerError = null; // set when signer.html reports a setup error before AUTH_STATE
+  let signerHello = false; // the signer answered SIGNER_HELLO
   let nativeNostrRef = null; // NIP-07 extension found on the page at init, if any
   let nativeWatchInstalled = false; // visibilitychange disconnect probe added
   let initPromise = null; // first init() call's promise; later calls return it
@@ -258,6 +259,42 @@
     } catch (_) {
       return null;
     }
+  }
+  // "Use my own signer" (#72): the user runs their own copy of the signer, with
+  // their own Web3Auth project, and chose it in the widget. Kept for this site
+  // only; the bridge then frames it instead of bunkerOrigin, without the site's
+  // clientId. A page that writes this key itself gains nothing it couldn't do
+  // with bunkerOrigin: Web3Auth starts only where the user's project allows.
+  const OWN_SIGNER_KEY = "nostr-bridge:signer";
+  // How long the chosen signer has to answer before the bridge goes back to
+  // the site's signer (a mistyped address, or the signer is down).
+  const OWN_SIGNER_HELLO_MS = 15000;
+  function signerAddress(value) {
+    if (typeof value !== "string" || value.length > 200) return null;
+    let url;
+    try {
+      url = new URL(value);
+    } catch (_) {
+      return null;
+    }
+    const host = url.hostname;
+    const local = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || /\.localhost$/.test(host);
+    if (url.username || url.password) return null;
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) return null;
+    return url.origin + (url.pathname === "/" ? "" : url.pathname.replace(/\/$/, ""));
+  }
+  function loadOwnSigner() {
+    try {
+      return signerAddress(localStorage.getItem(OWN_SIGNER_KEY));
+    } catch (_) {
+      return null;
+    }
+  }
+  function saveOwnSigner(address) {
+    try {
+      if (address) localStorage.setItem(OWN_SIGNER_KEY, address);
+      else localStorage.removeItem(OWN_SIGNER_KEY);
+    } catch (_) {}
   }
   function loadSession() {
     try {
@@ -373,6 +410,8 @@
     const provider = rememberedProvider();
     if ((saved && saved.mode === MODE_IFRAME) || provider) url.searchParams.set("returning", "1");
     if (provider) url.searchParams.set("provider", provider);
+    // The user's own signer (#72): it offers the way back to the site's signer.
+    if (config._ownSigner) url.searchParams.set("ownSigner", "1");
     // The only choice a page has over the sign-in window: the signer's own buttons (#113).
     if (config.signInUi === "buttons") url.searchParams.set("signInUi", "buttons");
     // Tells the signer to offer a Nostr signer in its sign-in chooser; picking
@@ -620,6 +659,21 @@
       return;
     }
 
+    // "Use my own signer" / "Use this site's signer" in the widget (#72): kept
+    // for this site, then the page reloads with that signer. The address is
+    // checked again here; an invalid one changes nothing.
+    if (data.type === "USE_SIGNER") {
+      const address = data.url === null ? null : signerAddress(data.url);
+      if (data.url !== null && !address) {
+        console.warn("nostr-bridge: ignoring an invalid signer address from the signer.");
+        return;
+      }
+      saveOwnSigner(address);
+      clearSession(); // the session belonged to the other signer
+      rememberProvider(null);
+      global.location.reload();
+      return;
+    }
     if (data.type === "SIGN_IN_PROVIDER") {
       rememberProvider(data.provider); // null (log out) or an unknown value forgets it
       return;
@@ -694,6 +748,7 @@
       return;
     }
     if (data.type === "SIGNER_HELLO") {
+      signerHello = true;
       // Signers older than the handshake never send it; they speak protocol 1.
       if (data.protocol !== PROTOCOL_VERSION)
         console.warn(
@@ -1262,7 +1317,20 @@
     }
     const normalizedPath =
       bunkerUrl.pathname === "/" ? "" : bunkerUrl.pathname.replace(/\/$/, "");
-    const sanitizedOrigin = bunkerUrl.origin + normalizedPath;
+    let sanitizedOrigin = bunkerUrl.origin + normalizedPath;
+
+    // The user's own signer on this site (#72), unless the page is Nostr-only:
+    // it signs in with the user's own Web3Auth project, so the site's clientId
+    // and its account choice don't go to it.
+    const ownSigner = userConfig.nostrOnly ? null : loadOwnSigner();
+    const siteSigner = sanitizedOrigin;
+    if (ownSigner && ownSigner !== siteSigner) {
+      console.info("nostr-bridge: using the signer this user chose for this site: " + ownSigner);
+      sanitizedOrigin = ownSigner;
+      bunkerUrl = new URL(ownSigner);
+      delete userConfig.clientId;
+      delete userConfig.globalLogin;
+    }
 
     config = Object.assign(
       { layout: "floating", buttonSize: "standard", forceIframe: false },
@@ -1272,6 +1340,7 @@
         // Browsers report event.origin as scheme+host+port only (no path).
         // Store the bare origin separately for postMessage origin validation.
         _bunkerMessageOrigin: bunkerUrl.origin,
+        _ownSigner: sanitizedOrigin !== siteSigner,
       },
     );
 
@@ -1596,6 +1665,20 @@
     } else {
       document.addEventListener("DOMContentLoaded", injectIframe);
     }
+
+    // The user's own signer didn't answer (#72): forget it and reload with the
+    // site's signer, or the widget would stay broken on this site.
+    if (config._ownSigner)
+      setTimeout(function () {
+        if (signerHello) return;
+        console.warn(
+          "nostr-bridge: the signer this user chose (" + config.bunkerOrigin + ") didn't answer; " +
+            "going back to the site's signer.",
+        );
+        saveOwnSigner(null);
+        clearSession();
+        global.location.reload();
+      }, OWN_SIGNER_HELLO_MS);
   }
 
   // Opens the signer's sign-in modal, the same one the widget's "Sign in"

@@ -16,6 +16,7 @@ import { isBlockedBySignedList, signOutOnThisSite } from './lib/sharedSignIn';
 import { acceptedWnjPubkey } from './lib/wnjSession';
 import { safariNoticeDue } from './lib/safariNotice';
 import { initWeb3Auth, extractKey, getProvider } from './lib/web3auth';
+import { useOwnSigner } from './useOwnSigner';
 import { useSharedSignIn } from './useSharedSignIn';
 import { useSyncedApps } from './useSyncedApps';
 import { useSignerTab } from './useSignerTab';
@@ -76,7 +77,7 @@ interface AppProps {
         nostrSigner: 'bunker' | 'extension' | null;
         protocol: number;
         poweredBy: boolean;
-        nostrOnly: boolean; returning?: boolean; provider?: Provider; // the page remembers a sign-in here ("Sign in again", #149)
+        nostrOnly: boolean; returning?: boolean; provider?: Provider; ownSigner?: boolean; // the page remembers a sign-in here ("Sign in again", #149)
         globalLogin: GlobalLogin; signInUi?: 'buttons'; // own buttons, not Web3Auth's panel (#113)
     };
 }
@@ -223,6 +224,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     // Shared sign-in (#80): the widget's cache, or the global sign-in popup.
     const signerTab = useSignerTab(parentOrigin); // the signer in its own tab (#90)
     const sharedSignIn = useSharedSignIn({ parentOrigin, nostrSigner, poweredBy, onSignedIn: onLoginSuccess, setView, postToParent, onError: showError, onSignOut: () => bridgeActionsRef.current.logout(), publishRelays, onBackedUp: () => setBackupAsk(false), signInUi: urlParams.signInUi, provider: urlParams.provider });
+    const ownSignerFlow = useOwnSigner({ ownSigner: !!urlParams.ownSigner, parentOrigin, view, postToParent, closePanels: () => { web3authRef.current?.loginModal?.closeModal(); sharedSignIn.closePanel(); } }); // #72
     const siteAccount = useSiteAccount({ parentOrigin, globalLogin: urlParams.globalLogin, global: sharedSignIn, onSiteOnly: onLoginSuccess, onCancel: () => { setView('login'); postToParent({ type: 'RESIZE', state: 'button' }); }, postToParent });
 
     const showNextConfirmation = useCallback(() => {
@@ -517,7 +519,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         return () => { stale = true; };
     }, [view, evolustrPubkey]);
 
-    const sheetShown = sharedSignIn.sheet !== null; // ── RESIZE on view changes; a sheet over 'login' stays modal-sized (#124)
+    const sheetShown = sharedSignIn.sheet !== null || ownSignerFlow.sheet !== null; // ── RESIZE on view changes; a sheet over 'login' stays modal-sized (#124)
     useEffect(() => {
         if (view === 'loading') return;
         if (view === 'error') {
@@ -1046,6 +1048,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
             />
         );
     }
+    if (ownSignerFlow.sheet) return ownSignerFlow.sheet;
     if (sharedSignIn.sheet) return sharedSignIn.sheet;
     const shortcut = shared ? sharedSignIn.shortcut : undefined; // "Continue with Google" (#149)
     if (view === 'login') return <LoginView onConnect={() => handleConnect('sign-in')} onSignUp={!shared && clientId ? () => handleConnect('sign-up') : undefined} notice={setupError} again={urlParams.returning} onProvider={shortcut ? () => sharedSignIn.startWith(shortcut) : undefined} provider={shortcut} />;
@@ -1053,9 +1056,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     // sheet, offer the parent page's Nostr signer (if any) and link the library
     // (unless the host page turned the link off).
     if (view === 'connecting') {
-        return nostrSigner || poweredBy
-            ? <NostrSignerCard kind={nostrSigner} poweredBy={poweredBy} onClick={handleNostrSigner} onHeight={handleSignerCardHeight} />
-            : null;
+        return <NostrSignerCard kind={nostrSigner} poweredBy={poweredBy} onClick={handleNostrSigner} onHeight={handleSignerCardHeight} ownSigner={ownSignerFlow.link} />;
     }
 
     if (view === 'confirm' && pendingConf && (popupPrompts || signerTab.connected) &&
