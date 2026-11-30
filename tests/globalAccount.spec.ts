@@ -493,3 +493,93 @@ test('#147: the copy is written after a change, from a synced list, with no keys
     offline.published.filter((e) => e.tags.some((t) => t[1] === 'nostr-shard-signer/list'))
   ).toEqual([]);
 });
+
+test("#156: a lost list comes back from the newest copy on any relay, not the fast relays' stale one", async () => {
+  const { buildListCopy, listCopyOf, readListCopy } = await import('../bunker/src/lib/listCopy.ts');
+  const { counterPubkey } = await import('../bunker/src/lib/counter.ts');
+  const root = await deriveRoot(bytes(v.globalLoginKey));
+  // Older copy: identity 1 used on SITE. Newer copy: unpaired from SITE since.
+  const paired = buildList([row(0), row(1)], [{ origin: SITE, identityPubkey: id(1).pubkey }]);
+  const unpaired = buildList([row(0), row(1)], []);
+  const stale = await buildListCopy(root, listCopyOf(paired), 1_699_990_000);
+  const newer = await buildListCopy(root, listCopyOf(unpaired), 1_699_995_000);
+  if (!stale || !newer) throw new Error('no copy');
+  const wiped = fakeList([], [], 'Synced');
+  const { d, published } = deps(wiped.list, [stale]); // the quick read: the fast relays
+  const account = await openGlobalAccount(bytes(v.globalLoginKey), SITE, {
+    ...d,
+    queryAll: async () => [stale, newer], // every relay
+  });
+  expect(account.listRestored).toBe(true);
+  expect(account.paired).toEqual([]); // the newer copy: not paired with SITE
+  // A copy written afterwards is newer than the newest one found.
+  await account.create(null);
+  const mine = published.filter((e) => e.tags.some((t) => t[1] === 'nostr-shard-signer/list'));
+  expect(mine.length).toBeGreaterThan(0);
+  for (const e of mine) expect(e.created_at).toBeGreaterThan(newer.created_at);
+  const read = await readListCopy(mine, root, await counterPubkey(root));
+  expect(read?.copy.identities.some((i) => i.sites.includes(SITE) && i.index === 1)).toBe(false);
+});
+
+test('#156: "used elsewhere" survives the copy and the restore', async () => {
+  const { buildListCopy, listCopyOf, readListCopy, listedFromCopy } = await import(
+    '../bunker/src/lib/listCopy.ts'
+  );
+  const { counterPubkey } = await import('../bunker/src/lib/counter.ts');
+  const root = await deriveRoot(bytes(v.globalLoginKey));
+  const list = buildList([row(0), { ...row(1), usedElsewhere: 'exported' }], []);
+  const copy = await buildListCopy(root, listCopyOf(list), 1_699_999_000);
+  if (!copy) throw new Error('no copy');
+  const read = await readListCopy([copy], root, await counterPubkey(root));
+  expect(read && listedFromCopy(read.copy).map((i) => i.usedElsewhere)).toEqual([false, true]);
+  // Restored into an empty, synced list: marked again.
+  const wiped = fakeList([], [], 'Synced');
+  const account = await openGlobalAccount(
+    bytes(v.globalLoginKey),
+    SITE,
+    deps(wiped.list, [copy]).d
+  );
+  expect(account.list.map((i) => [i.index, i.usedElsewhere])).toEqual([
+    [0, false],
+    [1, true],
+  ]);
+});
+
+test('#156: a copy that no relay took is written again at the next sign-in', async () => {
+  const store = new Map<string, string>();
+  const g = globalThis as { localStorage?: unknown };
+  const had = g.localStorage;
+  g.localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, val: string) => void store.set(k, val),
+    removeItem: (k: string) => void store.delete(k),
+  };
+  try {
+    const listed = (events: Event[]) =>
+      events.filter((e) => e.tags.some((t) => t[1] === 'nostr-shard-signer/list'));
+    const { list } = fakeList([row(0)], [], 'Synced');
+    // First device: the change's copy reaches fewer than two relays.
+    const a = deps(list, []);
+    const account = await openGlobalAccount(bytes(v.globalLoginKey), SITE, {
+      ...a.d,
+      publishChecked: async () => false,
+    });
+    await account.pair(id(0).pubkey);
+    expect([...store.values()]).toEqual(['1']); // pending on this device
+    // The next sign-in writes it again, and clears the mark once relays took it.
+    const b = deps(list, []);
+    let written = 0;
+    await openGlobalAccount(bytes(v.globalLoginKey), SITE, {
+      ...b.d,
+      publishChecked: async (e) => {
+        written += listed([e]).length;
+        return true;
+      },
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(written).toBe(1);
+    expect(store.size).toBe(0);
+  } finally {
+    g.localStorage = had;
+  }
+});

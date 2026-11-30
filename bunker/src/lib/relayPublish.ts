@@ -188,6 +188,10 @@ export async function queryEach(
   return readAnswers(answers, relays.length);
 }
 
+/** The same, with one result per event and relay, to check what relays took (#156). */
+export const publishToSignerRelaysWithResults = (events: Event[]) =>
+  publishSpaced(events, SIGNER_RELAYS, { publishOne: publishToRelay });
+
 /** Publishes the signer's own events to SIGNER_RELAYS, spaced out (never throws). */
 export const publishToSignerRelays = async (events: Event[]): Promise<void> => {
   await publishSpaced(events, SIGNER_RELAYS, { publishOne: publishToRelay });

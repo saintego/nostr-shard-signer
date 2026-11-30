@@ -6,6 +6,7 @@
 
 import type { Event, Filter } from 'nostr-tools';
 import { finalizeEvent, getPublicKey } from 'nostr-tools/pure';
+import { openAccountCopy } from './accountCopy';
 import { openAccountLinks } from './accountLinks';
 import { collectBackupEvents } from './backupEvents';
 import { buildBackupFile } from './backupFile';
@@ -23,13 +24,7 @@ import {
 } from './globalListModel';
 import { grantFromRoot } from './identity';
 import type { LinkingDeps, Login } from './linking';
-import {
-  buildListCopy,
-  listCopyFilter,
-  listCopyOf,
-  listedFromCopy,
-  readListCopy,
-} from './listCopy';
+import { listCopyFilter } from './listCopy';
 import { buildMarker, type MarkerReading, markerFilter, readMarker } from './marker';
 import { exportMasterKey } from './masterKey';
 import { MAX_SITE_IDENTITIES, type SiteGrant } from './siteGrant';
@@ -43,6 +38,8 @@ export interface AccountDeps {
   readonly queryAll?: (filter: Filter) => Promise<Event[] | null>;
   /** Publishes the signer's own events (relayPublish.ts). */
   readonly publish: (events: Event[]) => Promise<void>;
+  /** Publishes one event and says whether at least two relays took it: the list's copy (#156). */
+  readonly publishChecked?: (event: Event) => Promise<boolean>;
   readonly now?: () => number;
   /** Own-clientId sites: this site login's marker address (D7), from the widget. */
   readonly markerAddress?: string;
@@ -166,7 +163,6 @@ export interface NewProfile {
   readonly picture?: string;
 }
 
-const toHexKey = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const fromHexKey = (h: string) =>
   Uint8Array.from(h.match(/../g) ?? [], (x) => Number.parseInt(x, 16));
 
@@ -208,18 +204,14 @@ export async function openGlobalAccountFromRoot(
     deps.query(listCopyFilter(counterPub)),
   ]);
   const complete = list.synced === 'Synced' || list.synced === 'NoRelays'; // NoRelays: sync off on purpose (tests)
-  // A lost list comes back from its copy on the relays (#147): into Evolu when
-  // it synced, else shown from the copy.
-  const copied = await readListCopy(copyEvents ?? [], root, counterPub);
-  let opened = rows;
-  const listRestored = rows.length === 0 && (copied?.copy.identities.length ?? 0) > 0;
-  if (listRestored && copied && complete) {
-    for (const i of copied.copy.identities) {
-      await list.addDerived(i.index, i.pubkey, i.createdOn ?? origin, i.label);
-      for (const site of i.sites) await list.pair(i.pubkey, site);
-    }
-    opened = await list.load();
-  } else if (listRestored && copied) opened = listedFromCopy(copied.copy);
+  // A lost list comes back from its copy on the relays (#147, #156): into
+  // Evolu when it synced, else shown from the copy.
+  const copy = await openAccountCopy({
+    ...{ root, counterPub, list, rows, complete, origin, now, deps },
+    quick: copyEvents,
+  });
+  const opened = copy.opened;
+  const listRestored = copy.restored;
   let marker: MarkerReading | null = address
     ? await readMarker(markerEvents ?? [], root, origin, address)
     : null;
@@ -252,24 +244,13 @@ export async function openGlobalAccountFromRoot(
   };
   const usedOnRelays = async (index: number) =>
     ((await deps.query({ authors: [await pubkeyOf(index)], limit: 1 })) ?? []).length > 0;
-  let copyAt = copied?.event.created_at ?? 0;
-  /** The list's copy on the relays (#147), after a change; from a synced list only. */
-  const saveCopy = async () => {
-    if (!complete) return;
-    const event = await buildListCopy(root, listCopyOf(current), Math.max(now(), copyAt + 1));
-    if (!event) return;
-    copyAt = event.created_at;
-    await deps.publish([event]);
-  };
   const reload = async () => {
     current = forScope(await list.load());
-    await saveCopy().catch(() => {});
+    // The list's copy on the relays (#147); checked, so in the background when it can be.
+    const saving = copy.save(current).catch(() => {});
+    if (deps.defer) deps.defer(saving);
+    else await saving;
   };
-  // Kept alive like markers: re-sent unchanged, or written once for a list without one.
-  if (copied && !listRestored && deps.scope !== 'site')
-    void deps.publish([copied.event]).catch(() => {});
-  if (!copied && copyEvents !== null && complete && rows.length > 0)
-    void saveCopy().catch(() => {});
   const find = (pubkey: string) => current.find((i) => i.pubkey === pubkey);
 
   // Counter writes read every relay first and never lower it (#140).
@@ -320,7 +301,7 @@ export async function openGlobalAccountFromRoot(
   // didn't answer, or anything the lookup found, mean an existing account.
   const isNew =
     current.length === 0 &&
-    copied === null &&
+    !copy.found &&
     deps.knownExisting !== true &&
     (deps.provenNew === true || (complete && counterEvents !== null && relayCounter === null));
   const listMissing = current.length === 0 && !isNew;

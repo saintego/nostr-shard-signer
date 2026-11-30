@@ -26,6 +26,8 @@ export interface CopiedIdentity {
   readonly label: string | null;
   readonly createdOn: string | null;
   readonly sites: readonly string[];
+  /** Exported, or opened by a restricted link (D13): rewrites of its data ask (#156). */
+  readonly usedElsewhere?: boolean;
 }
 
 export interface ListCopy {
@@ -50,6 +52,7 @@ export const listCopyOf = (list: readonly ListedIdentity[]): ListCopy => ({
       label: i.label,
       createdOn: i.createdOn,
       sites: [...i.sites],
+      ...(i.usedElsewhere ? { usedElsewhere: true } : {}),
     })),
 });
 
@@ -97,6 +100,7 @@ async function checked(root: Uint8Array, value: unknown): Promise<CopiedIdentity
     label: isText(v.label, 100) ? v.label : null,
     createdOn: isText(v.createdOn, 300) ? v.createdOn : null,
     sites,
+    ...(v.usedElsewhere === true ? { usedElsewhere: true } : {}),
   };
 }
 
@@ -133,7 +137,7 @@ export async function readListCopy(
   return null;
 }
 
-/** The identities as the list shows them, from a copy (no keys, not used elsewhere). */
+/** The identities as the list shows them, from a copy (no keys). */
 export const listedFromCopy = (copy: ListCopy): ListedIdentity[] =>
   copy.identities.map((i) => ({
     pubkey: i.pubkey,
@@ -141,6 +145,6 @@ export const listedFromCopy = (copy: ListCopy): ListedIdentity[] =>
     storedKey: null,
     label: i.label,
     createdOn: i.createdOn,
-    usedElsewhere: false,
+    usedElsewhere: i.usedElsewhere === true,
     sites: i.sites,
   }));
