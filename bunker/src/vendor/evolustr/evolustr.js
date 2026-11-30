@@ -1234,7 +1234,8 @@ var poolRelays = (pool = new SimplePool()) => ({
               settle("answered");
               sub.close();
             },
-            onclose: () => settle("hard")
+            // A relay that connected and then closed may hold the event (#64).
+            onclose: () => settle("timeout")
           });
           timer = setTimeout(() => {
             settle("timeout");
