@@ -143,11 +143,9 @@ export interface GlobalAccount {
   readonly relistedLink: { readonly provider: string; readonly masked: string } | null;
   /**
    * Links another sign-in (proven in this popup session) to this account:
-   * 'full', or a restricted link to these identities (pubkeys, #98).
-   */
-  /**
-   * Links `login`. `after`: the version of an envelope it already has (a link
-   * left half-done), so the new one is newer.
+   * 'full', or a restricted link to these identities (pubkeys, #98). `after`:
+   * the version found for it ("unlinked" or a link left half-done), so the
+   * new one is newer (#155).
    */
   readonly link: (login: Login, scope: 'full' | readonly string[], after?: number) => Promise<void>;
   /** Whether `rootHex` is this account's root (an envelope that opens this account). */
@@ -305,7 +303,9 @@ export async function openGlobalAccountFromRoot(
     deps.knownExisting !== true &&
     (deps.provenNew === true || (complete && counterEvents !== null && relayCounter === null));
   const listMissing = current.length === 0 && !isNew;
-  const onlyIdentity0 = listMissing && relayCounter === 1;
+  // Pairs identity 0 without asking: decided on a read of every relay, like a
+  // write (#158). A quick read could miss a higher counter on a slower relay.
+  const onlyIdentity0 = listMissing && relayCounter === 1 && (await fullCounter()) === 1;
   // A counter missing although the list knows identities (relays didn't
   // answer at creation, #136): write it now, from the synced list only.
   const listed = current.map((i) => i.index ?? 0);

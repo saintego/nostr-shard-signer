@@ -252,7 +252,10 @@ async function deletionTargets(evt: SignRequest, deps: DecideDeps) {
     .filter((t) => t[0] === 'e' && /^[0-9a-f]{64}$/.test(t[1] ?? ''))
     .map((t) => t[1] as string);
   if (ids.length === 0) return undefined;
-  const found = await queryRelays({ ids: ids.slice(0, 50) }, deps.relays).catch(() => null);
+  // Too many to look up: unchecked, so the prompt says so (#158).
+  if (ids.length > 50) return null;
+  // Every relay: a vault on a slower one must still be found (#153).
+  const found = await queryRelays({ ids }, deps.relays, { all: true }).catch(() => null);
   return found === null ? null : found.map((e) => ({ kind: e.kind, tags: e.tags }));
 }
 

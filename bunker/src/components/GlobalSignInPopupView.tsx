@@ -138,23 +138,26 @@ export function GlobalSignInPopupView() {
     return false;
   };
 
+  /** What the site gets: its grant, with the backup and marker, or "no identity left". */
+  const answerFor = async (account: GlobalAccount, pubkey: string | 'none') => {
+    if (pubkey === 'none') {
+      // Leaving the global account on this site: "unpaired" on own-clientId sites (D7).
+      await account.leaveSite();
+      return { error: 'NO_IDENTITY' };
+    }
+    const grant = await withTimeout(account.grant(pubkey), STEP_MAX_MS, phaseError('saving'));
+    const backedUp = backedUpRef.current;
+    const marker = await account.siteMarker();
+    return { grant, ...(backedUp ? { backedUp } : {}), ...(marker ? { marker } : {}) };
+  };
+
   /** Hands the site its grant (or tells it no identity is left), then wipes the root. */
   const finish = async (site: string, pubkey: string | 'none') => {
     const account = accountRef.current;
     if (!account) return;
     setState({ step: 'working', site, phase: 'saving' });
     try {
-      if (pubkey === 'none') {
-        // Leaving the global account on this site: "unpaired" on own-clientId sites (D7).
-        await account.leaveSite();
-        if (!send(site, { error: 'NO_IDENTITY' })) return;
-      } else {
-        const grant = await withTimeout(account.grant(pubkey), STEP_MAX_MS, phaseError('saving'));
-        const backedUp = backedUpRef.current;
-        const marker = await account.siteMarker();
-        const reply = { grant, ...(backedUp ? { backedUp } : {}), ...(marker ? { marker } : {}) };
-        if (!send(site, reply)) return;
-      }
+      if (!send(site, await answerFor(account, pubkey))) return;
       setState({ step: 'done', site });
       closeAfterWrites(1200);
     } catch (e) {
@@ -166,12 +169,15 @@ export function GlobalSignInPopupView() {
     }
   };
 
-  /** The bring-over is done (backed up or skipped): tell the site, and close. */
-  const broughtOver = (site: string, account: GlobalAccount) => {
+  /**
+   * The bring-over is done: backed up or knowingly skipped (D9), or the window
+   * closed at the backup step (#158): then the widget asks for a backup itself.
+   */
+  const broughtOver = (site: string, account: GlobalAccount, knowing = true) => {
     bringOverRef.current = false;
     accountRef.current = null;
     writes.track(account.close());
-    if (!send(site, { error: 'BROUGHT_OVER' })) return;
+    if (!send(site, { error: knowing ? 'BROUGHT_OVER' : 'BROUGHT_OVER_UNSAVED' })) return;
     setState({ step: 'done', site, broughtOver: true });
     closeAfterWrites(2500);
   };
@@ -278,8 +284,9 @@ export function GlobalSignInPopupView() {
   /** Closing with the account open still tells the site what's left (after unpairing). */
   const close = () => {
     const account = accountRef.current;
-    // Closing at the backup step after a bring-over counts as skipping it (#137).
-    if (account && bringOverRef.current && 'site' in state) return broughtOver(state.site, account);
+    // Closing at the backup step after a bring-over isn't a knowing skip (#137, #158).
+    if (account && bringOverRef.current && 'site' in state)
+      return broughtOver(state.site, account, false);
     if (account && state.step === 'new-account') return void finish(state.site, state.pubkey);
     if (account && state.step === 'account')
       return void finish(state.site, account.paired[0]?.pubkey ?? 'none');
@@ -297,135 +304,146 @@ export function GlobalSignInPopupView() {
     panelOpened.current = true;
     void signIn(state.site, 'panel');
   });
-  const renderStep = (s: Exclude<State, { step: 'waiting' } | { step: 'refused' }>) => {
+  type Shown = Exclude<State, { step: 'waiting' } | { step: 'refused' }>;
+  const backToAccount = (s: Shown, from: Omit<AccountStep, 'step'>) =>
+    setState({
+      step: 'account',
+      site: s.site,
+      account: from.account,
+      profile: from.profile,
+      createdWith: from.createdWith,
+    });
+  /** The steps before an account is open: choosing, working, the questions. */
+  const signInSteps = (s: Shown, site: string) => (
+    <>
+      {s.step === 'ready' && (
+        <SignInChoice choices={choices} onSignIn={(c) => void signIn(s.site, c)} />
+      )}
+      {s.step === 'working' && <Working phase={s.phase} />}
+      {s.step === 'new-account' && (
+        <NewAccountView
+          profile={s.profile}
+          busy={busy}
+          onContinue={(useProfile) =>
+            void run(s.site, async () => {
+              if (useProfile) await s.account.publishProfile(s.pubkey, s.profile);
+              await finish(s.site, s.pubkey);
+            })
+          }
+        />
+      )}
+      {s.step === 'question' && (
+        <AccountQuestionView
+          step={s}
+          busy={busy}
+          onProvider={(p) =>
+            void linkFirstTo(s.site, s.first, p, s.kind === 'none' ? s.version : 0)
+          }
+          choices={choices}
+          onCreate={() =>
+            next(s.site, (d) => openOwn(s.first, s.site, d, s.kind === 'none' ? 'none' : undefined))
+          }
+          onRetry={() => next(s.site, (d) => afterLogin(s.first, s.site, d))}
+          onChooseOwn={() => next(s.site, (d) => openOwn(s.first, s.site, d, 'existing'))}
+          onChooseLinked={() =>
+            s.kind === 'both' &&
+            next(s.site, (d) => openLinked(s.first, s.root, s.primary, s.site, d, s.version))
+          }
+        />
+      )}
+      {s.step === 'restricted' && (
+        <RestrictedView
+          envelope={s.envelope}
+          site={site}
+          busy={busy}
+          onUse={(pubkey) =>
+            void run(s.site, async () => {
+              if (!send(s.site, { grant: await restrictedGrant(s.envelope, s.site, pubkey) }))
+                return;
+              setState({ step: 'done', site: s.site });
+              closeAfterWrites(1200);
+            })
+          }
+        />
+      )}
+      {s.step === 'unlinked' && (
+        <p className="np-message np-error">
+          {format(lm.unlinkedOn, { date: s.date.slice(0, 10) })}
+        </p>
+      )}
+    </>
+  );
+  /** The account's steps: linking, the bring-over's backup, Welcome back. */
+  const accountSteps = (s: Shown) => (
+    <>
+      {s.step === 'link-confirm' && (
+        <LinkConfirmView
+          refused={s.refused}
+          provider={s.candidate.login.provider}
+          masked={s.candidate.login.masked}
+          primary={s.account.primary}
+          identities={s.account.list}
+          busy={busy}
+          onConfirm={(scope) =>
+            void run(s.site, async () => {
+              setState({ step: 'working', site: s.site, phase: 'saving' });
+              await withTimeout(
+                s.account.link(s.candidate.login, scope, s.after),
+                STEP_MAX_MS,
+                phaseError('saving')
+              );
+              s.candidate.login.key.fill(0);
+              backToAccount(s, s);
+            })
+          }
+          onCancel={() => backToAccount(s, s)}
+        />
+      )}
+      {s.step === 'stored-backup' && (
+        <StoredBackupView
+          onBackUp={() => setState({ ...s, step: 'account' })}
+          onSkip={() => broughtOver(s.site, s.account)}
+        />
+      )}
+      {s.step === 'account' && (
+        <WelcomeBackView
+          site={s.site}
+          account={s.account}
+          signInProfile={s.profile}
+          createdWith={s.createdWith}
+          initialMode={
+            bringOverRef.current
+              ? 'backup'
+              : (({ backup: 'backup', manage: 'manage' } as const)[
+                  optionsRef.current.intent as 'backup' | 'manage'
+                ] ?? 'choose')
+          }
+          restoreAddress={restoreUrl(new URL('.', location.href).href)}
+          onBackedUp={(method) => {
+            if (bringOverRef.current) return broughtOver(s.site, s.account);
+            backedUpRef.current = method;
+            // Asked from the widget's "Back up now": done, keep its identity.
+            const active = optionsRef.current.active;
+            const keep = s.account.paired.find((i) => i.pubkey === active) ?? s.account.paired[0];
+            if (optionsRef.current.intent === 'backup' && keep) void finish(s.site, keep.pubkey);
+          }}
+          onFinish={(pubkey) => void finish(s.site, pubkey)}
+          onError={(reason) => setState({ step: 'failed', site: s.site, reason })}
+          onLinkProvider={(p) => void linkAnother(s.site, s, p)}
+          choices={choices}
+          onUnlink={(pointer) => s.account.unlink(pointer)}
+        />
+      )}
+    </>
+  );
+  const renderStep = (s: Shown) => {
     const site = hostOf(s.site);
-    const backToAccount = (from: Omit<AccountStep, 'step'>) =>
-      setState({
-        step: 'account',
-        site: s.site,
-        account: from.account,
-        profile: from.profile,
-        createdWith: from.createdWith,
-      });
     return (
       <>
         <p className="global-site np-badge np-primary">{format(m.forSite, { site })}</p>
         <p className="global-explain">{format(m.explain, { site })}</p>
-        {s.step === 'ready' && (
-          <SignInChoice choices={choices} onSignIn={(c) => void signIn(s.site, c)} />
-        )}
-        {s.step === 'working' && <Working phase={s.phase} />}
-        {s.step === 'new-account' && (
-          <NewAccountView
-            profile={s.profile}
-            busy={busy}
-            onContinue={(useProfile) =>
-              void run(s.site, async () => {
-                if (useProfile) await s.account.publishProfile(s.pubkey, s.profile);
-                await finish(s.site, s.pubkey);
-              })
-            }
-          />
-        )}
-        {s.step === 'question' && (
-          <AccountQuestionView
-            step={s}
-            busy={busy}
-            onProvider={(p) =>
-              void linkFirstTo(s.site, s.first, p, s.kind === 'none' ? s.version : 0)
-            }
-            choices={choices}
-            onCreate={() =>
-              next(s.site, (d) =>
-                openOwn(s.first, s.site, d, s.kind === 'none' ? 'none' : undefined)
-              )
-            }
-            onRetry={() => next(s.site, (d) => afterLogin(s.first, s.site, d))}
-            onChooseOwn={() => next(s.site, (d) => openOwn(s.first, s.site, d, 'existing'))}
-            onChooseLinked={() =>
-              s.kind === 'both' &&
-              next(s.site, (d) => openLinked(s.first, s.root, s.primary, s.site, d, s.version))
-            }
-          />
-        )}
-        {s.step === 'restricted' && (
-          <RestrictedView
-            envelope={s.envelope}
-            site={site}
-            busy={busy}
-            onUse={(pubkey) =>
-              void run(s.site, async () => {
-                if (!send(s.site, { grant: await restrictedGrant(s.envelope, s.site, pubkey) }))
-                  return;
-                setState({ step: 'done', site: s.site });
-                closeAfterWrites(1200);
-              })
-            }
-          />
-        )}
-        {s.step === 'unlinked' && (
-          <p className="np-message np-error">
-            {format(lm.unlinkedOn, { date: s.date.slice(0, 10) })}
-          </p>
-        )}
-        {s.step === 'link-confirm' && (
-          <LinkConfirmView
-            refused={s.refused}
-            provider={s.candidate.login.provider}
-            masked={s.candidate.login.masked}
-            primary={s.account.primary}
-            identities={s.account.list}
-            busy={busy}
-            onConfirm={(scope) =>
-              void run(s.site, async () => {
-                setState({ step: 'working', site: s.site, phase: 'saving' });
-                await withTimeout(
-                  s.account.link(s.candidate.login, scope, s.after),
-                  STEP_MAX_MS,
-                  phaseError('saving')
-                );
-                s.candidate.login.key.fill(0);
-                backToAccount(s);
-              })
-            }
-            onCancel={() => backToAccount(s)}
-          />
-        )}
-        {s.step === 'stored-backup' && (
-          <StoredBackupView
-            onBackUp={() => setState({ ...s, step: 'account' })}
-            onSkip={() => broughtOver(s.site, s.account)}
-          />
-        )}
-        {s.step === 'account' && (
-          <WelcomeBackView
-            site={s.site}
-            account={s.account}
-            signInProfile={s.profile}
-            createdWith={s.createdWith}
-            initialMode={
-              bringOverRef.current
-                ? 'backup'
-                : (({ backup: 'backup', manage: 'manage' } as const)[
-                    optionsRef.current.intent as 'backup' | 'manage'
-                  ] ?? 'choose')
-            }
-            restoreAddress={restoreUrl(new URL('.', location.href).href)}
-            onBackedUp={(method) => {
-              if (bringOverRef.current) return broughtOver(s.site, s.account);
-              backedUpRef.current = method;
-              // Asked from the widget's "Back up now": done, keep its identity.
-              const active = optionsRef.current.active;
-              const keep = s.account.paired.find((i) => i.pubkey === active) ?? s.account.paired[0];
-              if (optionsRef.current.intent === 'backup' && keep) void finish(s.site, keep.pubkey);
-            }}
-            onFinish={(pubkey) => void finish(s.site, pubkey)}
-            onError={(reason) => setState({ step: 'failed', site: s.site, reason })}
-            onLinkProvider={(p) => void linkAnother(s.site, s, p)}
-            choices={choices}
-            onUnlink={(pointer) => s.account.unlink(pointer)}
-          />
-        )}
+        {signInSteps(s, site)}
+        {accountSteps(s)}
         <StepFooter
           step={s.step}
           reason={s.step === 'failed' ? s.reason : ''}

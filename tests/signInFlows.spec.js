@@ -385,10 +385,10 @@ test('#137: bringing an account over waits for a backup or an explicit skip', as
   await expect(popup.getByRole('button', { name: /Back up|Save|Download/ }).first()).toBeVisible();
   expect(await frame.evaluate(() => window.results)).toEqual([]);
   await popup.getByRole('button', { name: /^Close$/ }).click();
-  // Closing without a backup counts as skipping it.
+  // Closing without a backup isn't a knowing skip (#158): the widget asks for one.
   await expect
     .poll(() => frame.evaluate(() => window.results.map((r) => r.error)))
-    .toEqual(['BROUGHT_OVER']);
+    .toEqual(['BROUGHT_OVER_UNSAVED']);
 });
 
 test("#144: the window sends nothing once the site navigated the widget's frame", async ({

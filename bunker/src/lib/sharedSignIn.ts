@@ -139,14 +139,24 @@ export async function keepAnswer(
  * identity of the global account. Resolves when the popup says it's done; the
  * account is then marked "used elsewhere" here too (D13).
  */
-export function bringOverGlobally(site: string, siteKeyHex: string, pubkey: string): Promise<void> {
+export function bringOverGlobally(
+  site: string,
+  siteKeyHex: string,
+  pubkey: string
+): Promise<{ readonly backedUp: boolean }> {
   const popup = openGlobalPopup();
   if (!popup) return Promise.reject(new Error('POPUP_BLOCKED'));
   return awaitGlobalResult(popup, site, { intent: 'bring-over', siteKey: siteKeyHex }).then(
-    () => markUsedElsewhere(pubkey),
-    (e: unknown) => {
-      if ((e as Error)?.message !== 'BROUGHT_OVER') throw e;
+    () => {
       markUsedElsewhere(pubkey);
+      return { backedUp: true };
+    },
+    (e: unknown) => {
+      const message = (e as Error)?.message;
+      if (message !== 'BROUGHT_OVER' && message !== 'BROUGHT_OVER_UNSAVED') throw e;
+      markUsedElsewhere(pubkey);
+      // The window closed at the backup step: not a knowing skip (#158).
+      return { backedUp: message === 'BROUGHT_OVER' };
     }
   );
 }

@@ -42,6 +42,8 @@ interface Deps {
   onSiteOnly: (km: KeyMaterial, profile: Profile) => Promise<void>;
   /** Back to the Sign up / Sign in buttons. */
   onCancel: () => void;
+  /** Brought over without a backup or a knowing skip (#158): ask for one now. */
+  onBackupNeeded?: () => void;
   postToParent: (msg: ParentMessage) => void;
 }
 
@@ -80,6 +82,7 @@ export function useSiteAccount({
   onSiteOnly,
   onCancel,
   postToParent,
+  onBackupNeeded,
 }: Deps) {
   const [pending, setPending] = useState<Pending | null>(null);
   // The site-only account in use, for "Use this account on other sites" (D9).
@@ -175,7 +178,13 @@ export function useSiteAccount({
       ? createElement(BringOver, {
           site: hostOf(parentOrigin),
           onBringOver: () =>
-            bringOverGlobally(parentOrigin, toHex(siteOnly.privateKeyBytes), siteOnly.publicKeyHex),
+            bringOverGlobally(
+              parentOrigin,
+              toHex(siteOnly.privateKeyBytes),
+              siteOnly.publicKeyHex
+            ).then(({ backedUp }) => {
+              if (!backedUp) onBackupNeeded?.();
+            }),
         })
       : null;
 

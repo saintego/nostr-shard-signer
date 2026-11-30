@@ -7,6 +7,8 @@
 // a site's: any allowlisted origin can run Web3Auth with this clientId and get
 // every shared-mode user's key.
 
+import { HOSTED_SIGNER_ORIGINS } from './signerKey';
+
 /**
  * The shared project's Web3Auth client ID (Sapphire Mainnet). Empty: no shared
  * mode, and pages without a clientId get Nostr-only sign-in as before.
@@ -44,10 +46,21 @@ const env = ((import.meta as { env?: Record<string, string | undefined> }).env ?
 const PREVIEW_BUILD = env.VITE_PREVIEW === '1';
 export const PREVIEW = PREVIEW_BUILD && !!env.VITE_PREVIEW_SHARED_CLIENT_ID;
 
-/** The client ID shared sign-in uses: the real one, or a preview's test project. */
+/**
+ * The hosted signer (#158): SHARED_CLIENT_ID applies only on its own origins,
+ * or in a build told to act as it (VITE_HOSTED_SHARED=1, the tests). A
+ * self-hosted copy would otherwise run the hosted project, whose allowlist
+ * doesn't list it, and pause sign-in. It sets its own VITE_SHARED_CLIENT_ID.
+ */
+const here = typeof location === 'undefined' ? '' : location.origin;
+const HOSTED = HOSTED_SIGNER_ORIGINS.includes(here) || env.VITE_HOSTED_SHARED === '1';
+
+/** The client ID shared sign-in uses: the hosted one, a self-hosted copy's own, or a preview's test project. */
 export const SHARED_SIGN_IN_CLIENT_ID = PREVIEW_BUILD
   ? (env.VITE_PREVIEW_SHARED_CLIENT_ID ?? '')
-  : SHARED_CLIENT_ID;
+  : HOSTED
+    ? SHARED_CLIENT_ID
+    : (env.VITE_SHARED_CLIENT_ID ?? '').trim();
 
 /** Its Web3Auth network: Sapphire Mainnet, or a preview's (devnet unless set). */
 export const SHARED_SIGN_IN_NETWORK: 'sapphire_mainnet' | 'sapphire_devnet' =

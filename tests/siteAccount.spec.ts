@@ -323,6 +323,7 @@ test('D9: a brought-over account becomes a stored identity, not paired with its 
 test('preview settings stay off outside a preview build (#96)', async () => {
   const shared = await import('../bunker/src/lib/shared.ts');
   expect(shared.PREVIEW).toBe(false);
-  expect(shared.SHARED_SIGN_IN_CLIENT_ID).toBe(shared.SHARED_CLIENT_ID);
+  // Not on the hosted signer's origin (#158): its project doesn't apply here.
+  expect(shared.SHARED_SIGN_IN_CLIENT_ID).toBe('');
   expect(shared.SHARED_SIGN_IN_NETWORK).toBe('sapphire_mainnet');
 });

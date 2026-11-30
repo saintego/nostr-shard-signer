@@ -25,7 +25,11 @@ export function counterWrites(
     const events = await (io.queryAll ?? io.query)(counterFilter(counterPub));
     return events === null ? undefined : readCounter(events, root);
   };
-  /** Publishes the counter: at least `next`, never below what any relay holds. */
+  /**
+   * Publishes the counter: at least `next`, never below what any relay holds.
+   * `seen` must come from `full()` (a read of every relay), not a quick read:
+   * otherwise a higher counter on a slower relay could be undercut (#140, #158).
+   */
   const write = async (next: number, seen?: number | null) => {
     const known = seen === undefined ? await full() : seen;
     if (known === undefined) return; // can't read every relay: retried at a later sign-in

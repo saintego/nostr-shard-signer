@@ -84,12 +84,12 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
     return (
         <div
             ref={panelRef}
-            className={'nostr-signer-panel' + (fit === 'compact' ? ' compact' : '')}
+            className={`nostr-signer-panel${fit === 'compact' ? ' compact' : ''}`}
             style={{ visibility: fit === 'none' ? 'hidden' : 'visible' }}
         >
             {kind && <>
                 <div className="nostr-signer-or">{m.or}</div>
-                <button className="nostr-signer-btn" onClick={onClick}>
+                <button type="button" className="nostr-signer-btn" onClick={onClick}>
                     <span>{kind === 'extension' ? m.extension : m.bunker}</span>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <circle cx="7.5" cy="15.5" r="5.5" />

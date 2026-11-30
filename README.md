@@ -537,15 +537,16 @@ For a signer of your own, for your sites with their own Web3Auth `clientId` and 
 - `VITE_ROOT_PUBKEY_HEX`: a registry root key, if you run your own registrar (below). Without it, your signer accepts the origins in your Web3Auth allowlist only.
 - `VITE_REGISTRY_RELAYS`: that registry's relays, comma-separated.
 - `VITE_POPUP_CONFIRM=always`: sensitive prompts in a window on the signer's origin for every site.
+- `VITE_SHARED_CLIENT_ID`: your own Web3Auth project for shared sign-in (below).
 - `VITE_SIGNER_KEY`: the name your users' Evolustr app keys are bound to (default: your signer's origin). Set it before anyone uses app keys, never change it afterwards, and give every origin of your signer the same one.
 
-**What you don't get:** shared sign-in (Google/Apple/X with no `clientId`). It needs a Web3Auth project of your own set as `SHARED_CLIENT_ID` in `bunker/src/lib/shared.ts` in your copy, and the safeguards in [Watching the shared project](#watching-the-shared-project).
+**Shared sign-in** (Google/Apple/X with no `clientId`) is off in your copy until you set `VITE_SHARED_CLIENT_ID` to a Web3Auth project of your own (Sapphire Mainnet, key export on, its allowlist listing only your signer's origin), with the safeguards in [Watching the shared project](#watching-the-shared-project). The hosted signer's project (`SHARED_CLIENT_ID` in `bunker/src/lib/shared.ts`) applies only on the hosted signer's own origins.
 
 **Who can obtain your users' keys:** everyone who can change what your Vercel project serves: your GitHub and Vercel accounts, and the build's dependencies. Every push to your copy redeploys it, so protect both accounts with 2FA.
 
 ### Users with a signer of their own ("Use my own signer")
 
-A user who runs their own copy of this signer, with their own Web3Auth project as its shared project (`SHARED_CLIENT_ID`), can use it on any site that embeds the bridge ([#72](https://github.com/saintego/nostr-shard-signer/issues/72)). Under Web3Auth's sign-in panel, the widget offers **"Use my own signer"**: the user enters their signer's address, the page reloads, and from then on the bridge frames their signer on that site instead of the site's.
+A user who runs their own copy of this signer, with their own Web3Auth project as its shared project (`VITE_SHARED_CLIENT_ID`), can use it on any site that embeds the bridge ([#72](https://github.com/saintego/nostr-shard-signer/issues/72)). Under Web3Auth's sign-in panel, the widget offers **"Use my own signer"**: the user enters their signer's address, the page reloads, and from then on the bridge frames their signer on that site instead of the site's.
 
 - **Kept per site,** in the page's `localStorage` (`nostr-bridge:signer`), **until the user logs out** of their signer there: the page then reloads with the site's signer, so the next person on a shared browser doesn't sign in through someone else's signer.
 - **Visible:** while signed out and during sign-in, the bridge draws a bar above the widget, "Signer: `<host>`", with **"Use site's"** to go back. The bridge draws it, not the chosen signer, so it shows even if that signer is old, broken or hostile. The user's signer also offers "Use this site's signer" under its sign-in panel.
@@ -963,7 +964,7 @@ curl -s https://nostr-shard-registrar.nostr-shard-signer.workers.dev/health     
 - [ ] Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub repository secrets
 - [ ] Enable GitHub Pages (Settings → Pages → Source: GitHub Actions)
 - [ ] Update `registrarUrl` (and `portalClientId`) in `site-config.js`
-- [ ] Shared sign-in: set `SHARED_CLIENT_ID` in `bunker/src/lib/shared.ts` to a Web3Auth project of your own whose allowlist lists only your signer's origin, or leave it empty for none; list that origin in `scripts/sharedProjectExpected.json` (`production`)
+- [ ] Shared sign-in: set `VITE_SHARED_CLIENT_ID` to a Web3Auth project of your own whose allowlist lists only your signer's origin (`SHARED_CLIENT_ID` in `bunker/src/lib/shared.ts` is the hosted signer's, used only on its origins), or leave it empty for none; list that origin in `scripts/sharedProjectExpected.json` (`production`)
 
 **After first deploy**
 
@@ -1015,8 +1016,8 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 - The decrypt prompt warns when a site asks for data the user encrypted to themselves, which can be the key to another app's private data, and otherwise shows whose message it is.
 - `SIGNER_ERROR` code `SHARED_SIGN_IN_PAUSED`: the hosted signer paused new shared sign-ins because its shared project changed unexpectedly (#91). Signed-in users and extensions keep working.
 - **Firefox:** the signer sends the page `{ type: "SIGNER_PING", nonce }` and starts only after `nostr-bridge.js` answers `SIGNER_PONG` (#67). Load the bridge from the signer's own origin; a copied or pinned old bridge gets `NOT_EMBEDDED` there.
-- **Safari and every iPhone/iPad browser** keep the widget's stored data only until the browser quits. Users sign in again and get the same identities; the widget tells them once, and its button then says "Sign in again" (the bridge passes `returning=1` when the page remembers a sign-in through the signer). In these browsers only, the widget also tells the page which provider the user signed in with (Google, Apple, Facebook or X); the bridge keeps it in the page's `localStorage` (`nostr-bridge:provider`, cleared on log out) and the widget then offers "Continue with Google" with one tap, and "⋯" for the other ways. Your page can read that value. A site already in use signs in again from the relays' list copy, without waiting for Evolu.
-- The account's list (names, which sites each identity is used on) also has an encrypted copy on the relays, without keys, and backups keep signed copies of the account's Nostr events, which `/restore` can publish again.
+- **Safari and every iPhone/iPad browser** keep the widget's stored data only until the browser quits. Users sign in again and get the same identities; the widget tells them once, and its button then says "Sign in again" (the bridge passes `returning=1` when the page remembers a sign-in through the signer). In these browsers only, the widget also tells the page which provider the user signed in with (Google, Apple, Facebook or X); the bridge keeps it in the page's `localStorage` (`nostr-bridge:provider`, cleared on log out) and the widget then offers "Continue with Google" with one tap, and "⋯" for the other ways. Your page can read that value, so a site can learn which provider a user signs in with in Safari and on iOS (#158). A site already in use signs in again from the relays' list copy, without waiting for Evolu.
+- The account's list (names, which sites each identity is used on) also has an encrypted copy on the relays, without keys, and backups keep signed copies of the account's Nostr events, which `/restore` can publish again. The copy stays on relays and in their archives: whoever gets the account's root later (a stolen backup or master key) can read the account's site history in it, and its size and update times show roughly how many identities and sites an account has (#158).
 - Self-hosting on Vercel with one click (`vercel.json`), the signer only.
 
 **Changed for registrar API users:** `POST /register` now takes two steps like `/update` (a nonce, then a signed event), and answers 503 while Web3Auth's settings can't be read (#68). The portal does both steps for you.

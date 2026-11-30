@@ -63,7 +63,20 @@ export async function openAccountLinks(
   let relistedLink: GlobalAccount['relistedLink'] = null;
   const listSynced = list.synced === 'Synced' || list.synced === 'NoRelays';
   if (!via && deps.viaLogin && listSynced) {
-    const record = await rebuiltLinkRecord(deps.viaLogin.login, deps.viaLogin.version, now());
+    const { login, version } = deps.viaLogin;
+    // Sealed once more (#158): a record rebuilt from the login has no pointer
+    // event, so the backup would hold none for it. Without the primary here,
+    // the rebuilt record (#142) still lets it be seen and unlinked.
+    const record = deps.primary
+      ? await sealLink(
+          root,
+          login,
+          { kind: 'full' },
+          deps.primary,
+          nextLinkVersion(0, version, now()),
+          linkingDeps()
+        )
+      : await rebuiltLinkRecord(login, version, now());
     await list.saveLink(record);
     links = await list.links();
     via = links.find((l) => l.pointerPubkey === record.pointerPubkey);

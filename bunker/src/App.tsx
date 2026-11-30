@@ -225,7 +225,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     const signerTab = useSignerTab(parentOrigin); // the signer in its own tab (#90)
     const sharedSignIn = useSharedSignIn({ parentOrigin, nostrSigner, poweredBy, onSignedIn: onLoginSuccess, setView, postToParent, onError: showError, onSignOut: () => bridgeActionsRef.current.logout(), publishRelays, onBackedUp: () => setBackupAsk(false), signInUi: urlParams.signInUi, provider: urlParams.provider });
     const ownSignerFlow = useOwnSigner({ ownSigner: !!urlParams.ownSigner, parentOrigin, view, postToParent, closePanels: () => { web3authRef.current?.loginModal?.closeModal(); sharedSignIn.closePanel(); } }); // #72
-    const siteAccount = useSiteAccount({ parentOrigin, globalLogin: urlParams.globalLogin, global: sharedSignIn, onSiteOnly: onLoginSuccess, onCancel: () => { setView('login'); postToParent({ type: 'RESIZE', state: 'button' }); }, postToParent });
+    const siteAccount = useSiteAccount({ parentOrigin, globalLogin: urlParams.globalLogin, global: sharedSignIn, onSiteOnly: onLoginSuccess, onCancel: () => { setView('login'); postToParent({ type: 'RESIZE', state: 'button' }); }, postToParent, onBackupNeeded: () => setBackupAsk(true) });
 
     const showNextConfirmation = useCallback(() => {
         const queue = confQueueRef.current;
