@@ -12,8 +12,6 @@ export const DEFAULT_REGISTRY_RELAYS = [
   "wss://nos.lol",
   "wss://nostr.mom",
   "wss://relay.primal.net",
-  "wss://nostr.bitcoiner.social",
-  "wss://nostr.oxtr.dev",
   "wss://offchain.pub",
 ];
 

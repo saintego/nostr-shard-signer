@@ -6,7 +6,7 @@
  * always come from the same deployment and speak the same protocol.
  */
 
-const DEFAULT_BUNKER_ORIGIN = "https://saintego.github.io/nostr-shard-signer";
+const DEFAULT_BUNKER_ORIGIN = "https://signer.shardsigner.com";
 // NostrBridge.apiVersion that this package's types describe.
 export const API_VERSION = 1;
 

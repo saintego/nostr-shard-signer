@@ -1,0 +1,24 @@
+# Dependency updates (asked for in chat, 2026-11-30). Weekly, with minor and
+# patch updates grouped so they come as one PR; major versions come one by one
+# (Web3Auth's majors change its API: read their notes before merging).
+# Security updates also come at once, outside this schedule, when Dependabot
+# alerts and security updates are on (Settings → Code security).
+# Vendored code isn't on npm and isn't covered: Evolustr
+# (scripts/vendor-evolustr.sh) and @nostr-post/ui (scripts/vendor-nostr-post-ui.sh).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /  # the workspaces' one lockfile: bunker, registrar, npm
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
