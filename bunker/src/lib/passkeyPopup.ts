@@ -8,7 +8,7 @@
 // The popup only serves its opener, and only when the opener is this same
 // origin: otherwise any site could open it and read the passkey's PRF output.
 
-import { webauthnPasskeys, type Passkeys } from '../vendor/evolustr/evolustr.js';
+import { webauthnPasskeys, type Passkeys } from '@evolustr/core';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
 
 export const POPUP_PARAM = 'evolustr-passkey';

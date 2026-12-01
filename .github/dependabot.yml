@@ -5,8 +5,8 @@
 # alerts and security updates are on (Settings → Code security).
 # Transitive fixes Dependabot can't make go in package.json's "overrides"
 # (uuid for @metamask/utils, GHSA-w5hq-g745-h8pq).
-# Vendored code isn't on npm and isn't covered: Evolustr
-# (scripts/vendor-evolustr.sh) and @nostr-post/ui (scripts/vendor-nostr-post-ui.sh).
+# Vendored code isn't on npm and isn't covered: @nostr-post/ui
+# (scripts/vendor-nostr-post-ui.sh).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -19,7 +19,9 @@ updates:
         update-types: [minor, patch]
         # Evolu isn't 1.0 and changes its API in minor versions (#184): its
         # updates come on their own, so they can't block the group.
-        exclude-patterns: ["@evolu/*"]
+        # Evolustr (#53) likewise: it isn't 1.0 and runs next to the keys, so
+        # each update is read on its own.
+        exclude-patterns: ["@evolu/*", "@evolustr/*"]
     ignore:
       # Vite 8 needs a migration of the build (#183); its patches still come.
       - dependency-name: vite

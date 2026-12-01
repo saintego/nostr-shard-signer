@@ -831,7 +831,7 @@ The signer implements the [Evolustr Signer API](https://github.com/saintego/evol
 - **Passkeys** run inside the iframe where the browser allows it (the bridge sets `allow="publickey-credentials-get; publickey-credentials-create"`), otherwise in a popup on the signer's origin, opened from a click in the signer.
 - **Auto-approve never signs Evolustr vault events** (kind 30078 with a `d` tag starting `evolustr:`), even with *App data* turned on.
 
-The package code is vendored in `bunker/src/vendor/evolustr/` until it is on npm; regenerate it with `scripts/vendor-evolustr.sh <path-to-evolustr-checkout>`.
+The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an exact version in `bunker/package.json` (#53). It runs next to the user's keys, so read each update's changes before merging it; Dependabot opens them one by one, outside the grouped updates.
 
 ### Auto-approve policy
 
