@@ -43,7 +43,7 @@ type ParentMessage =
 interface Deps {
   site: string;
   slot: () => CacheSlot;
-  setView: (view: 'login' | 'connecting' | 'signing-in') => void;
+  setView: (view: 'login' | 'connecting' | 'signing-in' | 'working') => void;
   postToParent: (msg: ParentMessage) => void;
   onSession: (s: SharedSession) => Promise<void>;
   onFailed: (e: unknown) => void;
@@ -141,8 +141,9 @@ export function useInlineSignIn({
           instanceRef.current = null;
         });
         providerRef.current = first.login.provider;
-        setView('signing-in');
-        postToParent({ type: 'RESIZE', state: 'button' });
+        // Keep the widget's size until the next step (#212): no shrinking to
+        // the button and growing again.
+        setView('working');
         const outcome = await timed(
           'account lookup',
           withTimeout(

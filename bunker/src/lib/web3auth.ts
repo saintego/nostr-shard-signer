@@ -93,6 +93,11 @@ export async function initWeb3Auth(
         : WEB3AUTH_NETWORK.SAPPHIRE_MAINNET,
     uiConfig: { defaultLanguage: panelLanguage(locale) },
     modalConfig: panelConfig(),
+    // Connect only (#210): Web3Auth's default, connect-and-sign, adds a wallet
+    // signature after sign-in ("Verify your account … Click here to verify",
+    // several panel heights in a row). The signer takes the key from the
+    // session and never uses the token that signature gets.
+    initialAuthenticationMode: 'connect-only',
     ...sessionOptions(names),
   });
   await instance.init();

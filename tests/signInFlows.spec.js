@@ -90,6 +90,37 @@ test('a new user signs up in the widget, without the window', async ({ page, pag
   const signer = await openApp(page, pages);
   await signUp(page, signer);
   expect(popups).toHaveLength(0);
+  // Connect only (#210): no wallet "Verify your account" step after sign-in.
+  const frame = page.frames().find((f) => f.url().includes('signer.html'));
+  expect(await frame.evaluate(() => window.fakeW3aOptions?.initialAuthenticationMode)).toBe(
+    'connect-only'
+  );
+});
+
+test('#212: from the panel to the next step, the widget never drops back to button size', async ({
+  page,
+  pages,
+}) => {
+  const signer = await openApp(page, pages);
+  // Every height the bridge gives the widget's container.
+  await page.evaluate(() => {
+    window.heights = [];
+    const box = document.getElementById('nostr-signer-container');
+    new MutationObserver(() => window.heights.push(Number.parseFloat(box.style.height))).observe(box, {
+      attributes: true,
+      attributeFilter: ['style'],
+    });
+  });
+  await signer.getByRole('button', { name: 'Sign in' }).click();
+  const panel = signer.getByRole('dialog', { name: 'Web3Auth sign-in' });
+  await expect(panel).toBeVisible();
+  await panel.getByRole('button', { name: 'Fake google' }).click();
+  await expect(signer.getByText('No account uses this Google sign-in yet')).toBeVisible();
+  const heights = await page.evaluate(() => window.heights);
+  const opened = heights.findIndex((h) => h > 100);
+  expect(opened).toBeGreaterThanOrEqual(0);
+  // Button size is under 100px; after the panel opened, none of that.
+  expect(heights.slice(opened).filter((h) => h < 100)).toEqual([]);
 });
 
 test('log out, reload: still signed out; sign in again: straight in the widget', async ({

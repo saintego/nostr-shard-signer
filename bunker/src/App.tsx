@@ -530,7 +530,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
 
     const sheetShown = sharedSignIn.sheet !== null || ownSignerFlow.sheet !== null; // ── RESIZE on view changes; a sheet over 'login' stays modal-sized (#124)
     useEffect(() => {
-        if (view === 'loading') return;
+        if (view === 'loading' || view === 'working') return; // keep the size (#212)
         if (view === 'error') {
             postToParent(errorCollapsed
                 ? { type: 'RESIZE', state: 'button' }
@@ -847,10 +847,10 @@ export function App({ parentOrigin, urlParams }: AppProps) {
                     if ((e as { code?: number }).code !== 5114) throw e;
                 }
             }
-            // Web3Auth's modal is gone; show the button-sized spinner while the
-            // key and profile load ('loading' skips the view-driven RESIZE).
-            setView('loading');
-            postToParent({ type: 'RESIZE', state: 'button' });
+            // Web3Auth's modal is gone; a spinner on a card while the key and
+            // profile load, at the widget's current size (#212: no shrinking to
+            // the button and growing again; 'working' skips the view RESIZE).
+            setView('working');
             // Keep the key inside Web3Auth until the registry check is final.
             if (!(await authFinalRef.current) || web3authRef.current !== w3a) return;
             const km = await extractKey(w3a);
@@ -1043,7 +1043,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
 
     if (siteAccount.choice) return siteAccount.choice; // #83: asked while the view is still 'loading'
     if (profileOffer.view && view === 'avatar') return profileOffer.view;
-    if (view === 'loading' || view === 'signing-in') return <LoadingOverlay />;
+    if (view === 'loading' || view === 'signing-in' || view === 'working') return <LoadingOverlay onCard={view === 'working'} />;
     if (view === 'error' && error) {
         return (
             <ErrorBanner

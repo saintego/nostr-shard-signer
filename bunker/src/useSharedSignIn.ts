@@ -26,7 +26,7 @@ export interface GlobalTarget {
   readonly markerAddress?: string;
 }
 
-type View = 'login' | 'connecting' | 'signing-in';
+type View = 'login' | 'connecting' | 'signing-in' | 'working';
 type ParentMessage =
   | { type: 'AUTH_STATE'; loggedIn: false; pubkey: null }
   | { type: 'RESIZE'; state: 'modal' | 'button' }
