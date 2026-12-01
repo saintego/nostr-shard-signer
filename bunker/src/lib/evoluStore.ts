@@ -106,7 +106,31 @@ export const settingsSchema = {
 // Never ask the browser for persistent storage (#101): Firefox shows a prompt
 // for it, in the signer's own windows and pages too, and what the signer keeps
 // is synced or a cache (data stays without it: checks C8 of #75).
-const deps = createEvoluDeps({ requestPersistentStorage: () => {} });
+//
+// Inside the widget's frame, Evolu never reloads the page (#208). Its web
+// adapter reloads a tab when another build of the signer shares its storage,
+// at once when the tab isn't in focus, checking once a second; a frame on
+// another site's page is never "in focus" that way, and Safari's partitioned
+// frame storage lost the guard against repeats, so the widget reloaded every
+// second or two after a sign-in. The widget uses Evolu little (extension users'
+// app list), so waiting for the other build's tabs to close costs less. The
+// signer's own windows (the sign-in window, its tab, /restore) still reload.
+const inFrame = (() => {
+  try {
+    return window.top !== window;
+  } catch {
+    return true; // a cross-origin top: a frame
+  }
+})();
+const deps = createEvoluDeps({
+  requestPersistentStorage: () => {},
+  ...(inFrame
+    ? {
+        reloadApp: () =>
+          console.warn('[signer] Evolu asked to reload (another signer build is running): not in a frame (#208)'),
+      }
+    : {}),
+});
 const run = createRun(deps);
 
 /**
