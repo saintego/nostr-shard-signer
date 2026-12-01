@@ -25,6 +25,7 @@ import type { GestureReason } from './lib/passkeyRules';
 import type { KeyMaterial } from './lib/web3auth';
 import { publishProfile, DEFAULT_PUBLISH_RELAYS, DEFAULT_REGISTRY_RELAYS } from './lib/nostr';
 import { readProfile } from './lib/profileRead';
+import { useProfileOffer } from './useProfileOffer';
 import { processRpc } from './lib/crypto';
 import { decideRequest, refusalMessage } from './lib/trustCheck'; // the trust rule (#85)
 import { loadAutoApproveKinds, saveAutoApproveKinds } from './lib/approval';
@@ -207,6 +208,9 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     // After login succeeds, populate key state and fetch the Nostr profile.
     // w3aProfile carries the OAuth provider's name + picture (e.g. from Google),
     // used as fallbacks when the user has no Nostr kind-0 profile yet.
+    // Own-clientId sign-in: publish the sign-in name and picture? (#202)
+    const profileOffer = useProfileOffer({ postToParent, publishRelays, secretKey: () => privateKeyRef.current, onPublished: p => setUserProfile(p) });
+    const { check: checkProfileOffer, clear: clearProfileOffer } = profileOffer;
     const onLoginSuccess = useCallback(async (km: KeyMaterial, w3aProfile?: { name?: string; picture?: string }) => {
         privateKeyRef.current = km.privateKeyBytes;
         setKeyInfo({ publicKeyHex: km.publicKeyHex, nsecStr: km.nsecStr, npubStr: km.npubStr });
@@ -225,7 +229,9 @@ export function App({ parentOrigin, urlParams }: AppProps) {
             ? { ...profile, name: profile.name || w3aProfile?.name, picture: profile.picture || w3aProfile?.picture }
             : (w3aProfile?.name || w3aProfile?.picture ? w3aProfile : null);
         setUserProfile(mergedProfile ?? {}); // another identity's profile must not stay (#84)
-    }, [postToParent, publishRelays]);  // publish relays, not the registry relays
+        clearProfileOffer();
+        if (!profile) void checkProfileOffer(km.publicKeyHex, w3aProfile);
+    }, [postToParent, publishRelays, clearProfileOffer, checkProfileOffer]);  // publish relays, not the registry relays
     // Shared sign-in (#80): the widget's cache, or the global sign-in popup.
     const signerTab = useSignerTab(parentOrigin); // the signer in its own tab (#90)
     const sharedSignIn = useSharedSignIn({ parentOrigin, nostrSigner, poweredBy, onSignedIn: onLoginSuccess, setView, postToParent, onError: showError, onSignOut: () => bridgeActionsRef.current.logout(), publishRelays, onBackedUp: () => setBackupAsk(false), signInUi: urlParams.signInUi, provider: urlParams.provider });
@@ -1038,6 +1044,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     // ── Render ─────────────────────────────────────────────────────────────────
 
     if (siteAccount.choice) return siteAccount.choice; // #83: asked while the view is still 'loading'
+    if (profileOffer.view && view === 'avatar') return profileOffer.view;
     if (view === 'loading' || view === 'signing-in') return <LoadingOverlay />;
     if (view === 'error' && error) {
         return (
