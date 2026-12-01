@@ -58,7 +58,10 @@ export class Web3Auth {
   private listeners = new Map<string, Set<(...a: unknown[]) => void>>();
   private closePanel: ((provider: Provider | null) => void) | null = null;
 
-  constructor(readonly options: unknown) {}
+  constructor(readonly options: unknown) {
+    // What the signer passed, for tests (#210).
+    (globalThis as { fakeW3aOptions?: unknown }).fakeW3aOptions = options;
+  }
 
   /** Like Web3Auth's, which loads its project config: a test may set 'fake-w3a-init-ms'. */
   async init() {
