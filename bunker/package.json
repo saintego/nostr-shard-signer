@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@evolu/common": "8.26.0",
+    "@evolu/common": "8.30.0",
     "@evolu/web": "3.7.0",
     "@evolustr/core": "0.1.0",
     "@evolustr/signer": "0.1.0",
