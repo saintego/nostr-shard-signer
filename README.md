@@ -422,7 +422,8 @@ nostr-shard-signer/
 ├── examples/minimal.html    # Minimal integration example
 ├── bunker/                  # Vite + React + TypeScript bunker app
 │   ├── src/                 # App source (compiles → signer.html on the signer's origin)
-│   │   └── lib/shared.ts    # Shared sign-in: the signer's own Web3Auth clientId and off switch
+│   │   ├── lib/shared.ts    # Shared sign-in: the signer's own Web3Auth clientId and off switch
+│   │   └── vendor/nostr-post-ui/  # @nostr-post/ui 0.1.0, pinned and checked (scripts/vendor-nostr-post-ui.sh)
 │   └── vite.config.ts
 ├── portal/
 │   └── index.html           # Developer portal — register/update clientIds via UI

@@ -1,36 +1,42 @@
 #!/usr/bin/env bash
-# Copy the visual language of nostr-post (@nostr-post/ui: --np-* tokens and the
-# np-* primitives) into bunker/src/vendor/nostr-post-ui/, until the package is
-# on npm. Only the framework-free CSS is used: the signer is React, and pages
-# can't restyle it (see AGENTS.md, Styling).
+# Vendor nostr-post's visual language (@nostr-post/ui: --np-* tokens and the
+# np-* primitives) into bunker/src/vendor/nostr-post-ui/, from a pinned release
+# on nostr-post's site, checked against SHA-256 sums kept in this repo (#174).
 #
-# Usage: scripts/vendor-nostr-post-ui.sh <path-to-nostr-post-checkout>
-#   No install needed in the checkout: the CSS is generated from its token data
-#   with this repo's esbuild.
+# Usage: scripts/vendor-nostr-post-ui.sh
+#   Downloads the version in scripts/nostr-post-ui.version from
+#   https://saintego.github.io/nostr-post/ui/<version>/ and checks it against
+#   scripts/nostr-post-ui.sha256. NOSTR_POST_UI_BASE replaces the site (e.g.
+#   https://raw.githubusercontent.com/saintego/nostr-post/main/packages/ui/releases)
+#   where the site can't be reached: the sums still decide.
+#
+# To move to a newer release: put its version in scripts/nostr-post-ui.version,
+# its SHA256SUMS (nostr-post: packages/ui/releases/<version>/SHA256SUMS, or
+# /ui/<version>/SHA256SUMS on its site) in scripts/nostr-post-ui.sha256, read
+# the diff of the CSS, and run this.
+#
+# The files are bundled into the signer, never loaded from nostr-post's site at
+# run time: the signer shows keys and secret phrases, and a stylesheet from
+# another origin could read input values through CSS selectors.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-repo=$(cd "${1:?usage: scripts/vendor-nostr-post-ui.sh <path-to-nostr-post>}" && pwd)
-src="$repo/packages/ui/src"
+version=$(tr -d '[:space:]' < scripts/nostr-post-ui.version)
+base=${NOSTR_POST_UI_BASE:-https://saintego.github.io/nostr-post/ui}
 out=bunker/src/vendor/nostr-post-ui
-
-rm -rf "$out"
-mkdir -p "$out"
 tmp=$(mktemp -d)
-npx esbuild --bundle --format=esm --platform=node --log-level=warning --outfile="$tmp/css.mjs" \
-  --sourcefile=entry.ts --loader=ts <<TS
-export { tokensCss } from "$src/tokensCss";
-export { uiCss } from "$src/uiCss";
-TS
-node --input-type=module -e "
-import { writeFileSync } from 'node:fs';
-const { tokensCss, uiCss } = await import('$tmp/css.mjs');
-const header = '/* @nostr-post/ui, vendored by scripts/vendor-nostr-post-ui.sh: do not edit */\n';
-writeFileSync('$out/tokens.css', header + tokensCss());
-writeFileSync('$out/ui.css', header + uiCss());
-"
+trap 'rm -rf "$tmp"' EXIT
+
+for f in ui.css tokens.css; do
+  curl -fsSL "$base/$version/$f" -o "$tmp/$f"
+done
+# Only files that match the sums kept here reach the repo.
+(cd "$tmp" && sha256sum -c --strict "$OLDPWD/scripts/nostr-post-ui.sha256")
+
+mkdir -p "$out"
+cp "$tmp/ui.css" "$tmp/tokens.css" "$out/"
 cat > "$out/VERSION" <<TXT
-saintego/nostr-post $(git -C "$repo" rev-parse HEAD)
-packages/ui $(node -p "require('$repo/packages/ui/package.json').version")
+@nostr-post/ui $version
+from $base/$version/
+checked against scripts/nostr-post-ui.sha256
 TXT
-cp "$repo/packages/ui/README.md" "$out/README.md"
-echo "vendored into $out:"; ls "$out"
+echo "vendored @nostr-post/ui $version into $out"

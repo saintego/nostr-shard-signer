@@ -1,4 +1,4 @@
-/* @nostr-post/ui, vendored by scripts/vendor-nostr-post-ui.sh: do not edit */
+/* @nostr-post/ui - generated from src/tokens.ts, do not edit */
 @layer np.tokens {
 :root {
   --np-color-primary: #4f46e5;
@@ -450,6 +450,7 @@ a.np-chip:hover {
   border-color: color-mix(in srgb, var(--np-color-tertiary) 35%, transparent);
 }
 
+
 .np-card {
   display: flex;
   flex-direction: column;
@@ -468,6 +469,37 @@ a.np-chip:hover {
   background: var(--np-color-surface-container-low);
   box-shadow: var(--np-elevation-1);
 }
+.np-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--np-space-3);
+  min-width: 0;
+}
+.np-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--np-radius-full);
+  background: var(--np-color-primary-container);
+  color: var(--np-color-on-primary-container);
+  font-size: var(--np-text-xl);
+  line-height: 1;
+}
+.np-card-title {
+  margin: 0;
+  font-size: var(--np-text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.np-card-subtitle {
+  margin: 0;
+  color: var(--np-color-on-surface-variant);
+  font-size: var(--np-text-sm);
+  overflow-wrap: anywhere;
+}
+
 .np-list {
   display: flex;
   flex-direction: column;

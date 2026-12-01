@@ -66,13 +66,16 @@ that embeds the signer could do with it.
 ## Styling
 
 One visual language with nostr-post: its design tokens and primitives (`@nostr-post/ui`), vendored
-in `bunker/src/vendor/nostr-post-ui/` by `scripts/vendor-nostr-post-ui.sh` until it's on npm.
+in `bunker/src/vendor/nostr-post-ui/` by `scripts/vendor-nostr-post-ui.sh` until it's on npm: a
+pinned release from nostr-post's site, checked against the sums in `scripts/nostr-post-ui.sha256`
+(#174).
 Material 3 is the reference for new UI (roles, states, spacing), not a dependency.
 
 - **Share, don't restyle**: for a button, field, chip, badge, card, list item, dialog, menu or
   message, use the primitive's classes (`np-button np-filled`, `np-input`, `np-message np-error`,
-  …; see the vendored README). A missing variant goes to `@nostr-post/ui` first, then is vendored
-  again. Keep a component's own class next to the primitive's when code or tests use it.
+  …; see nostr-post's `packages/ui/README.md`, linked from the vendored README). A missing variant
+  goes to `@nostr-post/ui` first, then its next release is vendored. Keep a component's own class
+  next to the primitive's when code or tests use it.
 - **Tokens only**: colors, font sizes, radii, spacing and shadows come from `--np-*` tokens; no
   hex/rgb values or px font sizes in styles, and no colors in React style objects.
 - **Dark theme from the tokens**: a `dark` class on the root swaps token values. Check every new or
