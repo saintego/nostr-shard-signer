@@ -41,10 +41,13 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
     const m = useMessages(nostrSignerCardMessages);
     const panelRef = useRef<HTMLDivElement>(null);
     const fullHeightRef = useRef(0); // panel height with caption, once measured
+    // The largest height asked for while this panel is open (#212): Web3Auth's
+    // pages differ in height, and following each one down and up again made the
+    // widget bounce. It only grows until the panel closes.
+    const askedRef = useRef(0);
     const [fit, setFit] = useState<Fit>('full');
 
     useEffect(() => {
-        let lastRequested = 0;
         // Web3Auth re-creates its sheet between pages, so poll rather than observe
         // one element.
         const timer = setInterval(() => {
@@ -56,8 +59,8 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
             if (fit === 'full') fullHeightRef.current = panel.offsetHeight;
 
             const wanted = Math.ceil(sheetH + fullHeightRef.current - OVERLAP);
-            if (wanted !== lastRequested) {
-                lastRequested = wanted;
+            if (wanted > askedRef.current) {
+                askedRef.current = wanted;
                 onHeight(wanted);
             }
 

@@ -1,0 +1,11 @@
+/* Between sign-in steps (#212): the widget keeps its size, so the spinner sits
+   on a card instead of taking the sign-in button's shape. */
+#loading-overlay.loading-on-card {
+  inset: var(--np-space-2);
+  background: var(--np-color-surface);
+  border-radius: var(--np-radius-lg);
+}
+#loading-overlay.loading-on-card .spinner {
+  border-color: color-mix(in srgb, var(--np-color-primary) 25%, transparent);
+  border-top-color: var(--np-color-primary);
+}

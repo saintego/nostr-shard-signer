@@ -384,7 +384,9 @@
       isFloating ? "  max-width: calc(100vw - 32px);" : "", // clamp on narrow screens
       isFloating ? "  max-height: calc(100vh - 32px);" : "", // ...and short ones
       "  z-index: 8999;", // below WNJ modal (9000) so WNJ always floats above
-      "  transition: width 0.25s ease, height 0.25s ease;",
+      // Material's standard easing, a little longer: steps of the sign-in
+      // change the height, and a quick plain ease read as bouncing (#212).
+      "  transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), height 0.3s cubic-bezier(0.2, 0, 0, 1);",
       "  overflow: hidden;",
       "  border: none;",
       "  background: transparent;",

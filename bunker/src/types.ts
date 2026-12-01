@@ -47,6 +47,8 @@ export type ViewName =
   | "connecting"
   /** The global sign-in window is open (#80): a button-sized spinner, no Web3Auth sheet. */
   | "signing-in"
+  /** Between sign-in steps (#212): a spinner on a card, at the widget's current size. */
+  | "working"
   | "avatar"
   | "profile"
   | "export"
