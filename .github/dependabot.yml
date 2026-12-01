@@ -6,7 +6,7 @@
 # Transitive fixes Dependabot can't make go in package.json's "overrides"
 # (uuid for @metamask/utils, GHSA-w5hq-g745-h8pq).
 # Vendored code isn't on npm and isn't covered: @nostr-post/ui
-# (scripts/vendor-nostr-post-ui.sh).
+# (scripts/vendor-nostr-post-ui.sh: a pinned release, checked by its sums).
 version: 2
 updates:
   - package-ecosystem: npm
