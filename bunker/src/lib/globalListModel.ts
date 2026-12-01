@@ -175,17 +175,18 @@ export interface GlobalList {
   /** How the first sync went: anything but Synced means the list may be incomplete. */
   readonly synced: SyncResult;
   readonly load: () => Promise<ListedIdentity[]>;
+  /** `createdOn`: null when unknown (an identity put back from a backup, #137). */
   readonly addDerived: (
     index: number,
     pubkey: string,
-    createdOn: string,
+    createdOn: string | null,
     label: string | null
   ) => Promise<void>;
   /** A stored identity (D9: brought over or imported), marked "used elsewhere" from the start. */
   readonly addStored: (
     secretKeyHex: string,
     pubkey: string,
-    createdOn: string,
+    createdOn: string | null,
     label: string | null
   ) => Promise<void>;
   readonly pair: (pubkey: string, origin: string) => Promise<void>;

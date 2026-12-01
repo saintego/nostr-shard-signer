@@ -17,6 +17,8 @@ export interface Unlocked {
   readonly identities: readonly ListedIdentity[];
   /** A signer held the root to open the file: tell the user to remove it there. */
   readonly signerHeldRoot: boolean;
+  /** The identities came from a backup file, not the account's live list (#137). */
+  readonly fromFile: boolean;
   /** From a backup file: its signed events and when it was made (#146). */
   readonly backup?: { readonly events: BackupEvents; readonly createdAt: string };
 }
@@ -88,6 +90,7 @@ export async function unlockFile(
       root,
       identities,
       signerHeldRoot,
+      fromFile: true,
       ...(events ? { backup: { events, createdAt } } : {}),
     },
   };
@@ -107,5 +110,10 @@ export async function unlockWithRoot(
 ): Promise<Unlocked> {
   const events = await queryRelays(counterFilter(await counterPubkey(root)));
   const counter = (events ? await readCounter(events, root) : null) ?? 1;
-  return { root, identities: await restoredIdentities(root, counter, list), signerHeldRoot: false };
+  return {
+    root,
+    identities: await restoredIdentities(root, counter, list),
+    signerHeldRoot: false,
+    fromFile: false,
+  };
 }

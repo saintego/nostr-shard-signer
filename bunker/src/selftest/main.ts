@@ -98,13 +98,16 @@ async function globalList(): Promise<Check> {
   // A stored identity (brought over, D9): its key must read back (#193).
   const storedKey = 'cd'.repeat(32);
   await list.addStored(storedKey, 'ef'.repeat(32), 'https://site.example', null);
+  // Put back from a backup with no known origin (#137).
+  await list.addDerived(3, '12'.repeat(32), null, null);
   const rows = await list.load();
   await list.close(0);
   const main = rows.find((r) => r.pubkey === pubkey);
   const stored = rows.find((r) => r.pubkey === 'ef'.repeat(32));
   const ok =
     list.synced === 'NoRelays' &&
-    rows.length === 2 &&
+    rows.length === 3 &&
+    rows.find((r) => r.pubkey === '12'.repeat(32))?.createdOn === null &&
     main?.label === 'Main' &&
     main?.createdOn === 'https://example.com' &&
     JSON.stringify(main?.sites) === '["https://example.com"]' &&
