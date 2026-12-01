@@ -36,6 +36,17 @@ const label = (appId: string) => {
   }
 };
 
+type Status = Props['status'];
+
+/** How the app keys are protected, as the user reads it. */
+function protectionText(status: Status, m: typeof evolustrSettingsMessages.en): string {
+  if (!status) return m.checking;
+  if (!status.setUp) return m.notSetUp;
+  if (status.nsecProtected && status.signerPasskey) return m.loginAndPasskey;
+  if (status.nsecProtected) return m.login;
+  return m.passkey;
+}
+
 /** Settings section for the Evolustr Signer API (evolustr SPEC §5.5 rule 4). */
 export function EvolustrSettings({
   status,
@@ -49,12 +60,7 @@ export function EvolustrSettings({
   onAddPasskey,
 }: Props) {
   const m = useMessages(evolustrSettingsMessages);
-  let protection: string;
-  if (!status) protection = m.checking;
-  else if (!status.setUp) protection = m.notSetUp;
-  else if (status.nsecProtected && status.signerPasskey) protection = m.loginAndPasskey;
-  else if (status.nsecProtected) protection = m.login;
-  else protection = m.passkey;
+  const protection = protectionText(status, m);
 
   const usesLogin = holdsNsec && (custody === 'sk' || status?.nsecProtected === true);
   // #66: a passkey added later doesn't take the login's access away (same master key).
@@ -68,6 +74,7 @@ export function EvolustrSettings({
       <p className="evolustr-status">{protection}</p>
       {usesLogin && <p className="settings-hint">{format(m.loginRisk, { who })}</p>}
       {exposedOnly && <p className="settings-hint">{format(m.exposed, { who })}</p>}
+      {!holdsNsec && <p className="np-message np-warning">{m.extensionSigns}</p>}
       <div className="evolustr-actions">
         <button
           type="button"

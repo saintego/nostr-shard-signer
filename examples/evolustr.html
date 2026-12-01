@@ -33,9 +33,12 @@
       <button id="caps">capabilities()</button>
       <button id="key">getWrapKey()</button>
       <button id="enroll">enrollPasskey()</button>
-      <button id="protected">Sign an Evolustr vault event (must prompt)</button>
+      <button id="protected">Sign an Evolustr vault event (asks each time)</button>
       <button id="logout">Sign out</button>
     </div>
+    <p><small>Signed in with Google, Apple or X, the signer asks before every vault event. With a
+      browser extension or bunker, the extension signs and its own permissions decide: if it was
+      told to always allow this site, it won't ask (#205).</small></p>
     <pre id="log"></pre>
 
     <script src="../site-config.js"></script>
