@@ -207,7 +207,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
 
     // After login succeeds, populate key state and fetch the Nostr profile.
     // w3aProfile carries the OAuth provider's name + picture (e.g. from Google),
-    // used as fallbacks when the user has no Nostr kind-0 profile yet.
+    // offered for publishing when the identity has no profile yet (#202, #204).
     // Own-clientId sign-in: publish the sign-in name and picture? (#202)
     const profileOffer = useProfileOffer({ postToParent, publishRelays, secretKey: () => privateKeyRef.current, onPublished: p => setUserProfile(p) });
     const { check: checkProfileOffer, clear: clearProfileOffer } = profileOffer;
@@ -224,11 +224,9 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         setUserProfile({}); // not the previous identity's while this one's loads (#84)
         setProfileLoading(true);
         const profile = await readProfile(km.publicKeyHex, publishRelays).finally(() => setProfileLoading(false));
-        // Prefer Nostr kind-0 fields; fall back to the OAuth profile (e.g. Google name/avatar).
-        const mergedProfile = profile
-            ? { ...profile, name: profile.name || w3aProfile?.name, picture: profile.picture || w3aProfile?.picture }
-            : (w3aProfile?.name || w3aProfile?.picture ? w3aProfile : null);
-        setUserProfile(mergedProfile ?? {}); // another identity's profile must not stay (#84)
+        // Only what's published (#204): the sign-in name and picture are offered
+        // for publishing below, not shown as if they were the profile.
+        setUserProfile(profile ?? {}); // another identity's profile must not stay (#84)
         clearProfileOffer();
         if (!profile) void checkProfileOffer(km.publicKeyHex, w3aProfile);
     }, [postToParent, publishRelays, clearProfileOffer, checkProfileOffer]);  // publish relays, not the registry relays

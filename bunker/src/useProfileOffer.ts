@@ -4,13 +4,14 @@
 // has no profile yet.
 
 import { createElement, useCallback, useRef, useState } from 'react';
+import { Sheet, SheetHeight } from './components/InlineSignInViews';
 import { NewAccountView } from './components/NewAccountView';
 import type { NewProfile } from './lib/globalAccount';
 import { publishProfile } from './lib/nostr';
 import { profileToOffer } from './lib/profileOffer';
 import { queryRelays, SIGNER_RELAYS } from './lib/relayPublish';
 
-type ParentMessage = { type: 'RESIZE'; state: 'modal' | 'avatar' };
+type ParentMessage = { type: 'RESIZE'; state: 'modal' | 'avatar'; height?: number };
 
 interface Deps {
   readonly postToParent: (msg: ParentMessage) => void;
@@ -59,7 +60,12 @@ export function useProfileOffer({ postToParent, publishRelays, secretKey, onPubl
     [publishRelays, postToParent]
   );
 
-  const view = offer
+  // The widget's sheet (#204): padding, and the widget as tall as its content.
+  const fit = useCallback(
+    (height: number) => postToParent({ type: 'RESIZE', state: 'modal', height }),
+    [postToParent]
+  );
+  const step = offer
     ? createElement(NewAccountView, {
         profile: offer.profile,
         busy,
@@ -85,6 +91,8 @@ export function useProfileOffer({ postToParent, publishRelays, secretKey, onPubl
         },
       })
     : null;
+  const view =
+    step && createElement(SheetHeight.Provider, { value: fit }, createElement(Sheet, null, step));
 
   /** Signed out or switched: the offer belonged to that identity. */
   const clear = useCallback(() => {
