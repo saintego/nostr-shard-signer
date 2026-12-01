@@ -26,6 +26,7 @@ import {
   OwnerSecret,
 } from '@evolu/common';
 import {
+  type MutationOptions,
   type OwnerId,
   type OwnerSyncStatus,
   syncStateToOwnerSyncStatus,
@@ -107,6 +108,20 @@ export const settingsSchema = {
 // is synced or a cache (data stays without it: checks C8 of #75).
 const deps = createEvoluDeps({ requestPersistentStorage: () => {} });
 const run = createRun(deps);
+
+/**
+ * Resolves once Evolu stored a mutation (#184): Evolu 8.30 calls `onSuccess`,
+ * or `onError` when it couldn't store it (then this rejects). Invalid values
+ * throw from the mutation, which rejects too.
+ */
+export const stored = (mutate: (options: MutationOptions) => unknown): Promise<void> =>
+  new Promise<void>((resolve, reject) => {
+    mutate({
+      onSuccess: () => resolve(),
+      onError: (error) =>
+        reject(new Error(`Evolu could not store the change: ${String(error.error)}`)),
+    });
+  });
 
 /**
  * Resolves when an owner's relay reports it reconciled ("Synced"), or with

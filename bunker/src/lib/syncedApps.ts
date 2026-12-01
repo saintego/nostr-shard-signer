@@ -12,7 +12,13 @@ import {
   sqliteTrue,
 } from '@evolu/common';
 import type { AppRow } from './allowedAppsModel';
-import { OFFLINE_TEST_STORES, openSettingsStore, settingsSchema, waitForSync } from './evoluStore';
+import {
+  OFFLINE_TEST_STORES,
+  openSettingsStore,
+  settingsSchema,
+  stored,
+  waitForSync,
+} from './evoluStore';
 
 /** The host secret's label: the signer's own data, apart from every app's key. */
 export const SETTINGS_LABEL = 'nostr-shard-signer/v1/settings';
@@ -43,7 +49,7 @@ export async function openSyncedApps(
   const syncing = options.sync !== false && !OFFLINE_TEST_STORES;
   if (syncing) await waitForSync(evolu.name, evolu.appOwner.id, SYNC_MS);
   const write = (appId: string, deleted: boolean) =>
-    new Promise<void>((resolve) =>
+    stored((options) =>
       evolu.upsert(
         'setting',
         {
@@ -52,7 +58,7 @@ export async function openSyncedApps(
           value: EvoluString.orThrow(appId),
           ...(deleted ? { isDeleted: sqliteTrue } : {}),
         },
-        { onComplete: () => resolve() }
+        options
       )
     );
   return {

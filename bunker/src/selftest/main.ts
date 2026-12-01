@@ -67,16 +67,16 @@ function buffer(): Check {
 }
 
 async function evolu(): Promise<Check> {
-  const { openSiteStore, siteSchema } = await import('../lib/evoluStore');
+  const { openSiteStore, siteSchema, stored } = await import('../lib/evoluStore');
   const { createQueryBuilder, NonEmptyTrimmedString100 } = await import('@evolu/common');
   const store = await openSiteStore(crypto.getRandomValues(new Uint8Array(32)), { sync: false });
-  await new Promise<void>((resolve) => {
+  await stored((options) =>
     store.insert(
       'setting',
       { name: NonEmptyTrimmedString100.orThrow('selftest'), value: 'ok' },
-      { onComplete: resolve }
-    );
-  });
+      options
+    )
+  );
   const createQuery = createQueryBuilder(siteSchema);
   const rows = await store.loadQuery(
     createQuery((db) => db.selectFrom('setting').select(['name', 'value']))
