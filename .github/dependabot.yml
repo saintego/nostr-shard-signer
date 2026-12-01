@@ -22,12 +22,6 @@ updates:
         # Evolustr (#53) likewise: it isn't 1.0 and runs next to the keys, so
         # each update is read on its own.
         exclude-patterns: ["@evolu/*", "@evolustr/*"]
-    ignore:
-      # Vite 8 needs a migration of the build (#183); its patches still come.
-      - dependency-name: vite
-        update-types: [version-update:semver-major]
-      - dependency-name: "@vitejs/plugin-react"
-        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:

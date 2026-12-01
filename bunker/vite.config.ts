@@ -33,6 +33,23 @@ const patchProcessNs: Plugin = {
   },
 };
 
+// readable-stream@4 (inside @web3auth/auth) does `require('process/')`. The
+// polyfill plugin aliases `process` to node-stdlib-browser's `proxy/process`,
+// and with the trailing slash that names its directory, which Rolldown (Vite 8)
+// can't load (#183). An exact alias for `process/` must come before the
+// plugin's: Vite puts aliases from a plugin's config() in front of earlier ones,
+// so this plugin comes after nodePolyfills. Dev's dependency pre-bundling gets
+// the same through rolldownOptions (Vite 7 used an esbuild resolver).
+const processFile = `${stdLibBrowser.process}.js`;
+const processTrailingSlash: Plugin = {
+  name: "process-trailing-slash",
+  config: () => ({ resolve: { alias: [{ find: /^process\/$/, replacement: processFile }] } }),
+};
+const processTrailingSlashDeps = {
+  name: "process-trailing-slash-deps",
+  resolveId: (id: string) => (id === "process/" ? processFile : null),
+};
+
 // The path the signer is served under. The hosted signer has its own origin
 // (#60: https://signer.shardsigner.com, built with SIGNER_BASE=/); the PR
 // preview, the tests and self-hosted copies (vercel.json) keep it under
@@ -56,43 +73,33 @@ export default defineConfig({
       globals: { Buffer: true, process: false, global: true },
     }),
     patchProcessNs,
+    processTrailingSlash, // after nodePolyfills: see above
   ],
-  // readable-stream@4 (used by @web3auth/auth) does `require('process/')`.
-  // In dev, the polyfill plugin's esbuild resolver maps that to
-  // `.../proxy/process/`, which is a directory, and dependency optimization
-  // fails. Resolve the trailing-slash form to the same shim file first.
-  // (Production builds go through Rollup and are unaffected.)
   optimizeDeps: {
     // Evolu's SQLite: served as is, with its wasm file.
     exclude: ["@evolu/sqlite-wasm"],
-    esbuildOptions: {
-      plugins: [
-        {
-          name: "process-trailing-slash",
-          setup(build) {
-            build.onResolve({ filter: /^process\/$/ }, () => ({
-              path: `${stdLibBrowser.process}.js`,
-            }));
-          },
-        },
-      ],
-    },
+    rolldownOptions: { plugins: [processTrailingSlashDeps] },
   },
   // The test build of the whole sign-in (#127): Web3Auth replaced by a fake
   // that draws its panel as DOM and returns a fixed login. Never in a release.
-  ...(process.env.VITE_FAKE_W3A === "1"
-    ? {
-        resolve: {
-          alias: { "@web3auth/modal": new URL("./src/testing/fakeWeb3Auth.ts", import.meta.url).pathname },
-        },
-      }
-    : {}),
+  resolve: {
+    alias: [
+      ...(process.env.VITE_FAKE_W3A === "1"
+        ? [
+            {
+              find: "@web3auth/modal",
+              replacement: new URL("./src/testing/fakeWeb3Auth.ts", import.meta.url).pathname,
+            },
+          ]
+        : []),
+    ],
+  },
   // Evolu's database runs in ES module workers.
   worker: { format: "es" },
   build: {
     outDir: "dist",
     sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       // The signer, the /restore page (#87), and a self-test page built with
       // the same setup (#86).
       input: { main: "index.html", restore: "restore.html", selftest: "selftest.html" },
