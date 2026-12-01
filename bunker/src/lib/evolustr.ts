@@ -1,7 +1,7 @@
 // Evolustr Signer API host (evolustr SPEC §5.7): this signer gives each app its
 // own key for its encrypted data, derived from a master secret M that only the
-// signer can open. The protocol lives in @evolustr/signer (vendored, see
-// src/vendor/evolustr/VERSION); this file supplies what only this signer knows:
+// signer can open. The protocol lives in @evolustr/signer (npm, pinned in
+// bunker/package.json); this file supplies what only this signer knows:
 // the user's key or the bridge for signing, where to keep things, and passkeys.
 //
 // Custody of M:
@@ -15,21 +15,23 @@
 
 import { verifyEvent } from 'nostr-tools/pure';
 import {
-    createEvolustrSigner,
     poolRelays,
     webauthnPasskeys,
     type Bytes,
-    type ConfirmRequest,
-    type EvolustrSigner,
     type NostrEvent,
     type Passkeys,
     type UnsignedEvent,
-} from '../vendor/evolustr/evolustr.js';
+} from '@evolustr/core';
+import {
+    createEvolustrSigner,
+    type ConfirmRequest,
+    type EvolustrSigner,
+} from '@evolustr/signer';
 import { openPasskeyPopup, popupPasskeys } from './passkeyPopup';
 import { type GestureReason, passkeyRules } from './passkeyRules';
 import { signerKeyFor } from './signerKey';
 
-export { isProtectedEvent } from '../vendor/evolustr/evolustr.js';
+export { isProtectedEvent } from '@evolustr/signer';
 export type { EvolustrSigner, ConfirmRequest };
 
 /** nsite gateways where `<npub>.<gateway>` is the same app on every one of them. */

@@ -7,7 +7,7 @@
 // and relay lists only when ticked.
 
 import type { Event, Filter } from 'nostr-tools';
-import { isProtectedEvent } from '../vendor/evolustr/evolustr.js';
+import { isProtectedEvent } from '@evolustr/signer';
 import { newestPerAddress } from './backupEvents';
 import { LIST_D } from './listCopy';
 

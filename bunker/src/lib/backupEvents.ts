@@ -6,7 +6,7 @@
 
 import type { Event, Filter } from 'nostr-tools';
 import { verifyEvent } from 'nostr-tools/pure';
-import { isProtectedEvent } from '../vendor/evolustr/evolustr.js';
+import { isProtectedEvent } from '@evolustr/signer';
 import { counterFilter } from './counter';
 
 /** The most events a backup keeps (a few kB each at most). */

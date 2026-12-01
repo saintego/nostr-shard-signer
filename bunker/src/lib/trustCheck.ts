@@ -7,7 +7,7 @@
 import { SimplePool } from 'nostr-tools';
 import * as nip04 from 'nostr-tools/nip04';
 import * as nip44 from 'nostr-tools/nip44';
-import { isProtectedEvent } from '../vendor/evolustr/evolustr.js';
+import { isProtectedEvent } from '@evolustr/signer';
 import { requiresConfirmation } from './approval';
 import { writeRelays } from './profileRead';
 import { queryRelays } from './relayPublish';

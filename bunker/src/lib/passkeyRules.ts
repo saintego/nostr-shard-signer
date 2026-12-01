@@ -7,7 +7,7 @@
 //   - NotAllowedError (refused, or the user dismissed the sheet) → "Try again",
 //     never a dead end; the user can still cancel.
 
-import type { Passkeys } from '../vendor/evolustr/evolustr.js';
+import type { Passkeys } from '@evolustr/core';
 
 /** Why the widget asks for a click before a passkey step. */
 export type GestureReason = 'retry' | 'popup';
