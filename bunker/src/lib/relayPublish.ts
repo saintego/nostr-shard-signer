@@ -5,7 +5,10 @@
 import { type Filter, SimplePool } from 'nostr-tools';
 import type { Event } from 'nostr-tools/pure';
 import { publishToRelay } from './nostr';
-import { firstAnswers } from './quorum';
+import { QUERY_WAIT_MS, queryEach } from './quorum';
+
+// The quorum rule's names, for the modules and tests that import them from here.
+export { MIN_EMPTY_ANSWERS, QUERY_QUORUM, queryEach, readAnswers } from './quorum';
 
 /**
  * Relays for the signer's own events: the ones that kept markers, the counter
@@ -110,12 +113,6 @@ export const published = (results: readonly PublishResult[], eventId: string, at
   );
 };
 
-const QUERY_WAIT_MS = 4000;
-/** Relays that must answer before a read stops waiting for the others (#111). */
-export const QUERY_QUORUM = 3;
-/** Relays that must answer before "nothing there" is believed (D5, #139). */
-export const MIN_EMPTY_ANSWERS = 2;
-
 /** One relay's events for `filter`: resolves at its EOSE, rejects if it closes first. */
 function queryOne(pool: SimplePool, relay: string, filter: Filter): Promise<Event[]> {
   return new Promise((resolve, reject) => {
@@ -131,22 +128,6 @@ function queryOne(pool: SimplePool, relay: string, filter: Filter): Promise<Even
       // silent relay as "nothing there". firstAnswers caps the wait instead.
     });
   });
-}
-
-/**
- * What relays' answers say: their events (deduplicated), [] when at least
- * MIN_EMPTY_ANSWERS relays (or all of them, if fewer) answered with none, and
- * null otherwise: one relay may lag or have dropped it (#139, #141).
- */
-export function readAnswers(
-  answers: readonly (readonly Event[])[],
-  relayCount: number
-): Event[] | null {
-  const byId = new Map(answers.flat().map((e) => [e.id, e]));
-  if (byId.size > 0) return [...byId.values()];
-  return answers.length > 0 && answers.length >= Math.min(MIN_EMPTY_ANSWERS, relayCount)
-    ? []
-    : null;
 }
 
 /**
@@ -171,21 +152,6 @@ export async function queryRelays(
   } finally {
     pool.destroy();
   }
-}
-
-/** queryRelays' waiting rule, with each relay's answer from `answerOf` (tests give their own). */
-export async function queryEach(
-  relays: readonly string[],
-  answerOf: (relay: string) => Promise<Event[]>,
-  opts: { readonly all?: boolean } = {}
-): Promise<Event[] | null> {
-  const answers = await firstAnswers(
-    relays.map((relay) => () => answerOf(relay)),
-    opts.all ? relays.length : Math.min(QUERY_QUORUM, relays.length),
-    QUERY_WAIT_MS,
-    (events) => events.length > 0
-  );
-  return readAnswers(answers, relays.length);
 }
 
 /** The same, with one result per event and relay, to check what relays took (#156). */
