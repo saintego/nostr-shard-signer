@@ -17,6 +17,10 @@ export const evolustrSettingsMessages = defineMessages('evolustrSettings', {
     '{who} could recover keys protected by your login. Adding a passkey lets you unlock on new devices without that login, but it doesn’t take their access away: for that, apps need new keys, which isn’t possible yet.',
   exposed:
     '{who} could still open your app keys: they were protected by your login before, and adding a passkey doesn’t change them.',
+  // An extension or bunker signs (#205): the signer never sees the page's
+  // signEvent, so it can't ask before a site replaces the keys' record.
+  extensionSigns:
+    'Your extension signs for this site, not this signer, so this signer can’t ask before a site changes the record that protects your app keys. In your extension, don’t let sites sign “kind 30078” events without asking: a wrong change can lock you out of your app data.',
   addPasskey: 'Add a passkey',
   // A relay that keeps refusing blocks a first setup (#177). {relays}: their addresses.
   relaysSilent:

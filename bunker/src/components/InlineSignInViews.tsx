@@ -13,7 +13,7 @@ import './SharedSignInSheet.css';
 /** Asks the page for this height (the card's, with its margins), so no empty panel shows (#125). */
 export const SheetHeight = createContext<((height: number) => void) | null>(null);
 
-function Sheet({ children }: { children: ReactNode }) {
+export function Sheet({ children }: { children: ReactNode }) {
   const onHeight = useContext(SheetHeight);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
