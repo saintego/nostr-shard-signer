@@ -118,7 +118,7 @@ function world() {
       const st = lists.get(hex(root)) ?? { rows: [] };
       lists.set(hex(root), st);
       return {
-        synced: answered ? 'Synced' : 'Offline',
+        synced: answered ? 'Synced' : 'Disconnected',
         load: async () => buildList(st.rows, []),
         addDerived: async () => {},
         addStored: async () => {},

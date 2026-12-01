@@ -3,7 +3,13 @@
 // for unlinking). Opened in memory in the sign-in popup, like the global list.
 
 import { createQueryBuilder, sqliteTrue } from '@evolu/common';
-import { envelopeSchema, OFFLINE_TEST_STORES, openEnvelopeStore, waitForSync } from './evoluStore';
+import {
+  envelopeSchema,
+  OFFLINE_TEST_STORES,
+  openEnvelopeStore,
+  stored,
+  waitForSync,
+} from './evoluStore';
 
 export interface EnvelopeCopies {
   /** False when Evolu didn't sync: a copy may be missing. */
@@ -44,10 +50,7 @@ export async function openEnvelopeCopies(
       (await evolu.loadQuery(all))
         .map((r) => r.content)
         .filter((c): c is string => typeof c === 'string'),
-    write: (content) =>
-      new Promise<void>((resolve) =>
-        evolu.insert('envelope', { content }, { onComplete: () => resolve() })
-      ),
+    write: (content) => stored((options) => evolu.insert('envelope', { content }, options)),
     close: async (timeoutMs = CLOSE_SYNC_MS) => {
       if (timeoutMs > 0) await sync(timeoutMs);
       await evolu[Symbol.asyncDispose]();

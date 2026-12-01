@@ -158,7 +158,8 @@ export function newestLinks(records: readonly (LinkRecord | null)[]): LinkRecord
   return [...byPointer.values()];
 }
 
-export type SyncResult = 'Synced' | 'NoRelays' | 'Syncing' | 'Offline' | 'Error';
+/** Evolu 8.30's owner sync states (#184): `Disconnected` replaced `Offline`. */
+export type SyncResult = 'Synced' | 'NoRelays' | 'Syncing' | 'Disconnected' | 'Error';
 
 export interface OpenListOptions {
   /**

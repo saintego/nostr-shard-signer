@@ -152,7 +152,7 @@ test('Welcome back lists the identities; an existing account never gets a second
 });
 
 test('an unsynced device still lists identity 0 and says the list may be incomplete', async () => {
-  const { list } = fakeList([], [], 'Offline');
+  const { list } = fakeList([], [], 'Disconnected');
   const root = await deriveRoot(bytes(v.globalLoginKey));
   const counter = await buildCounter(root, 3, 1_699_999_000);
   const { d } = deps(list, [counter]);
@@ -314,7 +314,7 @@ test('D14: sign_event for another identity is refused; an empty pubkey is fine',
 test('#136: new only on evidence: unsynced, unanswered or already found means an existing account', async () => {
   const login = () => bytes(v.globalLoginKey);
   // Evolu didn't sync: the list may just be missing.
-  let a = await openGlobalAccount(login(), SITE, deps(fakeList([], [], 'Offline').list).d);
+  let a = await openGlobalAccount(login(), SITE, deps(fakeList([], [], 'Disconnected').list).d);
   expect(a.isNew).toBe(false);
   expect(a.listMissing).toBe(true);
   // The relays didn't answer the counter query.
@@ -365,7 +365,7 @@ test('#136: a missing counter is written from the synced list', async () => {
 
 test('#136: "Create a new account" after a full lookup is new, without checking again', async () => {
   // Evolu slow and relays silent the second time: the lookup already proved it.
-  const { d, queries } = deps(fakeList([], [], 'Offline').list, null);
+  const { d, queries } = deps(fakeList([], [], 'Disconnected').list, null);
   const a = await openGlobalAccount(bytes(v.globalLoginKey), SITE, { ...d, provenNew: true });
   expect(a.isNew).toBe(true);
   expect(a.listMissing).toBe(false);
@@ -486,7 +486,7 @@ test('#147: the copy is written after a change, from a synced list, with no keys
   expect(plain).not.toContain('secret');
   expect(plain).not.toContain('storedKey');
   // An unsynced device writes no copy.
-  const offline = deps(fakeList([row(0)], [], 'Offline').list, []);
+  const offline = deps(fakeList([row(0)], [], 'Disconnected').list, []);
   const b = await openGlobalAccount(bytes(v.globalLoginKey), SITE, offline.d);
   await b.pair(id(0).pubkey);
   expect(

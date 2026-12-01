@@ -50,7 +50,7 @@ export function world() {
       const st = lists.get(hex(root)) ?? { rows: [], pairs: [], links: [] };
       lists.set(hex(root), st);
       return {
-        synced: answered ? 'Synced' : 'Offline',
+        synced: answered ? 'Synced' : 'Disconnected',
         load: async () => buildList(st.rows, st.pairs),
         addDerived: async (index, pubkey, createdOn, label) => {
           st.rows.push({ pubkey, derivationIndex: index, label, createdOn, usedElsewhere: null });

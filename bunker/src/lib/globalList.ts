@@ -14,7 +14,13 @@ import {
   sqliteTrue,
 } from '@evolu/common';
 import { canonicalOrigin, deriveGlobalStoreKey } from './derive';
-import { globalSchema, OFFLINE_TEST_STORES, openGlobalStore, waitForSync } from './evoluStore';
+import {
+  globalSchema,
+  OFFLINE_TEST_STORES,
+  openGlobalStore,
+  stored,
+  waitForSync,
+} from './evoluStore';
 import {
   buildList,
   type GlobalList,
@@ -72,9 +78,6 @@ const OPEN_SYNC_MS = 8000;
 /** How long closing waits for writes to reach Evolu's relay. */
 const CLOSE_SYNC_MS = 8000;
 
-const done = (run: (onComplete: () => void) => void) =>
-  new Promise<void>((resolve) => run(resolve));
-
 /** Opens the global list for `root`, in memory, and waits for its first sync. */
 export async function openGlobalList(
   root: Uint8Array,
@@ -106,7 +109,7 @@ export async function openGlobalList(
     synced,
     load,
     addDerived: (index, pubkey, createdOn, label) =>
-      done((onComplete) =>
+      stored((options) =>
         evolu.insert(
           'identity',
           {
@@ -117,11 +120,11 @@ export async function openGlobalList(
             createdOn: canonicalOrigin(createdOn),
             usedElsewhere: null,
           },
-          { onComplete }
+          options
         )
       ),
     addStored: (secretKeyHex, pubkey, createdOn, label) =>
-      done((onComplete) =>
+      stored((options) =>
         evolu.insert(
           'identity',
           {
@@ -132,21 +135,21 @@ export async function openGlobalList(
             createdOn: canonicalOrigin(createdOn),
             usedElsewhere: DateIso.orThrow(new Date().toISOString()),
           },
-          { onComplete }
+          options
         )
       ),
     pair: async (pubkey, origin) => {
       const o = canonicalOrigin(origin);
       const pairs = await evolu.loadQuery(pairingsQuery);
       if (pairs.some((p) => p.origin === o && p.identityPubkey === pubkey)) return;
-      await done((onComplete) =>
+      await stored((options) =>
         evolu.insert(
           'pairedSite',
           {
             origin: NonEmptyTrimmedString100.orThrow(o),
             identityPubkey: NonEmptyTrimmedString100.orThrow(pubkey),
           },
-          { onComplete }
+          options
         )
       );
     },
@@ -156,13 +159,13 @@ export async function openGlobalList(
         (p) => p.origin === o && p.identityPubkey === pubkey
       );
       for (const p of pairs)
-        await done((onComplete) =>
-          evolu.update('pairedSite', { id: p.id, isDeleted: sqliteTrue }, { onComplete })
+        await stored((options) =>
+          evolu.update('pairedSite', { id: p.id, isDeleted: sqliteTrue }, options)
         );
     },
     links: async () => newestLinks((await evolu.loadQuery(linksQuery)).map(linkFromRow)),
     saveLink: (link) =>
-      done((onComplete) =>
+      stored((options) =>
         evolu.insert(
           'link',
           {
@@ -178,14 +181,14 @@ export async function openGlobalList(
             linkedAt: DateIso.orThrow(link.linkedAt),
             unlinkedAt: link.unlinkedAt ? DateIso.orThrow(link.unlinkedAt) : null,
           },
-          { onComplete }
+          options
         )
       ),
     markUsedElsewhere: async (pubkey, index) => {
       const usedElsewhere = DateIso.orThrow(new Date().toISOString());
       const rows = (await evolu.loadQuery(identitiesQuery)).filter((r) => r.pubkey === pubkey);
       if (rows.length === 0 && index !== null) {
-        await done((onComplete) =>
+        await stored((options) =>
           evolu.insert(
             'identity',
             {
@@ -196,14 +199,12 @@ export async function openGlobalList(
               createdOn: null,
               usedElsewhere,
             },
-            { onComplete }
+            options
           )
         );
       }
       for (const r of rows)
-        await done((onComplete) =>
-          evolu.update('identity', { id: r.id, usedElsewhere }, { onComplete })
-        );
+        await stored((options) => evolu.update('identity', { id: r.id, usedElsewhere }, options));
     },
     close: async (timeoutMs = CLOSE_SYNC_MS) => {
       const result: SyncResult = timeoutMs > 0 ? await sync(timeoutMs) : 'Syncing';
