@@ -24,7 +24,7 @@ import { useSignerTab } from './useSignerTab';
 import type { GestureReason } from './lib/passkeyRules';
 import type { KeyMaterial } from './lib/web3auth';
 import { publishProfile, DEFAULT_PUBLISH_RELAYS, DEFAULT_REGISTRY_RELAYS } from './lib/nostr';
-import { readProfile } from './lib/profileRead';
+import { profileRelays, readProfile } from './lib/profileRead';
 import { useProfileOffer } from './useProfileOffer';
 import { processRpc } from './lib/crypto';
 import { decideRequest, refusalMessage } from './lib/trustCheck'; // the trust rule (#85)
@@ -966,10 +966,11 @@ export function App({ parentOrigin, urlParams }: AppProps) {
 
     const handleSaveProfile = useCallback(async (profile: UserProfile) => {
         const pk = privateKeyRef.current;
-        if (!pk) throw new Error('Not authenticated');
-        await publishProfile(profile, pk, publishRelays);
+        if (!pk || !keyInfo) throw new Error('Not authenticated');
+        // The identity's own write relays too (#170).
+        await publishProfile(profile, pk, await profileRelays(keyInfo.publicKeyHex, publishRelays));
         setUserProfile(profile);
-    }, [publishRelays]);
+    }, [publishRelays, keyInfo]);
 
     const handleLogout = useCallback(async () => {
         if (wnjPubkey) {

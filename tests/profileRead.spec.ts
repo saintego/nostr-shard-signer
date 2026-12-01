@@ -1,7 +1,7 @@
 // The profile is read where the identity keeps it (#170): the default relays
 // plus its own NIP-65 write relays; the newest version wins (#198).
 import { expect, test } from '@playwright/test';
-import { readProfile, writeRelays } from '../bunker/src/lib/profileRead.ts';
+import { profileRelays, readProfile, writeRelays } from '../bunker/src/lib/profileRead.ts';
 
 type Ev = { created_at: number; content: string; tags: string[][]; kind: number };
 const profile = (created_at: number, p: object): Ev => ({
@@ -78,4 +78,19 @@ test('write relays: newest list, wss only, no duplicates, at most 10', () => {
     ])
   ).toEqual(['wss://a.example']);
   expect(writeRelays([])).toEqual([]);
+});
+
+test('profile edits go to the defaults and the identity own write relays (#170)', async () => {
+  const { query } = world({
+    'wss://nostr.mom': [
+      relayList(5, [
+        ['r', 'wss://own.example'],
+        ['r', 'wss://nos.lol'],
+        ['r', 'wss://in.example', 'read'],
+      ]),
+    ],
+  });
+  expect(await profileRelays('pk', DEFAULTS, query)).toEqual([...DEFAULTS, 'wss://own.example']);
+  // Without a relay list, the defaults only.
+  expect(await profileRelays('pk', DEFAULTS, world({}).query)).toEqual(DEFAULTS);
 });

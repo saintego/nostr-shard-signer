@@ -586,7 +586,7 @@ The root public key is built into the signer; no page can change it. In **Settin
 
 The workflows pass them to the build as `VITE_ROOT_PUBKEY_HEX`, `VITE_REGISTRY_RELAYS` and `VITE_POPUP_CONFIRM`. A signer built without a valid root key authorizes domains through the Web3Auth allowlist only, and reports `MISSING_ROOT_PUBKEY` for the others.
 
-`DEFAULT_PUBLISH_RELAYS` in `bunker/src/lib/nostr.ts` sets the relays that profile updates are broadcast to.
+`DEFAULT_PUBLISH_RELAYS` in `bunker/src/lib/nostr.ts` sets the relays that profiles are read from and profile updates are sent to (the user can change them in Settings). Each identity's own write relays from its relay list (NIP-65, kind 10002) are added to both (#170), up to 10.
 
 The bunker is a Vite + React + TypeScript app. Build it with:
 
