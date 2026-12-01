@@ -94,8 +94,15 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       // The signer, the /restore page (#87), and a self-test page built with
-      // the same setup (#86).
-      input: { main: "index.html", restore: "restore.html", selftest: "selftest.html" },
+      // the same setup (#86). The v1 check kit (#73, #75) only in builds that
+      // ask for it (VITE_CHECKS=1: the PR preview and the tests), never in the
+      // signer's production deploy.
+      input: {
+        main: "index.html",
+        restore: "restore.html",
+        selftest: "selftest.html",
+        ...(process.env.VITE_CHECKS === "1" ? { checks: "checks.html" } : {}),
+      },
     },
   },
 });

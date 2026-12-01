@@ -40,7 +40,8 @@ test("the signer opens its windows without a name", () => {
   const walk = (dir) => {
     for (const e of readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const rel = path.join(dir, e.name);
-      if (e.isDirectory()) { if (e.name !== "vendor") walk(rel); }
+      // vendor: not ours; checks: the check kit (#75), test pages, not the signer.
+      if (e.isDirectory()) { if (e.name !== "vendor" && e.name !== "checks") walk(rel); }
       else if (/\.(ts|tsx|js)$/.test(e.name)) files.push(rel);
     }
   };
