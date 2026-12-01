@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { checkFrame, type Fit, type FrameState, nextFit } from '../lib/signerCardFit';
 import { useMessages } from '../lib/useMessages';
 import { nostrSignerCardMessages } from './NostrSignerCardMessages';
 import './NostrSignerCard.css';
@@ -8,8 +9,6 @@ import './NostrSignerCard.css';
 const OVERLAP = 24;
 const SHIFTED_CLASS = 'w3a-shifted';
 const LIB_URL = 'https://github.com/saintego/nostr-shard-signer';
-
-type Fit = 'full' | 'compact' | 'none';
 
 interface Props {
     /**
@@ -45,6 +44,8 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
     // pages differ in height, and following each one down and up again made the
     // widget bounce. It only grows until the panel closes.
     const askedRef = useRef(0);
+    // Whether the frame is still resizing: the fit waits until it's done (#213).
+    const frameRef = useRef<FrameState>({ lastHeight: 0, stableChecks: 0 });
     const [fit, setFit] = useState<Fit>('full');
 
     useEffect(() => {
@@ -64,11 +65,16 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
                 onHeight(wanted);
             }
 
-            const room = window.innerHeight - sheetH + OVERLAP;
-            // Without a signer button, compact would leave an empty strip.
-            if (fit === 'full' && panel.offsetHeight > room) setFit(kind ? 'compact' : 'none');
-            else if (fit === 'compact' && panel.offsetHeight > room) setFit('none');
-            else if (fit !== 'full' && fullHeightRef.current <= room) setFit('full');
+            const frame = checkFrame(frameRef.current, window.innerHeight, askedRef.current);
+            frameRef.current = frame;
+            const next = nextFit(fit, {
+                panelHeight: panel.offsetHeight,
+                fullHeight: fullHeightRef.current,
+                room: window.innerHeight - sheetH + OVERLAP,
+                hasSigner: !!kind,
+                settled: frame.settled,
+            });
+            if (next !== fit) setFit(next);
 
             const shift = fit === 'none' ? 0 : panel.offsetHeight - OVERLAP;
             document.documentElement.style.setProperty('--w3a-shift', `${shift}px`);
