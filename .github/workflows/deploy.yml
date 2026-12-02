@@ -140,7 +140,7 @@ jobs:
     # Not the workflow's Pages and OIDC rights: the called workflow needs none.
     permissions:
       contents: read
-    uses: saintego/nostr-post/.github/workflows/nsite-deploy.yml@cba4a01eea3b8d178c730bdf61e349fce473d52f
+    uses: saintego/nostr-post/.github/workflows/nsite-deploy.yml@6ba116359eee6a54d75d7d6dff6a85b005b4a6f5
     with:
       artifact: docs-site
       name: shardsigner
