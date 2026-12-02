@@ -396,10 +396,10 @@
       "#" + IFRAME_ID + " {",
       "  width: 100%; height: 100%;",
       "  border: none; background: transparent; display: block;",
-      // The signer document is light-only. If the host page uses a dark
-      // color-scheme, the iframe would inherit it and Chrome would paint an
-      // opaque white backdrop behind the (transparent) signer, turning the
-      // button into a white box. Matching schemes keeps the iframe transparent.
+      // The frame's color-scheme must match its document's, which is always
+      // normal (also in the dark theme, #168): otherwise Chrome paints an
+      // opaque backdrop behind the (transparent) signer, turning the button
+      // into a box. Without this the frame would inherit a dark page's.
       "  color-scheme: normal;",
       "}",
       // The user's own signer (#72): a bar above the frame, from the bridge
@@ -421,6 +421,44 @@
     document.head.appendChild(style);
   }
 
+  // ── Light or dark (#168) ─────────────────────────────────────────────────────
+  // The page's choice (theme: "light" | "dark", or NostrBridge.setTheme), or by
+  // default the system setting. The widget follows it through its colours only:
+  // the frame and the signer's document both keep color-scheme: normal, so they
+  // never differ (Chrome would paint an opaque backdrop behind the widget), also
+  // with a signer that doesn't know themes (#72).
+  const darkQuery =
+    typeof global.matchMedia === "function" ? global.matchMedia("(prefers-color-scheme: dark)") : null;
+  const THEMES = ["auto", "light", "dark"];
+  let pendingTheme = null; // setTheme() before init()
+
+  function resolvedTheme() {
+    if (config.theme === "light" || config.theme === "dark") return config.theme;
+    return darkQuery && darkQuery.matches ? "dark" : "light";
+  }
+
+  function applyTheme() {
+    if (iframeReady) {
+      try {
+        postToIframe({ type: "THEME", theme: resolvedTheme() });
+      } catch (_) {
+        // not ready: the address it loads with already has the theme
+      }
+    }
+  }
+
+  /** "auto", "light" or "dark": the widget's theme, also after init(). */
+  function setTheme(theme) {
+    if (THEMES.indexOf(theme) === -1)
+      throw new Error('nostr-bridge: theme must be "auto", "light" or "dark" (got ' + JSON.stringify(theme) + ")");
+    if (!initialized) {
+      pendingTheme = theme;
+      return;
+    }
+    config.theme = theme;
+    applyTheme();
+  }
+
   function buildIframeSrc() {
     const base = config.bunkerOrigin.replace(/\/$/, "");
     const url = new URL(base + "/signer.html");
@@ -438,6 +476,8 @@
     // A language code only: the signer shows it if it has that language.
     if (typeof config.locale === "string" && /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/.test(config.locale))
       url.searchParams.set("locale", config.locale);
+    // Light or dark, resolved here: the signer follows it (#168).
+    url.searchParams.set("theme", resolvedTheme());
     // The page remembers a sign-in through the signer here (its saved session):
     // after the browser forgot it (Safari quits it), the widget says "Sign in
     // again". Only a label: the signer still checks everything itself.
@@ -1412,6 +1452,17 @@
 
     initialized = true;
 
+    // Light or dark (#168): validated; the system setting unless the page chose.
+    if (config.theme !== undefined && THEMES.indexOf(config.theme) === -1) {
+      console.warn('nostr-bridge: theme must be "auto", "light" or "dark"; using "auto"');
+      delete config.theme;
+    }
+    if (pendingTheme && config.theme === undefined) config.theme = pendingTheme;
+    if (darkQuery && typeof darkQuery.addEventListener === "function")
+      darkQuery.addEventListener("change", function () {
+        if (config.theme !== "light" && config.theme !== "dark") applyTheme();
+      });
+
     // ── Read saved session BEFORE any async work ─────────────────────────────
     // The iframe sends AUTH_STATE:false (which calls clearSession()) while WNJ
     // is still loading from the CDN.  Reading the session early and setting
@@ -1811,7 +1862,7 @@
   // option) initializes itself; an explicit init() afterwards gets the same promise.
   function autoInit() {
     var ds = currentScript && currentScript.dataset;
-    var keys = ["clientId", "bunkerOrigin", "layout", "buttonSize", "mountSelector", "locale", "globalLogin", "signInUi"];
+    var keys = ["clientId", "bunkerOrigin", "layout", "buttonSize", "mountSelector", "locale", "globalLogin", "signInUi", "theme"];
     var flags = ["forceIframe", "poweredBy", "nostrOnly"];
     if (!ds || !keys.concat(flags).some(function (key) { return ds[key] !== undefined; }))
       return;
@@ -1836,6 +1887,7 @@
     onAuthChange,
     login,
     logout,
+    setTheme,
     // Returns the current auth state synchronously.  Portals can call this
     // after awaiting init() as a fallback when the session-restore dispatch
     // fires before their message listener is attached.

@@ -1,0 +1,124 @@
+// Light or dark (#168): the page's theme option, the system setting, and
+// NostrBridge.setTheme(); the widget's document keeps color-scheme normal so
+// Chrome paints no backdrop behind it. Screenshots of the main views in dark
+// are attached to the results.
+import { devices } from '@playwright/test';
+import { expect, SECURE_BUNKER, SECURE_SIGNER_ORIGIN, test } from './fixtures.js';
+
+const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
+test.use({ ...pixel, signerBuild: 'dist-fake', fakeRelays: true });
+
+const appPage = `<!doctype html><html><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="${SECURE_BUNKER}/nostr-bridge.js"></script>
+</head><body style="background:#111"><p style="color:#eee">App</p></body></html>`;
+
+async function openApp(page, pages, options = {}) {
+  pages.set('signer:/app', appPage);
+  await page.goto(`${SECURE_SIGNER_ORIGIN}/app`);
+  await page.evaluate(
+    ([bunkerOrigin, options]) => NostrBridge.init({ bunkerOrigin, ...options }),
+    [SECURE_BUNKER, options]
+  );
+  return page.frameLocator('#nostr-signer-iframe');
+}
+
+const signerRoot = (page) =>
+  page
+    .frames()
+    .find((f) => f.url().includes('signer.html'))
+    ?.evaluate(() => ({
+      dark: document.documentElement.classList.contains('dark'),
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+    }));
+
+async function snap(page, name) {
+  const body = await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
+  await test.info().attach(name, { body, contentType: 'image/png' });
+}
+
+test('theme: "dark" from the page; setTheme switches; the frame keeps color-scheme normal', async ({
+  page,
+  pages,
+}) => {
+  const signer = await openApp(page, pages, { theme: 'dark' });
+  await expect(signer.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  expect(
+    new URL(await page.locator('#nostr-signer-iframe').getAttribute('src')).searchParams.get(
+      'theme'
+    )
+  ).toBe('dark');
+  await expect.poll(() => signerRoot(page)).toEqual({ dark: true, scheme: 'normal' });
+  expect(
+    await page.locator('#nostr-signer-iframe').evaluate((el) => getComputedStyle(el).colorScheme)
+  ).toBe('normal');
+  await page.evaluate(() => NostrBridge.setTheme('light'));
+  await expect.poll(() => signerRoot(page)).toEqual({ dark: false, scheme: 'normal' });
+  await page.evaluate(() => NostrBridge.setTheme('dark'));
+  await expect.poll(() => signerRoot(page)).toEqual({ dark: true, scheme: 'normal' });
+  await expect(page.evaluate(() => NostrBridge.setTheme('blue'))).rejects.toThrow(/theme must be/);
+});
+
+test.describe('the system in dark mode', () => {
+  test.use({ colorScheme: 'dark' });
+
+  test('auto follows it; the signer windows follow it; screenshots of the main views', async ({
+    page,
+    pages,
+  }) => {
+    const signer = await openApp(page, pages);
+    await expect.poll(() => signerRoot(page)).toEqual({ dark: true, scheme: 'normal' });
+    await snap(page, '1 sign-in button');
+    await signer.getByRole('button', { name: 'Sign in' }).click();
+    const panel = signer.getByRole('dialog', { name: 'Web3Auth sign-in' });
+    await expect(panel).toBeVisible();
+    await snap(page, '2 panel');
+    await panel.getByRole('button', { name: 'Fake google' }).click();
+    await expect(signer.getByText('No account uses this Google sign-in yet')).toBeVisible();
+    await snap(page, '3 no account yet');
+    await signer.getByRole('button', { name: 'Create a new account' }).click();
+    await expect(signer.getByText('Your Nostr account is ready')).toBeVisible();
+    await snap(page, '4 account ready');
+    await signer.getByRole('button', { name: 'Continue' }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)), {
+        timeout: 15000,
+      })
+      .not.toBeNull();
+    await expect(async () => {
+      if (!(await signer.getByRole('tab', { name: 'Account' }).isVisible()))
+        await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+      await expect(signer.getByRole('tab', { name: 'Account' })).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+    await snap(page, '5 account tab');
+    // Fields without colours of their own get the theme's, not the browser's white.
+    await signer.getByRole('tab', { name: 'Profile' }).click();
+    const nameField = signer.locator('#pm-name');
+    await expect(nameField).toBeVisible();
+    expect(await nameField.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+      'rgb(255, 255, 255)'
+    );
+    await snap(page, '5b profile tab');
+    // Text without a colour of its own gets the theme's, not the browser's black.
+    await signer.getByRole('tab', { name: 'Keys' }).click();
+    const npub = signer.locator('.key-display').first();
+    await expect(npub).toBeVisible();
+    expect(await npub.evaluate((el) => getComputedStyle(el).color)).not.toBe('rgb(0, 0, 0)');
+    await snap(page, '5c keys tab');
+    await signer.getByRole('tab', { name: 'Settings' }).click();
+    await snap(page, '6 settings tab');
+    // The sign-in window, top-level on the signer's origin, follows the system.
+    const opened = page.waitForEvent('popup');
+    await signer.getByRole('tab', { name: 'Account' }).click();
+    await signer.getByRole('button', { name: 'Add or manage identities' }).click();
+    const win = await opened;
+    await expect
+      .poll(() => win.evaluate(() => document.documentElement.classList.contains('dark')))
+      .toBe(true);
+    await win.getByRole('button', { name: 'Fake google' }).click();
+    await expect(win.getByRole('heading', { name: 'Identities on signer.test' })).toBeVisible({
+      timeout: 20000,
+    });
+    await snap(win, '7 sign-in window: manage');
+  });
+});

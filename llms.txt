@@ -14,6 +14,7 @@ Use it when a Nostr web app should be easy to log in to for people with no Nostr
   });
   await NostrBridge.init(); // or init({ clientId: "YOUR_WEB3AUTH_CLIENT_ID" }) for your own Web3Auth project, init({ nostrOnly: true }) for no Google/Apple/X
   // Optional: your own buttons can call NostrBridge.login() / NostrBridge.logout().
+  // Light or dark: theme: "auto" (the system's, default) | "light" | "dark"; NostrBridge.setTheme() later.
   // After the user has signed in:
   const pubkey = await window.nostr.getPublicKey(); // hex
   const signed = await window.nostr.signEvent({ kind: 1, created_at: Math.floor(Date.now() / 1000), tags: [], content: "hi" });

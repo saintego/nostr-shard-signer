@@ -18,6 +18,7 @@ import './components/GlobalSignInPopup.css';
 import { resolveLocale } from './lib/i18n';
 import { parseGlobalLogin } from './lib/siteAccount';
 import { sweepGlobalSession } from './lib/web3authSession';
+import { followPage, followSystem } from './lib/theme';
 import { LocaleContext } from './lib/useMessages';
 import './vendor/nostr-post-ui/ui.css';
 import './theme.css';
@@ -86,5 +87,8 @@ const isWidget = !isPasskeyPopup && !isConfirmPopup && !isGlobalPopup && !isSign
 // Global Web3Auth tokens a sign-in in the widget left in this site's storage
 // (a crash or a closed tab before it ended, #122, #138): gone on every load.
 if (isWidget) void sweepGlobalSession();
+// Light or dark (#168): the widget as the page says, the signer's windows as the system.
+if (isWidget) followPage(searchParams.get('theme'), parentOrigin);
+else followSystem();
 if (isWidget && parentOrigin && parentFromReferrer()) void confirmParentOrigin(parentOrigin).then(ok => render(ok ? parentOrigin : ''));
 else render(parentOrigin);

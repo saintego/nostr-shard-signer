@@ -2,7 +2,7 @@
 import { API_VERSION, loadNostrBridge } from "nostr-shard-signer";
 import type { NostrBridgeAuthState, NostrBridgeConfig, NostrBridgeEvolustrCapabilities, NostrSignedEvent } from "nostr-shard-signer";
 
-const config: NostrBridgeConfig = { clientId: "id", layout: "in-place", mountSelector: "#signer" };
+const config: NostrBridgeConfig = { clientId: "id", layout: "in-place", mountSelector: "#signer", theme: "auto" };
 const version: 1 = API_VERSION;
 
 export async function main(): Promise<void> {
@@ -21,6 +21,10 @@ export async function main(): Promise<void> {
   const wrapKey: string = await window.nostr.evolustr.getWrapKey();
   console.log(caps.appId, caps.ready, wrapKey);
 
+  // Light or dark (#168), also later.
+  bridge.setTheme("dark");
+  // @ts-expect-error: theme is a union
+  bridge.setTheme("blue");
   // @ts-expect-error: layout is a union
   loadNostrBridge({ layout: "sideways" });
   // @ts-expect-error: apiVersion is read-only

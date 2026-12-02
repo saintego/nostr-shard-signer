@@ -181,6 +181,12 @@ declare global {
      * the signer's text.
      */
     signInUi?: "panel" | "buttons";
+    /**
+     * The widget light or dark: "auto" (default) follows the system setting,
+     * "light" and "dark" are the page's choice. Change it later with
+     * NostrBridge.setTheme(). Pages can't pass colours.
+     */
+    theme?: "auto" | "light" | "dark";
   }
 
   interface NostrBridgeAuthState {
@@ -227,6 +233,11 @@ declare global {
     login(): Promise<void>;
     /** Signs the user out. Resolves once the logged-out state is reported. */
     logout(): Promise<void>;
+    /**
+     * The widget's theme from now on ("auto", "light" or "dark"), e.g. when the
+     * page's own dark-mode toggle changes. Throws on any other value.
+     */
+    setTheme(theme: "auto" | "light" | "dark"): void;
     /** Current auth state, synchronously. */
     getAuthState(): NostrBridgeAuthState;
     /** Session cached in localStorage from a previous visit, callable before init(). */

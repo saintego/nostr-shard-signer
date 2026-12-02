@@ -8,6 +8,7 @@ import {
 import { getPublicKey } from 'nostr-tools';
 import { npubEncode, nsecEncode } from 'nostr-tools/nip19';
 import { hexToBytes } from './hex';
+import { currentTheme } from './theme';
 import { type SessionNames, SITE_SESSION } from './web3authSession';
 
 export interface KeyMaterial {
@@ -91,7 +92,8 @@ export async function initWeb3Auth(
       network === 'sapphire_devnet'
         ? WEB3AUTH_NETWORK.SAPPHIRE_DEVNET
         : WEB3AUTH_NETWORK.SAPPHIRE_MAINNET,
-    uiConfig: { defaultLanguage: panelLanguage(locale) },
+    // Its panel in the signer's theme (#168).
+    uiConfig: { defaultLanguage: panelLanguage(locale), mode: currentTheme() },
     modalConfig: panelConfig(),
     // Connect only (#210): Web3Auth's default, connect-and-sign, adds a wallet
     // signature after sign-in ("Verify your account … Click here to verify",

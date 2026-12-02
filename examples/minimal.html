@@ -19,9 +19,23 @@
     <title>nostr-shard-signer example</title>
     <!-- Classic script, not a module: it defines window.NostrBridge. -->
     <script src="https://signer.shardsigner.com/nostr-bridge.js"></script>
+    <style>
+      /* The page follows the theme menu (#168): the browser's own light and dark colours. */
+      :root { color-scheme: light dark; }
+      :root[data-theme="light"] { color-scheme: light; }
+      :root[data-theme="dark"] { color-scheme: dark; }
+    </style>
   </head>
   <body>
     <p id="status">Loading…</p>
+    <!-- Light or dark: the page and the signer's widget together (NostrBridge.setTheme, #168). -->
+    <label>Theme
+      <select id="theme">
+        <option value="auto">Auto (the system's)</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
     <!-- Optional: your own buttons. The floating widget's "Sign in" works too. -->
     <button id="login" hidden>Sign in</button>
     <button id="logout" hidden>Sign out</button>
@@ -53,6 +67,12 @@
           statusEl.textContent = e.data.message + " " + e.data.hint;
       });
 
+      document.getElementById("theme").addEventListener("change", (e) => {
+        const theme = e.target.value;
+        if (theme === "auto") delete document.documentElement.dataset.theme;
+        else document.documentElement.dataset.theme = theme;
+        NostrBridge.setTheme(theme);
+      });
       loginBtn.addEventListener("click", () => NostrBridge.login());
       logoutBtn.addEventListener("click", () => NostrBridge.logout());
 
