@@ -41,6 +41,23 @@ export function writeRelays(lists: readonly RelayEvent[]): string[] {
   return [...new Set(urls)].slice(0, MAX_OWN_RELAYS);
 }
 
+/** The identity's relay list (kind 10002), from the given relays and the signer's. */
+const relayLists = (pubkey: string, relays: readonly string[], query: Query) =>
+  query([...new Set([...relays, ...SIGNER_RELAYS])], { kinds: [10002], authors: [pubkey] });
+
+/**
+ * Where a profile edit goes (#170): the given relays and the identity's own
+ * write relays, so apps that follow its relay list see the edit, and the next
+ * edit made from those relays doesn't bring the old profile back.
+ */
+export async function profileRelays(
+  pubkey: string,
+  relays: readonly string[],
+  query: Query = poolQuery
+): Promise<string[]> {
+  return [...new Set([...relays, ...writeRelays(await relayLists(pubkey, relays, query))])];
+}
+
 /**
  * The identity's newest profile: the default relays and its relay list are
  * asked at once, then its own write relays the defaults don't cover.
@@ -53,7 +70,7 @@ export async function readProfile(
   const profileFilter: Filter = { kinds: [0], authors: [pubkey] };
   const [onDefaults, lists] = await Promise.all([
     query(relays, profileFilter),
-    query([...new Set([...relays, ...SIGNER_RELAYS])], { kinds: [10002], authors: [pubkey] }),
+    relayLists(pubkey, relays, query),
   ]);
   const own = writeRelays(lists).filter((u) => !relays.includes(u));
   const onOwn = own.length ? await query(own, profileFilter) : [];

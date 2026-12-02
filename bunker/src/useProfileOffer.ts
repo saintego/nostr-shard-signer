@@ -9,6 +9,7 @@ import { NewAccountView } from './components/NewAccountView';
 import type { NewProfile } from './lib/globalAccount';
 import { publishProfile } from './lib/nostr';
 import { profileToOffer } from './lib/profileOffer';
+import { profileRelays } from './lib/profileRead';
 import { queryRelays, SIGNER_RELAYS } from './lib/relayPublish';
 
 type ParentMessage = { type: 'RESIZE'; state: 'modal' | 'avatar'; height?: number };
@@ -76,7 +77,8 @@ export function useProfileOffer({ postToParent, publishRelays, secretKey, onPubl
           void (async () => {
             try {
               if (use && key) {
-                await publishProfile(profile, key, [...publishRelays]);
+                // The identity's own write relays too (#170).
+                await publishProfile(profile, key, await profileRelays(pubkey, publishRelays));
                 onPublished(profile);
               }
             } catch {
