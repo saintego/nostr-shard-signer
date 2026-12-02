@@ -15,6 +15,11 @@
    fields) also in the dark theme. In the lowest layer: any style of their own
    (np-input, np-button, a component's) wins. */
 @layer reset {
+  /* Text without a colour of its own (the npub on the Keys tab): the theme's,
+     not the browser's black. */
+  body {
+    color: var(--np-color-on-surface);
+  }
   :root.in-frame
     :where(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select) {
     background-color: var(--np-color-surface-container-lowest);

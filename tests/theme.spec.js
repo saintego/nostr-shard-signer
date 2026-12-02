@@ -99,6 +99,12 @@ test.describe('the system in dark mode', () => {
       'rgb(255, 255, 255)'
     );
     await snap(page, '5b profile tab');
+    // Text without a colour of its own gets the theme's, not the browser's black.
+    await signer.getByRole('tab', { name: 'Keys' }).click();
+    const npub = signer.locator('.key-display').first();
+    await expect(npub).toBeVisible();
+    expect(await npub.evaluate((el) => getComputedStyle(el).color)).not.toBe('rgb(0, 0, 0)');
+    await snap(page, '5c keys tab');
     await signer.getByRole('tab', { name: 'Settings' }).click();
     await snap(page, '6 settings tab');
     // The sign-in window, top-level on the signer's origin, follows the system.
