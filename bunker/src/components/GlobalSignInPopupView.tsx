@@ -441,7 +441,9 @@ export function GlobalSignInPopupView() {
     const site = hostOf(s.site);
     return (
       <>
-        <p className="global-site np-badge np-primary">{format(m.forSite, { site })}</p>
+        <p className="global-site np-badge np-primary" title={site}>
+          {format(m.forSite, { site })}
+        </p>
         <p className="global-explain">{format(m.explain, { site })}</p>
         {signInSteps(s, site)}
         {accountSteps(s)}
