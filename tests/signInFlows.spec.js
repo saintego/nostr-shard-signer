@@ -198,8 +198,10 @@ test('Add or manage identities: the window signs in, and its buttons respond', a
   await win.getByRole('button', { name: 'Create a new identity' }).click();
   await expect(win.getByRole('heading', { name: 'A new identity' })).toBeVisible();
   await win.getByRole('button', { name: 'Back' }).click();
-  // Done applies the changes on the site and closes the window (#192).
-  await closingClick(win, win.getByRole('button', { name: 'Done' }));
+  // Done leads to the main page (#225); "Back to signer.test" applies and closes.
+  await win.getByRole('button', { name: 'Done' }).click();
+  await expect(win.getByRole('button', { name: 'Back up your account' })).toBeVisible();
+  await closingClick(win, win.getByRole('button', { name: 'Back to signer.test' }));
   await expect.poll(() => pubkey(page)).not.toBeNull();
 });
 
@@ -242,7 +244,10 @@ test('Manage: an unpaired identity is listed under the others and can be paired 
   await expect(win.getByRole('button', { name: 'Unpair' })).toHaveCount(2);
   await expect(win.getByText('Your other identities')).toHaveCount(0);
   // Done applies it on the site: the widget lists both identities (#192).
-  await closingClick(win, win.getByRole('button', { name: 'Done' }));
+  // Done leads to the main page (#225); "Back to signer.test" applies and closes.
+  await win.getByRole('button', { name: 'Done' }).click();
+  await expect(win.getByRole('button', { name: 'Back up your account' })).toBeVisible();
+  await closingClick(win, win.getByRole('button', { name: 'Back to signer.test' }));
   await expect(async () => {
     await openPanel(signer);
     await expect(signer.getByText('Identity 2')).toBeVisible({ timeout: 1000 });

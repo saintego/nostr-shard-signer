@@ -40,8 +40,10 @@ export const welcomeBackMessages = defineMessages('welcomeBack', {
   unpairHint:
     'Unpairing doesn’t delete the identity: it stays in your account. {site} keeps what it already saw, but can’t sign with it any more.',
   others: 'Your other identities',
-  applyHint: 'Changes reach {site} when you press Done.',
+  applyHint: 'Changes reach {site} when you press “Back to {site}”.',
   pairWith: 'Pair with {site}',
   noneLeft: 'No identity is paired with {site} now: you’ll be signed out there.',
   done: 'Done',
+  // Opened for "Add or manage identities": applies the changes and closes (#225).
+  backToSite: 'Back to {site}',
 });
