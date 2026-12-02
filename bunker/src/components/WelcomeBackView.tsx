@@ -90,6 +90,13 @@ export function WelcomeBackView({
     }
   };
 
+  /** Opened for "Add or manage identities": the changes reach the site, the window closes (#192). */
+  const backToSite = () => {
+    const paired = account.paired;
+    const keep = paired.find((i) => i.pubkey === activePubkey) ?? paired[0];
+    onFinish(keep?.pubkey ?? 'none');
+  };
+
   const nameOf = (i: ListedIdentity, n: number) =>
     i.label ?? format(m.unnamed, { n: String((i.index ?? n) + 1) });
   const isPaired = (i: ListedIdentity) => account.paired.some((p) => p.pubkey === i.pubkey);
@@ -181,12 +188,10 @@ export function WelcomeBackView({
           className="np-button np-filled"
           disabled={busy}
           onClick={() => {
-            // Opened for "Add or manage identities": Done applies the changes on
-            // the site and closes (#192). From Welcome back, back to the list.
-            if (!paired.length) return onFinish('none');
-            if (initialMode !== 'manage') return setMode('choose');
-            const keep = paired.find((i) => i.pubkey === activePubkey) ?? paired[0];
-            onFinish(keep?.pubkey ?? 'none');
+            // Back to the main page (#225): Back up, Create, and, when opened for
+            // "Add or manage identities", "Back to {site}" applies the changes.
+            if (!paired.length && initialMode !== 'manage') return onFinish('none');
+            setMode('choose');
           }}
         >
           {m.done}
@@ -243,6 +248,16 @@ export function WelcomeBackView({
         ))}
       </ul>
       <div className="welcome-actions">
+        {initialMode === 'manage' && (
+          <button
+            type="button"
+            className="np-button np-filled"
+            disabled={busy}
+            onClick={backToSite}
+          >
+            {format(m.backToSite, { site: host })}
+          </button>
+        )}
         <button
           type="button"
           className="np-button np-tonal"
