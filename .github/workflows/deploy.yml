@@ -74,6 +74,62 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+  # ── The documentation site (#133) ─────────────────────────────────────────────
+  # https://shardsigner.com: a second Cloudflare Pages project (custom domain:
+  # the apex), built from docs/ with VitePress (its own lockfile). The same
+  # build is published as an nsite when the NSITE_SECRET secret is set: an
+  # nbunksec from `nsyte ci`, for a key that publishes only this site.
+  docs:
+    name: Deploy the docs (Cloudflare Pages, nsite)
+    runs-on: ubuntu-latest
+    env:
+      DOCS_PAGES_PROJECT: shardsigner-docs
+      NSITE_SECRET: ${{ secrets.NSITE_SECRET }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Build the docs
+        working-directory: docs
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create Pages project if missing
+        run: |
+          npx --yes wrangler@4 pages project list | grep -q " $DOCS_PAGES_PROJECT " ||
+            npx --yes wrangler@4 pages project create "$DOCS_PAGES_PROJECT" --production-branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy to Cloudflare Pages
+        run: |
+          npx --yes wrangler@4 pages deploy docs/.vitepress/dist --project-name="$DOCS_PAGES_PROJECT" \
+            --branch=main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - uses: denoland/setup-deno@v2
+        if: env.NSITE_SECRET != ''
+        with:
+          deno-version: v2.x
+
+      # nsyte pinned; it reads docs/.nsite/config.json (relays, Blossom servers).
+      - name: Publish as an nsite
+        if: env.NSITE_SECRET != ''
+        working-directory: docs
+        run: |
+          deno install -A -f -g -n nsyte jsr:@nsyte/cli@0.29.0
+          nsyte deploy .vitepress/dist --sec "$NSITE_SECRET"
+
   # ── Job 2: GitHub Pages: the portal, docs and examples ────────────────────────
   # https://saintego.github.io/nostr-shard-signer/, after the signer is live.
   # signer.html and restore/ there only say where the signer went.

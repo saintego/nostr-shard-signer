@@ -1,0 +1,15 @@
+# What this is
+
+Some Nostr apps let you sign in with Google, Apple, Facebook or X. Behind that button is the **Shard Signer**: a small window in the corner of the app that keeps your Nostr account for you.
+
+- **You get a real Nostr account.** Your npub, profile, follows and posts work in every Nostr app, not only this one.
+- **The app never sees your key.** The signer runs on its own address (`signer.shardsigner.com`), which the browser keeps apart from the app's page. The app only gets your public key and the posts you sign.
+- **Nothing to install.** Sign in with an account you already have. The key is made from that sign-in, so the same sign-in gives you the same account again, on another device too.
+- **Several identities.** One account can hold several Nostr identities, for example one for work and one for friends. You choose which one each site uses.
+- **Already on Nostr?** The same Sign in button offers your browser extension (Alby, nos2x…) or a bunker such as Amber. Then the signer never holds your key at all.
+
+## What the signer asks you
+
+Everyday posts, reactions and comments are signed without asking, and you can turn that off per site in Settings. Anything that replaces or deletes your data asks first: your profile, who you follow, your relays, deletions, and reading private messages. On sites that use the shared sign-in, these questions open in a small window of the signer's own, which the site can't cover or change.
+
+Next: [who can access your keys](./who-can-access.html), and how to [back up your account](./backup.html).

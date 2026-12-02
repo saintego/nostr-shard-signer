@@ -22,6 +22,14 @@ updates:
         # Evolustr (#53) likewise: it isn't 1.0 and runs next to the keys, so
         # each update is read on its own.
         exclude-patterns: ["@evolu/*", "@evolustr/*"]
+  # The documentation site (#133): its own lockfile (VitePress).
+  - package-ecosystem: npm
+    directory: /docs
+    schedule:
+      interval: weekly
+    groups:
+      docs:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -1,6 +1,6 @@
 # nostr-shard-signer
 
-**Sign in with Google, Apple or X for Nostr apps.** One `<script>` tag gives your web app a standard NIP-07 `window.nostr`: new users sign in with an account they already have and get a real Nostr keypair, and existing Nostr users sign in with their browser extension or NIP-46 bunker. No extension to install, no nsec to copy and paste. **[Live demo →](https://saintego.github.io/nostr-shard-signer)**
+**Sign in with Google, Apple or X for Nostr apps.** One `<script>` tag gives your web app a standard NIP-07 `window.nostr`: new users sign in with an account they already have and get a real Nostr keypair, and existing Nostr users sign in with their browser extension or NIP-46 bunker. No extension to install, no nsec to copy and paste. **[Live demo →](https://saintego.github.io/nostr-shard-signer)** · **[Documentation →](https://shardsigner.com)** (also as an nsite)
 
 > [!WARNING]  
 > **ALPHA RELEASE — USE AT YOUR OWN RISK**  
@@ -31,6 +31,7 @@ That's all a page needs: Google/Apple/X sign-in works through the hosted signer'
 
 > **Using an AI coding agent?** Point it at [`llms.txt`](https://saintego.github.io/nostr-shard-signer/llms.txt) (short) or [`llms-full.txt`](https://saintego.github.io/nostr-shard-signer/llms-full.txt) (complete reference). Types: [`nostr-bridge.d.ts`](nostr-bridge.d.ts). Working page: [`examples/minimal.html`](examples/minimal.html).
 
+<!-- #region oauth -->
 ## OAuth login on Nostr
 
 Nostr has no accounts or passwords: a user *is* a keypair, and every post is signed with the private key (nsec). That is why most Nostr apps start by asking people to install a signer extension or paste an nsec, and why most people leave at that step.
@@ -58,7 +59,9 @@ Know before you ship:
 - **The project owner is trusted with users' keys.** Whoever owns the Web3Auth project (`clientId`) decides which sites may use it, so they can run Web3Auth on a page of their own and get the key of any user who signs in there. The signer keeps the key away from your page's *code*, not from the *owner* of the `clientId`. Users trust an app's owner with the identity they create in that app, as with any Web3Auth embedded wallet. With shared sign-in, that owner is whoever runs the hosted signer.
 - Users who already have a Nostr key shouldn't use OAuth. They sign in with their extension or bunker from the same **Sign in** sheet and keep their identity.
 
+<!-- #endregion oauth -->
 ## Shared sign-in (no `clientId`)
+<!-- #region shared -->
 
 A page that passes no `clientId` gets Google/Apple/X sign-in through the hosted signer's own Web3Auth project. No Web3Auth account, no allowlist and no registration in the portal: it works on any site.
 
@@ -80,6 +83,8 @@ To opt out, pass your own `clientId` (keys of your project, your Web3Auth bill),
 
 > **Existing pages without a `clientId`: this changes what they offer.** Before shared sign-in, `NostrBridge.init()` without a `clientId` meant extension and bunker sign-in only. Pages that load the hosted `nostr-bridge.js` get the new behaviour without a release on their side: once shared sign-in is live they offer Google/Apple/X too, with keys the signer's operator can obtain, one npub shared with every other shared-mode site, and users counted on the shared project's bill. To keep Nostr-only sign-in, add `nostrOnly: true` (or `data-nostr-only="true"` on the script tag). See the [Changelog](#changelog).
 
+<!-- #endregion shared -->
+<!-- #region why -->
 ## Why nostr-shard-signer
 
 - **Onboarding without Nostr knowledge.** New users start with a Google, Apple or X login, not a key-management lesson.
@@ -158,7 +163,9 @@ With OAuth login, ordinary public content is signed without asking: notes, react
 **Does it work with React, Vue, Svelte or Next.js?**
 Yes. Use the [`nostr-shard-signer`](https://www.npmjs.com/package/nostr-shard-signer) npm package's `loadNostrBridge()` client-side, or the script tag in your HTML shell. [`llms-full.txt`](llms-full.txt) has framework notes.
 
+<!-- #endregion why -->
 ## How it works
+<!-- #region how-it-works -->
 
 **Two login paths, one API:**
 
@@ -171,7 +178,9 @@ The bridge detects a stored session on load and switches modes transparently. Bo
 
 > **Need zero client-side key reconstruction?** Users can keep their key in a NIP-46 bunker they control, such as Amber on their phone or a self-hosted [nsecBunker](https://nsecbunker.com); nostr-shard-signer then just passes calls through.
 
+<!-- #endregion how-it-works -->
 ## Security Model
+<!-- #region security -->
 
 | Threat                                  | Mitigation                                                                                                        |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -187,6 +196,7 @@ The bridge detects a stored session on load and switches modes transparently. Bo
 
 ---
 
+<!-- #endregion security -->
 ## Getting Started (2 minutes)
 
 ### 1. Use your own Web3Auth project (one-time, optional)
@@ -307,6 +317,7 @@ If the signer can't start (domain not registered for the clientId, Web3Auth allo
 
 ---
 
+<!-- #region architecture -->
 ## Architecture
 
 ```
@@ -408,6 +419,7 @@ Setting `forceIframe: true` disables WNJ loading and always uses the Web3Auth if
 
 ---
 
+<!-- #endregion architecture -->
 ## File Structure
 
 ```
@@ -425,6 +437,7 @@ nostr-shard-signer/
 │   │   ├── lib/shared.ts    # Shared sign-in: the signer's own Web3Auth clientId and off switch
 │   │   └── vendor/nostr-post-ui/  # @nostr-post/ui 0.1.0, pinned and checked (scripts/vendor-nostr-post-ui.sh)
 │   └── vite.config.ts
+├── docs/                    # The documentation site (VitePress, #133): https://shardsigner.com and an nsite; pages include regions of this README and llms-full.txt
 ├── portal/
 │   └── index.html           # Developer portal — register/update clientIds via UI
 ├── vercel.json              # Self-hosting on Vercel: the signer only (scripts/assemble-signer.sh)
@@ -513,6 +526,7 @@ npm publish --workspace=npm
 
 ---
 
+<!-- #region self-hosting -->
 ## Deployment
 
 **Rule for everything on the signer's origin:** never serve a page from the signer's origin that loads script from a URL the visitor can influence (query string, fragment, `document.referrer`, `postMessage` data). Such a script runs as the signer: it can start Web3Auth with any clientId that allowlists this origin, use the signer's passkeys, and read its stored sessions. `tests/static.spec.js` checks `examples/` and `portal/` for this.
@@ -662,6 +676,8 @@ Pull requests from this repo are built and deployed to Cloudflare Pages (`.githu
 
 All PRs share the URL, so the most recent push wins. The preview uses the production registrar Worker.
 
+<!-- #endregion self-hosting -->
+<!-- #region own-project -->
 ### 3. Register your first clientId
 
 **Option A — Portal UI** (recommended)
@@ -757,7 +773,9 @@ The nonce is stored in `CHALLENGES_KV` with a 5-minute TTL and deleted after use
 
 ---
 
+<!-- #endregion own-project -->
 ## Communication Protocol
+<!-- #region protocol -->
 
 ### Blocking a site from shared sign-in
 
@@ -861,7 +879,9 @@ Approval settings are stored per host site. Confirmations are queued and shown o
 
 ---
 
+<!-- #endregion protocol -->
 ## Registrar API Reference
+<!-- #region registrar -->
 
 ### `POST /register`
 
@@ -955,6 +975,8 @@ curl -s https://nostr-shard-registrar.nostr-shard-signer.workers.dev/health     
 
 **Choosing relays:** a relay that always reports `missing` with `repaired: 0`, or lists `rejected` reasons or `dropped`, doesn't keep these events; one that stays `reachable: false` is down. Replace either in `RELAY_URLS` (and `DEFAULT_REGISTRY_RELAYS` in `bunker/src/lib/nostr.ts`). Dead relays also slow the signer: it waits for every relay (up to 8 s) before the final authorization answer.
 
+<!-- #endregion registrar -->
+<!-- #region hardening -->
 ## Production Hardening Checklist
 
 **One-time setup**
@@ -976,6 +998,7 @@ curl -s https://nostr-shard-registrar.nostr-shard-signer.workers.dev/health     
 - [ ] Set up Cloudflare Rate Limiting rules on the registrar endpoints
 - [ ] Configure your Web3Auth dashboard verifiers to match your `clientId`
 
+<!-- #endregion hardening -->
 ## 🚧 Known Issues & TODOs
 
 If you are contributing or using this in production, please be aware of the following architectural quirks currently being worked on:
@@ -986,6 +1009,7 @@ If you are contributing or using this in production, please be aware of the foll
 ---
 
 ## Changelog
+<!-- #region changelog -->
 
 Changes to `nostr-bridge.js` and the signer reach every page that loads them from the hosted signer, without a release on the page's side. Behaviour changes are listed first. Each npm release copies its entry into the GitHub release notes.
 
@@ -1025,6 +1049,7 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 
 ---
 
+<!-- #endregion changelog -->
 ## License
 
 MIT — see [LICENSE](LICENSE).
