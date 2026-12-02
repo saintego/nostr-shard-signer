@@ -17,6 +17,7 @@ import {
 } from '../lib/restoreUnlock';
 import { useMessages } from '../lib/useMessages';
 import { PublishAgain } from './PublishAgain';
+import { PutBack } from './PutBack';
 import { RestoreIdentities } from './RestoreIdentities';
 import { restoreMessages } from './RestoreMessages';
 import './WelcomeBack.css';
@@ -145,6 +146,16 @@ export function RestoreView() {
       {unlocked ? (
         <>
           {unlocked.signerHeldRoot && <p className="np-message np-warning">{m.removeFromSigner}</p>}
+          {unlocked.fromFile && (
+            <PutBack
+              backup={unlocked.identities}
+              list={listRef.current}
+              onWritten={() => {
+                listRef.current = openGlobalList(unlocked.root);
+              }}
+              onError={setError}
+            />
+          )}
           <RestoreIdentities root={unlocked.root} identities={identities} onExported={exported} />
           {unlocked.backup && (
             <PublishAgain events={unlocked.backup.events} createdAt={unlocked.backup.createdAt} />

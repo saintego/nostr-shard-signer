@@ -117,7 +117,7 @@ export async function openGlobalList(
             storedKey: null,
             pubkey: NonEmptyTrimmedString100.orThrow(pubkey),
             label,
-            createdOn: canonicalOrigin(createdOn),
+            createdOn: createdOn === null ? null : canonicalOrigin(createdOn),
             usedElsewhere: null,
           },
           options
@@ -132,7 +132,7 @@ export async function openGlobalList(
             storedKey: secretKeyHex,
             pubkey: NonEmptyTrimmedString100.orThrow(pubkey),
             label,
-            createdOn: canonicalOrigin(createdOn),
+            createdOn: createdOn === null ? null : canonicalOrigin(createdOn),
             usedElsewhere: DateIso.orThrow(new Date().toISOString()),
           },
           options

@@ -45,6 +45,14 @@ export const restoreMessages = defineMessages('restore', {
   working: 'Opening…',
   removeFromSigner:
     'Done with the master key? Remove it from your extension or Amber now: it isn’t an account, and every identity can be derived from it.',
+  putBackTitle: 'Put this backup back into your account',
+  putBackMissing:
+    'Your account’s list is missing {identities} identities and {sites} site pairings that this backup has. The service that keeps the list may have been reset. Identities you brought over or imported come back with their keys.',
+  putBackButton: 'Put them back into my account',
+  putBackWorking: 'Saving to your account…',
+  putBackDone: 'Done: your account has them again. Sign in on a site to use them.',
+  putBackUnsynced:
+    'Saved, but the sync service hasn’t confirmed it yet. Open this backup here again later: if they’re still missing, put them back again.',
   identitiesTitle: 'Your identities',
   unnamed: 'Identity {n}',
   usedOn: 'Used on {sites}',
