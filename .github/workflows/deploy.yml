@@ -77,14 +77,25 @@ jobs:
   # ── The documentation site (#133) ─────────────────────────────────────────────
   # https://shardsigner.com: a second Cloudflare Pages project (custom domain:
   # the apex), built from docs/ with VitePress (its own lockfile). The same
-  # build is published as an nsite when the NSITE_SECRET secret is set: an
-  # nbunksec from `nsyte ci`, for a key that publishes only this site.
+  # build is also published as the named nsite "shardsigner" (NIP-5A, kind
+  # 35128), as nostr-post publishes its previews:
+  # - secret NSITE_SEC: the signing secret (an nbunksec from `nsyte ci`, for a
+  #   credential of this repository's own); without it, the step is skipped;
+  # - optional variables NSITE_RELAYS and NSITE_SERVERS (comma separated).
+  #   relay.nsite.lol is the relay the nsite.lol gateway reads.
   docs:
     name: Deploy the docs (Cloudflare Pages, nsite)
     runs-on: ubuntu-latest
     env:
       DOCS_PAGES_PROJECT: shardsigner-docs
-      NSITE_SECRET: ${{ secrets.NSITE_SECRET }}
+      NSITE_SEC: ${{ secrets.NSITE_SEC }}
+      NSITE_NAME: shardsigner
+      NSITE_RELAYS: ${{ vars.NSITE_RELAYS || 'wss://relay.nsite.lol,wss://relay.primal.net,wss://nos.lol' }}
+      NSITE_SERVERS: ${{ vars.NSITE_SERVERS || 'https://cdn.hzrd149.com,https://blossom.primal.net' }}
+      # nsyte's release binary, checked: it runs with a credential that can
+      # publish under the key. New version: update both lines.
+      NSYTE_VERSION: v0.28.1
+      NSYTE_SHA256: 5a06ff4f592a5eccae3008da28cdac272bb7a6dd044e00482e11c47c1dc9d30d
 
     steps:
       - uses: actions/checkout@v7
@@ -117,18 +128,16 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - uses: denoland/setup-deno@v2
-        if: env.NSITE_SECRET != ''
-        with:
-          deno-version: v2.x
-
-      # nsyte pinned; it reads docs/.nsite/config.json (relays, Blossom servers).
-      - name: Publish as an nsite
-        if: env.NSITE_SECRET != ''
-        working-directory: docs
+      - name: Publish as the named nsite "shardsigner"
+        if: env.NSITE_SEC != ''
         run: |
-          deno install -A -f -g -n nsyte jsr:@nsyte/cli@0.29.0
-          nsyte deploy .vitepress/dist --sec "$NSITE_SECRET"
+          curl -fsSL -o /usr/local/bin/nsyte \
+            "https://github.com/sandwichfarm/nsyte/releases/download/${NSYTE_VERSION}/nsyte-linux-${NSYTE_VERSION#v}"
+          echo "$NSYTE_SHA256  /usr/local/bin/nsyte" | sha256sum -c -
+          chmod +x /usr/local/bin/nsyte
+          nsyte deploy docs/.vitepress/dist --name "$NSITE_NAME" --sec "$NSITE_SEC" \
+            --relays "$NSITE_RELAYS" --servers "$NSITE_SERVERS" \
+            --no-config --non-interactive --skip-secrets-scan
 
   # ── Job 2: GitHub Pages: the portal, docs and examples ────────────────────────
   # https://saintego.github.io/nostr-shard-signer/, after the signer is live.
