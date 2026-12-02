@@ -705,6 +705,7 @@ For a self-hosted signer, pass `bunkerOrigin`. Without it, the bridge uses the h
     forceIframe: false, // true = skip native extension check
     poweredBy: true, // false = hide the "Powered by nostr-shard-signer" link on the sign-in sheet
     locale: "es", // the widget's language, if the signer has it (default: the browser's, then English)
+    theme: "auto", // light or dark: "auto" (the system's, default), "light" or "dark"; NostrBridge.setTheme() changes it later
     signInUi: "panel", // shared sign-in: Web3Auth's panel in the widget, or "buttons" (the signer's own, in its window)
   });
 </script>
@@ -1010,6 +1011,7 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 
 - `nostrOnly` option and `data-nostr-only` attribute (npm types in 0.2.0).
 - `locale` option and `data-locale` attribute: the widget's language, if the signer has it. The signer's text is bundled with it; pages can't change it.
+- `theme` option and `data-theme` attribute (#168): the widget light or dark. `"auto"` (default) follows the system setting, `"light"` and `"dark"` are the page's choice; `NostrBridge.setTheme()` changes it later, for a page with its own dark-mode toggle. Only the widget's colours change (the frame keeps `color-scheme: normal`, so Chrome paints no backdrop behind it), and Web3Auth's panel follows. The signer's own windows (sign-in, prompts, its tab, `/restore`) follow the system setting. A page can't pass colours.
 - `signInUi` option and `data-sign-in-ui` attribute: Web3Auth's own panel in the widget (`"panel"`, the default: every provider the project offers, wallets hidden, in Web3Auth's languages) or the signer's own Google, Apple, Facebook and X buttons in the sign-in window (`"buttons"`, in the signer's languages and design).
 - `SIGNER_HELLO` carries `oauth: "own" | "shared" | "none"`.
 - Prompts can't be clicked through by the host page: approve buttons react after a short delay, and, in Chromium, only while nothing covers them. In shared sign-in, sensitive requests (decrypts, profile, follow-list and relay-list replacements, deletions, Evolustr app keys, key export) are confirmed in a popup on the signer's origin. Self-hosters can turn that on for every page (`POPUP_CONFIRM=always`).

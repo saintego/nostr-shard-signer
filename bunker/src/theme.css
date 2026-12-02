@@ -4,3 +4,8 @@
   :root { --np-color-primary: #7c3aed; }
   .dark { --np-color-primary: #c4b5fd; }
 }
+
+/* The widget (#168): dark through its colours only. Its document keeps the
+   frame element's color-scheme (normal, set by the bridge), or Chrome paints
+   an opaque backdrop behind it. Outside the layers, so it wins over .dark. */
+:root.in-frame { color-scheme: normal; }
