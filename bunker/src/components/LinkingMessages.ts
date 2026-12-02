@@ -24,6 +24,11 @@ export const linkingMessages = defineMessages('linking', {
   unknownExplain:
     'Some places that hold your account didn’t answer, so it isn’t safe to create a new one. Try again in a moment.',
   tryAgain: 'Try again',
+  // Which place didn't answer (#227); "Try again" waits longer for them.
+  unknownWhich: 'Didn’t answer: {places}.',
+  unknownRelays: 'the relays',
+  unknownCopy: 'this sign-in’s link record',
+  unknownList: 'your account’s list',
   bothTitle: 'Which account?',
   bothExplain:
     'This sign-in has an account of its own, and it’s also linked to an account created with {provider} ({masked}).',

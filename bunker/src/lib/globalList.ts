@@ -93,9 +93,10 @@ export async function openGlobalList(
     options.sync === false || OFFLINE_TEST_STORES
       ? Promise.resolve<SyncResult>('NoRelays')
       : waitForSync(evolu.name, evolu.appOwner.id, ms);
+  const openMs = options.syncMs ?? OPEN_SYNC_MS;
   const synced = options.enoughWith
-    ? await Promise.race([sync(OPEN_SYNC_MS), options.enoughWith.then((): SyncResult => 'Syncing')])
-    : await sync(OPEN_SYNC_MS);
+    ? await Promise.race([sync(openMs), options.enoughWith.then((): SyncResult => 'Syncing')])
+    : await sync(openMs);
 
   const load = async () => {
     const [ids, pairs] = await Promise.all([

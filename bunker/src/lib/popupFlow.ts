@@ -11,7 +11,7 @@ import {
   openGlobalAccountFromRoot,
 } from './globalAccount';
 import type { GlobalOptions } from './globalPopup';
-import { type LinkingDeps, lookUp, resolve } from './linking';
+import { type LinkingDeps, lookUp, resolve, type Unanswered } from './linking';
 import type { PopupLogin } from './popupLogin';
 
 export type FlowDeps = Omit<AccountDeps, 'primary' | 'viaPointer'> &
@@ -40,7 +40,13 @@ export type Step =
       readonly version: number;
       readonly first: PopupLogin;
     }
-  | { readonly step: 'question'; readonly kind: 'unknown'; readonly first: PopupLogin }
+  | {
+      readonly step: 'question';
+      readonly kind: 'unknown';
+      readonly first: PopupLogin;
+      /** What didn't answer (#227). */
+      readonly missing: readonly Unanswered[];
+    }
   | {
       readonly step: 'question';
       readonly kind: 'both';
@@ -134,7 +140,7 @@ export async function afterLogin(first: PopupLogin, site: string, deps: FlowDeps
       version: r.version,
       first,
     };
-  return { step: 'question', kind: 'unknown', first };
+  return { step: 'question', kind: 'unknown', first, missing: found.missing };
 }
 
 /** What the window does with an account step (#109, #137, D8, D9). */

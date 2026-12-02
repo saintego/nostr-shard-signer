@@ -91,6 +91,7 @@ test('scenario 59: offline means "couldn\'t check", not a new account', async ()
   expect(await afterLogin(login('apple', 'a…'), SITE, w.deps)).toMatchObject({
     step: 'question',
     kind: 'unknown',
+    missing: ['relays', 'copy', 'list'],
   });
 });
 
