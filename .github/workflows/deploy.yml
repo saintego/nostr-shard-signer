@@ -84,18 +84,10 @@ jobs:
   # - optional variables NSITE_RELAYS and NSITE_SERVERS (comma separated).
   #   relay.nsite.lol is the relay the nsite.lol gateway reads.
   docs:
-    name: Deploy the docs (Cloudflare Pages, nsite)
+    name: Deploy the docs (Cloudflare Pages)
     runs-on: ubuntu-latest
     env:
       DOCS_PAGES_PROJECT: shardsigner-docs
-      NSITE_SEC: ${{ secrets.NSITE_SEC }}
-      NSITE_NAME: shardsigner
-      NSITE_RELAYS: ${{ vars.NSITE_RELAYS || 'wss://relay.nsite.lol,wss://relay.primal.net,wss://nos.lol' }}
-      NSITE_SERVERS: ${{ vars.NSITE_SERVERS || 'https://cdn.hzrd149.com,https://blossom.primal.net' }}
-      # nsyte's release binary, checked: it runs with a credential that can
-      # publish under the key. New version: update both lines.
-      NSYTE_VERSION: v0.28.1
-      NSYTE_SHA256: 5a06ff4f592a5eccae3008da28cdac272bb7a6dd044e00482e11c47c1dc9d30d
 
     steps:
       - uses: actions/checkout@v7
@@ -128,16 +120,45 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Publish as the named nsite "shardsigner"
-        if: env.NSITE_SEC != ''
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-site
+          path: docs/.vitepress/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # The same build as the named nsite "shardsigner" (NIP-5A): `<key in base36>shardsigner.nsite.lol`,
+  # through nostr-post's reusable workflow (nsyte, pinned). Pinned to a commit: it runs with
+  # NSITE_SEC. Setup: secret NSITE_SEC (an nbunksec from `nsyte ci` for the key in a bunker,
+  # kinds 24242 and 35128; this repository's own, so it can be revoked alone) and variable
+  # NSITE_PUBKEY (npub or hex). Optional variables: NSITE_RELAYS, NSITE_SERVERS, NSITE_GATEWAY.
+  # Without NSITE_PUBKEY it's skipped. The bunker must be online when this runs.
+  docs-nsite:
+    name: Publish the docs as an nsite
+    needs: docs
+    if: vars.NSITE_PUBKEY != ''
+    # Not the workflow's Pages and OIDC rights: the called workflow needs none.
+    permissions:
+      contents: read
+    uses: saintego/nostr-post/.github/workflows/nsite-deploy.yml@cba4a01eea3b8d178c730bdf61e349fce473d52f
+    with:
+      artifact: docs-site
+      name: shardsigner
+      pubkey: ${{ vars.NSITE_PUBKEY }}
+      relays: ${{ vars.NSITE_RELAYS }}
+      servers: ${{ vars.NSITE_SERVERS }}
+      gateway: ${{ vars.NSITE_GATEWAY }}
+    secrets:
+      sec: ${{ secrets.NSITE_SEC }}
+
+  docs-summary:
+    needs: docs-nsite
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          URL: ${{ needs.docs-nsite.outputs.url }}
         run: |
-          curl -fsSL -o /usr/local/bin/nsyte \
-            "https://github.com/sandwichfarm/nsyte/releases/download/${NSYTE_VERSION}/nsyte-linux-${NSYTE_VERSION#v}"
-          echo "$NSYTE_SHA256  /usr/local/bin/nsyte" | sha256sum -c -
-          chmod +x /usr/local/bin/nsyte
-          nsyte deploy docs/.vitepress/dist --name "$NSITE_NAME" --sec "$NSITE_SEC" \
-            --relays "$NSITE_RELAYS" --servers "$NSITE_SERVERS" \
-            --no-config --non-interactive --skip-secrets-scan
+          echo "### Docs nsite: $URL" >> "$GITHUB_STEP_SUMMARY"
 
   # ── Job 2: GitHub Pages: the portal, docs and examples ────────────────────────
   # https://saintego.github.io/nostr-shard-signer/, after the signer is live.
