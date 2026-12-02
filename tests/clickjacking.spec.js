@@ -131,8 +131,10 @@ test.describe("prompts", () => {
       const other = await grabbed;
       expect(other).not.toBe(popup);
       expect(other.url()).toBe("about:blank");
-      // The signer's popup is untouched and still answers.
-      await popup.getByRole("button", { name: "Don't allow" }).click();
+      // The signer's popup is untouched and still answers. It closes itself on
+      // the answer, which can end the click before it returns (#159).
+      await answer(popup, "Don't allow");
+      await keyAnswer(page);
       expect(await page.evaluate(() => window.keyAnswer)).toMatch(/didn't allow/);
     });
 

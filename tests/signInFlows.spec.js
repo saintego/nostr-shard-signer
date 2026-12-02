@@ -37,6 +37,28 @@ async function openApp(page, pages) {
 
 const pubkey = (page) => page.evaluate(() => window.nostr.getPublicKey().catch(() => null));
 
+/**
+ * Clicks a button that closes its window (the sign-in window's Done, Create):
+ * the close can end the click before it returns (#159).
+ */
+async function closingClick(win, button) {
+  await Promise.all([
+    win.waitForEvent('close', { timeout: 20000 }),
+    button.click().catch((e) => {
+      if (!/closed/.test(String(e))) throw e;
+    }),
+  ]);
+}
+
+/**
+ * Opens the widget's panel, once: inside a retry, clicking the avatar again
+ * would close the panel it opened (#159).
+ */
+async function openPanel(signer) {
+  if (await signer.getByRole('tab', { name: 'Account' }).isVisible()) return;
+  await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+}
+
 /** Waits until the widget's size stops changing (it's animated). */
 async function settled(page) {
   const box = page.locator('#nostr-signer-container');
@@ -78,7 +100,7 @@ async function signUp(page, signer) {
 
 async function logOut(page, signer) {
   await expect(async () => {
-    await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+    await openPanel(signer);
     await signer.getByRole('button', { name: 'Log out' }).first().click({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await expect.poll(() => pubkey(page)).toBeNull();
@@ -106,10 +128,13 @@ test('#212: from the panel to the next step, the widget never drops back to butt
   await page.evaluate(() => {
     window.heights = [];
     const box = document.getElementById('nostr-signer-container');
-    new MutationObserver(() => window.heights.push(Number.parseFloat(box.style.height))).observe(box, {
-      attributes: true,
-      attributeFilter: ['style'],
-    });
+    new MutationObserver(() => window.heights.push(Number.parseFloat(box.style.height))).observe(
+      box,
+      {
+        attributes: true,
+        attributeFilter: ['style'],
+      }
+    );
   });
   await signer.getByRole('button', { name: 'Sign in' }).click();
   const panel = signer.getByRole('dialog', { name: 'Web3Auth sign-in' });
@@ -152,7 +177,7 @@ test('Add or manage identities: the window signs in, and its buttons respond', a
   const signer = await openApp(page, pages);
   await signUp(page, signer);
   await expect(async () => {
-    await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+    await openPanel(signer);
     await expect(signer.getByRole('button', { name: 'Add or manage identities' })).toBeVisible({
       timeout: 1000,
     });
@@ -174,9 +199,7 @@ test('Add or manage identities: the window signs in, and its buttons respond', a
   await expect(win.getByRole('heading', { name: 'A new identity' })).toBeVisible();
   await win.getByRole('button', { name: 'Back' }).click();
   // Done applies the changes on the site and closes the window (#192).
-  const closed = win.waitForEvent('close');
-  await win.getByRole('button', { name: 'Done' }).click();
-  await closed;
+  await closingClick(win, win.getByRole('button', { name: 'Done' }));
   await expect.poll(() => pubkey(page)).not.toBeNull();
 });
 
@@ -184,11 +207,13 @@ test('Manage: an unpaired identity is listed under the others and can be paired 
   page,
   pages,
 }) => {
+  // Two trips through the sign-in window, each up to 20 s under load (#159).
+  test.setTimeout(60000);
   const signer = await openApp(page, pages);
   await signUp(page, signer);
   const openManage = async () => {
     await expect(async () => {
-      await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+      await openPanel(signer);
       await expect(signer.getByRole('button', { name: 'Add or manage identities' })).toBeVisible({
         timeout: 1000,
       });
@@ -205,8 +230,7 @@ test('Manage: an unpaired identity is listed under the others and can be paired 
   // A second identity, paired with this site.
   let win = await openManage();
   await win.getByRole('button', { name: 'Create a new identity' }).click();
-  await win.getByRole('button', { name: 'Create', exact: true }).click();
-  await win.waitForEvent('close', { timeout: 20000 });
+  await closingClick(win, win.getByRole('button', { name: 'Create', exact: true }));
   // Unpair one: it stays in the account, listed under the others, and can be paired again.
   win = await openManage();
   await expect(win.getByRole('button', { name: 'Unpair' })).toHaveCount(2);
@@ -218,19 +242,19 @@ test('Manage: an unpaired identity is listed under the others and can be paired 
   await expect(win.getByRole('button', { name: 'Unpair' })).toHaveCount(2);
   await expect(win.getByText('Your other identities')).toHaveCount(0);
   // Done applies it on the site: the widget lists both identities (#192).
-  const closed = win.waitForEvent('close');
-  await win.getByRole('button', { name: 'Done' }).click();
-  await closed;
+  await closingClick(win, win.getByRole('button', { name: 'Done' }));
   await expect(async () => {
-    await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+    await openPanel(signer);
     await expect(signer.getByText('Identity 2')).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await expect(signer.getByText('Identity 1')).toBeVisible();
 });
 
 test.describe('a slow relay', () => {
-  // Profile reads answer after 3 s: the panel is open before the profile arrives.
-  test.use({ fakeRelays: 3000 });
+  // Profile reads answer after 4 s: the panel is open before the profile arrives,
+  // also under load (#159; 3 s wasn't always enough), and the widget's read
+  // still waits for it (it waits up to 5 s, profileRead.ts).
+  test.use({ fakeRelays: 4000 });
 
   test('the Profile tab fills in when the profile arrives, without switching tabs', async ({
     page,
@@ -242,7 +266,7 @@ test.describe('a slow relay', () => {
     signer = await openApp(page, pages);
     // Open the panel and the Profile tab as soon as possible, before the relays answer.
     await expect(async () => {
-      await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+      await openPanel(signer);
       await signer.getByRole('tab', { name: 'Profile' }).click({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
     await expect(signer.getByText('Loading your profile from the relays…')).toBeVisible();
@@ -272,7 +296,7 @@ test("shared mode: the widget's Keys tab doesn't show the nsec; Export key opens
   const signer = await openApp(page, pages);
   await signUp(page, signer);
   await expect(async () => {
-    await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+    await openPanel(signer);
     await signer.getByRole('tab', { name: 'Keys' }).click({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await expect(signer.getByText('Public key (npub)')).toBeVisible();
@@ -292,7 +316,7 @@ test('Account tab: switching, Back up and Log out without scrolling; Back up ope
   const signer = await openApp(page, pages);
   await signUp(page, signer);
   await expect(async () => {
-    await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+    await openPanel(signer);
     await expect(signer.getByRole('tab', { name: 'Account' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -389,10 +413,12 @@ test('#66: app keys in shared mode name the shared sign-in, and adding a passkey
   await expect(
     popup.getByText('This choice can’t be changed later for data you already have.')
   ).toBeVisible();
-  await popup.getByRole('button', { name: 'With my login' }).click();
+  // The popup closes itself on the answer, which can end the click early (#159).
+  await closingClick(popup, popup.getByRole('button', { name: 'With my login' }));
+  const settings = signer.getByRole('tab', { name: 'Settings' });
   await expect(async () => {
-    await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
-    await signer.getByRole('tab', { name: 'Settings' }).click({ timeout: 1000 });
+    await openPanel(signer);
+    await settings.click({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await expect(
     signer.getByText(/whoever runs the shared sign-in you used could recover keys/)
@@ -759,7 +785,7 @@ test.describe("the user's own signer on a shared browser (#72)", () => {
     await expect(page.locator('#nostr-signer-own')).toBeHidden(); // behind the avatar
     const reloaded = page.waitForEvent('load');
     await expect(async () => {
-      await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+      await openPanel(signer);
       await signer.getByRole('button', { name: 'Log out' }).first().click({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
     await reloaded; // the bridge goes back to the site's signer
