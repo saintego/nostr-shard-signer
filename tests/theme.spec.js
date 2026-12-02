@@ -91,6 +91,14 @@ test.describe('the system in dark mode', () => {
       await expect(signer.getByRole('tab', { name: 'Account' })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
     await snap(page, '5 account tab');
+    // Fields without colours of their own get the theme's, not the browser's white.
+    await signer.getByRole('tab', { name: 'Profile' }).click();
+    const nameField = signer.locator('#pm-name');
+    await expect(nameField).toBeVisible();
+    expect(await nameField.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+      'rgb(255, 255, 255)'
+    );
+    await snap(page, '5b profile tab');
     await signer.getByRole('tab', { name: 'Settings' }).click();
     await snap(page, '6 settings tab');
     // The sign-in window, top-level on the signer's origin, follows the system.
