@@ -24,8 +24,13 @@ const query = createQueryBuilder(envelopeSchema);
 const all = query((db) =>
   db.selectFrom('envelope').select(['id', 'content']).where('isDeleted', 'is not', sqliteTrue)
 );
-/** How long opening waits for the relay's copy (#110): past it, the relays' pointer decides. */
-const OPEN_SYNC_MS = 2500;
+/**
+ * How long opening waits for the relay's copy: past it, the relays' pointer
+ * decides. As long as the global list's (globalList.ts): opening Evolu and
+ * syncing took up to 5 s on a desktop, and with 2.5 s (#110) a new user's first
+ * check failed (#227).
+ */
+const OPEN_SYNC_MS = 8000;
 /** How long closing waits for writes to reach Evolu's relay. */
 const CLOSE_SYNC_MS = 8000;
 
