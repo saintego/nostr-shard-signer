@@ -128,7 +128,7 @@ jobs:
           retention-days: 1
 
   # The same build as the named nsite "shardsigner" (NIP-5A): `<key in base36>shardsigner.nsite.lol`,
-  # through nostr-post's reusable workflow (nsyte, pinned). Pinned to a commit: it runs with
+  # through nostr-post's reusable workflow (nsyte, pinned and checked by its SHA-256). Pinned to a commit: it runs with
   # NSITE_SEC. Setup: secret NSITE_SEC (an nbunksec from `nsyte ci` for the key in a bunker,
   # kinds 24242 and 35128; this repository's own, so it can be revoked alone) and variable
   # NSITE_PUBKEY (npub or hex). Optional variables: NSITE_RELAYS, NSITE_SERVERS, NSITE_GATEWAY.
@@ -140,7 +140,7 @@ jobs:
     # Not the workflow's Pages and OIDC rights: the called workflow needs none.
     permissions:
       contents: read
-    uses: saintego/nostr-post/.github/workflows/nsite-deploy.yml@6ba116359eee6a54d75d7d6dff6a85b005b4a6f5
+    uses: saintego/nostr-post/.github/workflows/nsite-deploy.yml@a0190b6d7080f8eedb42e210493891d511854939
     with:
       artifact: docs-site
       name: shardsigner
