@@ -82,6 +82,12 @@ test('a site already in use signs in from the relays’ list copy, without waiti
       const list = await w.deps.openList(root);
       return { ...list, synced: 'Syncing' as const, load: async () => [] };
     },
+    // So does the linked sign-in's copy.
+    openCopies: async (owner: Uint8Array, options?: { enoughWith?: Promise<unknown> }) => {
+      if (!options?.enoughWith) return new Promise<never>(() => {});
+      await options.enoughWith;
+      return { ...(await w.deps.openCopies(owner)), synced: false };
+    },
   };
   const start = Date.now();
   const done = await afterInlineLogin(google, SITE, slow);

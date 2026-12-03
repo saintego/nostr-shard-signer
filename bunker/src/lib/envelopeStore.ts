@@ -10,6 +10,7 @@ import {
   stored,
   waitForSync,
 } from './evoluStore';
+import type { OpenListOptions } from './globalListModel';
 
 export interface EnvelopeCopies {
   /** False when Evolu didn't sync: a copy may be missing. */
@@ -36,7 +37,7 @@ const CLOSE_SYNC_MS = 8000;
 
 export async function openEnvelopeCopies(
   ownerSecret: Uint8Array,
-  options: { sync?: boolean; syncMs?: number } = {}
+  options: { sync?: boolean } & OpenListOptions = {}
 ): Promise<EnvelopeCopies> {
   const evolu = await openEnvelopeStore(ownerSecret, {
     memoryOnly: true,
@@ -46,7 +47,10 @@ export async function openEnvelopeCopies(
     options.sync === false || OFFLINE_TEST_STORES
       ? Promise.resolve('NoRelays')
       : waitForSync(evolu.name, evolu.appOwner.id, ms);
-  const result = await sync(options.syncMs ?? OPEN_SYNC_MS);
+  const syncing = sync(options.syncMs ?? OPEN_SYNC_MS);
+  const result = options.enoughWith
+    ? await Promise.race([syncing, options.enoughWith.then(() => 'Syncing')])
+    : await syncing;
   // NoRelays: sync off on purpose (the test build, #127).
   const synced = result === 'Synced' || result === 'NoRelays';
   return {

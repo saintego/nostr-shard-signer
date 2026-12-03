@@ -46,7 +46,10 @@ export interface LinkingDeps {
   /** Events matching a filter; null when no relay answered. */
   readonly query: (filter: Filter) => Promise<Event[] | null>;
   readonly publish: (events: Event[]) => Promise<void>;
-  readonly openCopies: (ownerSecret: Uint8Array) => Promise<EnvelopeCopies>;
+  readonly openCopies: (
+    ownerSecret: Uint8Array,
+    options?: OpenListOptions
+  ) => Promise<EnvelopeCopies>;
   readonly openList: (root: Uint8Array, options?: OpenListOptions) => Promise<GlobalList>;
   readonly now?: () => number;
   /**
@@ -115,15 +118,14 @@ export async function lookUp(loginKey: Uint8Array, deps: LinkingDeps): Promise<F
     const pubkey0 = getPublicKey(id0);
     id0.fill(0);
     const counterPub = await counterPubkey(root);
+    // Neither Evolu store is worth waiting for once the relays show the site in use.
+    const open: OpenListOptions = deps.pairedCopyFor
+      ? { enoughWith: copyPairs(root, counterPub, deps.pairedCopyFor, deps) }
+      : {};
     const [pointers, copies, ownList, counter, published] = await Promise.all([
       deps.query(pointerFilter(address)),
-      deps.openCopies(owner),
-      deps.openList(
-        root,
-        deps.pairedCopyFor
-          ? { enoughWith: copyPairs(root, counterPub, deps.pairedCopyFor, deps) }
-          : {}
-      ),
+      deps.openCopies(owner, open),
+      deps.openList(root, open),
       deps.query(counterFilter(counterPub)),
       deps.query({ authors: [pubkey0], limit: 1 }),
     ]);
