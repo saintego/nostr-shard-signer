@@ -539,6 +539,7 @@
     iframeEl.addEventListener("load", function () {
       iframeReady = true;
       resolveIframeLoaded();
+      applyTheme(); // it may have changed since the frame's address was built (#244)
     });
 
     if (config._ownSigner) {
