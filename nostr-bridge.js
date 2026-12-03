@@ -188,6 +188,7 @@
   let authState = "unknown"; // "unknown" | "loggedIn" | "loggedOut"
   let currentPubkey = null;
   let pendingQueue = []; // items waiting for AUTH_STATE to arrive
+  let authKnownWaiters = []; // getPublicKey calls waiting for the first auth state (#236)
   let pendingRequests = {}; // id -> { resolve, reject, timer }
   let reqCounter = 0;
   let resolvedOrigin = null; // pinned after first valid message from iframe
@@ -952,6 +953,7 @@
 
   // ── Queue management ─────────────────────────────────────────────────────────
   function flushQueue() {
+    authKnownWaiters.splice(0).forEach(function (resume) { resume(); });
     const queue = pendingQueue.splice(0);
     for (const item of queue) {
       if (authState === "loggedIn") {
@@ -1091,9 +1093,12 @@
   // Routing priority:
   //   1. MODE_WNJ  — user already connected via window.nostr.js; delegate everything there.
   //   2. iframe loggedIn — user authenticated via OAuth; use cached pubkey / iframe RPC.
-  //   3. wnjNostr available — try window.nostr.js first (shows its widget); on success
-  //      lock activeMode = MODE_WNJ so all subsequent calls go through it. On failure
-  //      (user cancelled or wnj not set up) fall through to iframe queue.
+  //   3. wnjNostr available, auth state not known yet — wait for it, then route
+  //      again (#236): window.nostr.js isn't asked while the signer may still say
+  //      "signed out", or its panel opens on a reload.
+  //      Otherwise try window.nostr.js first (shows its widget); on success lock
+  //      activeMode = MODE_WNJ. On failure (user cancelled or wnj not set up) fall
+  //      through to the iframe.
   //   4. iframe queue — authState unknown (still loading) or loggedOut.
   function wnjGetPublicKey() {
     // No z-index manipulation needed here: WNJ's modal (9000) sits above the
@@ -1132,11 +1137,23 @@
   }
 
   function buildNostrProxy() {
-    return {
+    const api = {
       getPublicKey() {
         if (activeMode === MODE_WNJ && wnjNostr) return wnjNostr.getPublicKey();
         if (authState === "loggedIn" && currentPubkey)
           return Promise.resolve(currentPubkey);
+        // Before the signer has said whether anyone is signed in (a page
+        // asking on load), wait for it (#236): asking window.nostr.js now
+        // would open its panel on a reload while signed out.
+        if (authState === "unknown" && wnjNostr) {
+          return new Promise(function (resume) {
+            authKnownWaiters.push(resume);
+          }).then(function () {
+            return authState === "unknown"
+              ? dispatchRpc("get_public_key", [])
+              : api.getPublicKey();
+          });
+        }
         // Try window.nostr.js first; fall back to iframe on rejection.
         // Skip WNJ after an explicit logout so callers reach the iframe login.
         if (wnjNostr && authState !== "loggedOut") {
@@ -1205,6 +1222,7 @@
         },
       },
     };
+    return api;
   }
 
   // ── window.nostr.js loader ────────────────────────────────────────────────────

@@ -259,3 +259,39 @@ test.describe("a saved Google/Apple/X session", () => {
     expect(Date.now() - started).toBeLessThan(5000);
   });
 });
+
+
+test.describe("asking for the pubkey before the signer has answered (#236)", () => {
+  // window.nostr.js without an extension: a stand-in for its CDN script that
+  // records when it's asked (the real one opens its panel then).
+  test.use({ bridgePatch: { from: "s.integrity = WNJ_INTEGRITY;", to: "" } });
+
+  test("waits for the signer, then rejects as signed out without opening window.nostr.js", async ({ page, pages, context }) => {
+    await context.route("https://cdn.jsdelivr.net/npm/window.nostr.js@*/**", (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: `window.wnjAsked = 0;
+window.nostr = { isWnj: true, getPublicKey() { window.wnjAsked++; return new Promise(() => {}); } };`,
+      }),
+    );
+    // The signer frame answers late, as on a slow reload.
+    await context.route(`${BUNKER}/signer.html*`, async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.fallback();
+    });
+    pages.set("/", bridgePage);
+    await page.goto(APP + "/");
+    // A page that asks on load, once window.nostr.js is in: the signer hasn't reported yet.
+    const asked = await page.evaluate(async (bunkerOrigin) => {
+      NostrBridge.init({ bunkerOrigin });
+      while (window.wnjAsked === undefined) await new Promise((r) => setTimeout(r, 20));
+      return Promise.race([
+        window.nostr.getPublicKey().then(() => "resolved", (e) => String(e.message)),
+        // window.nostr.js's getPublicKey waits for the user in its panel.
+        new Promise((r) => setTimeout(() => r("waiting in window.nostr.js"), 8000)),
+      ]);
+    }, BUNKER);
+    expect(asked).toMatch(/not logged in/);
+    expect(await page.evaluate(() => window.wnjAsked)).toBe(0);
+  });
+});
