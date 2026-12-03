@@ -75,14 +75,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   # ── The documentation site (#133) ─────────────────────────────────────────────
-  # https://shardsigner.com: a second Cloudflare Pages project (custom domain:
-  # the apex), built from docs/ with VitePress (its own lockfile). The same
-  # build is also published as the named nsite "shardsigner" (NIP-5A, kind
-  # 35128), as nostr-post publishes its previews:
-  # - secret NSITE_SEC: the signing secret (an nbunksec from `nsyte ci`, for a
-  #   credential of this repository's own); without it, the step is skipped;
-  # - optional variables NSITE_RELAYS and NSITE_SERVERS (comma separated).
-  #   relay.nsite.lol is the relay the nsite.lol gateway reads.
+  # https://docs.shardsigner.com: a second Cloudflare Pages project, built from docs/ with
+  # VitePress (its own lockfile). Its domain is a CNAME at the registrar, which
+  # forwards shardsigner.com there. The same build is also the nsite "shardsigner" (job
+  # docs-nsite, below).
   docs:
     name: Deploy the docs (Cloudflare Pages)
     runs-on: ubuntu-latest

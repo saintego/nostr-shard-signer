@@ -1,7 +1,7 @@
 {
   "name": "shardsigner-docs",
   "private": true,
-  "description": "The documentation site at https://shardsigner.com (#133), also published as an nsite. Not an npm workspace: its own lockfile keeps VitePress's dependencies out of the signer's.",
+  "description": "The documentation site at https://docs.shardsigner.com (#133), also published as an nsite. Not an npm workspace: its own lockfile keeps VitePress's dependencies out of the signer's.",
   "type": "module",
   "scripts": {
     "dev": "vitepress dev",

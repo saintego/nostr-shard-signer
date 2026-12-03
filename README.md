@@ -1,6 +1,6 @@
 # nostr-shard-signer
 
-**Sign in with Google, Apple or X for Nostr apps.** One `<script>` tag gives your web app a standard NIP-07 `window.nostr`: new users sign in with an account they already have and get a real Nostr keypair, and existing Nostr users sign in with their browser extension or NIP-46 bunker. No extension to install, no nsec to copy and paste. **[Live demo →](https://saintego.github.io/nostr-shard-signer)** · **[Documentation →](https://shardsigner.com)** (also as an nsite)
+**Sign in with Google, Apple or X for Nostr apps.** One `<script>` tag gives your web app a standard NIP-07 `window.nostr`: new users sign in with an account they already have and get a real Nostr keypair, and existing Nostr users sign in with their browser extension or NIP-46 bunker. No extension to install, no nsec to copy and paste. **[Live demo →](https://saintego.github.io/nostr-shard-signer)** · **[Documentation →](https://docs.shardsigner.com)** (also as an [nsite](https://2b70n74ii1k0s96wxeqeihmf4c9wil2oueizx0du0hlfk2vwngshardsigner.nsite.lol/))
 
 > [!WARNING]  
 > **ALPHA RELEASE — USE AT YOUR OWN RISK**  
@@ -437,7 +437,7 @@ nostr-shard-signer/
 │   │   ├── lib/shared.ts    # Shared sign-in: the signer's own Web3Auth clientId and off switch
 │   │   └── vendor/nostr-post-ui/  # @nostr-post/ui 0.1.0, pinned and checked (scripts/vendor-nostr-post-ui.sh)
 │   └── vite.config.ts
-├── docs/                    # The documentation site (VitePress, #133): https://shardsigner.com and an nsite; pages include regions of this README and llms-full.txt
+├── docs/                    # The documentation site (VitePress, #133): https://docs.shardsigner.com and an nsite; pages include regions of this README and llms-full.txt
 ├── portal/
 │   └── index.html           # Developer portal — register/update clientIds via UI
 ├── vercel.json              # Self-hosting on Vercel: the signer only (scripts/assemble-signer.sh)
