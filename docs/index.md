@@ -29,4 +29,6 @@ features:
 <script src="https://signer.shardsigner.com/nostr-bridge.js" data-layout="floating"></script>
 ```
 
+Or, in a bundled app: `npm install nostr-shard-signer`, then `await loadNostrBridge()` from `"nostr-shard-signer"`.
+
 Then use `window.nostr` as with any NIP-07 extension. [Getting started](/guide/getting-started.html) has the details and a complete example; [llms.txt](/llms.txt) is the same for AI coding agents.
