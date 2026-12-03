@@ -15,6 +15,11 @@
 }
 .global-site {
   align-self: flex-start;
+  /* A long site name is cut, in full in its title (#228). */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .global-explain {
   margin: 0;

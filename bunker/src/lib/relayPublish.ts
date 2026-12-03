@@ -144,7 +144,7 @@ function queryOne(pool: SimplePool, relay: string, filter: Filter): Promise<Even
 export async function queryRelays(
   filter: Filter,
   relays: readonly string[] = SIGNER_RELAYS,
-  opts: { readonly all?: boolean } = {}
+  opts: { readonly all?: boolean; readonly maxMs?: number } = {}
 ): Promise<Event[] | null> {
   const pool = new SimplePool();
   try {

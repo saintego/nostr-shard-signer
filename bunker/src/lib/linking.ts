@@ -82,7 +82,12 @@ export interface Found {
   readonly answered: boolean;
   /** This login's own global list, opened (reuse it when the login is primary). */
   readonly ownList: GlobalList;
+  /** The places that didn't answer (#227): shown with "Couldn't check right now". */
+  readonly missing: readonly Unanswered[];
 }
+
+/** A place the check reads that may not answer (#227). */
+export type Unanswered = 'relays' | 'copy' | 'list';
 
 /** Settles once the list's copy on the relays shows `site` in use; never otherwise. */
 const copyPairs = (root: Uint8Array, counterPub: string, site: string, deps: LinkingDeps) =>
@@ -133,13 +138,13 @@ export async function lookUp(loginKey: Uint8Array, deps: LinkingDeps): Promise<F
     await copies.close(0); // only read here
     const rows = await ownList.load();
     const own = rows.length > 0 || (counter?.length ?? 0) > 0 || (published?.length ?? 0) > 0;
-    const answered =
-      pointers !== null &&
-      counter !== null &&
-      published !== null &&
-      copies.synced &&
-      (ownList.synced === 'Synced' || ownList.synced === 'NoRelays'); // NoRelays: sync off on purpose (tests)
-    return { envelope, own, answered, ownList };
+    const missing: Unanswered[] = [
+      ...(pointers === null || counter === null || published === null ? ['relays' as const] : []),
+      ...(copies.synced ? [] : ['copy' as const]),
+      // NoRelays: sync off on purpose (tests)
+      ...(ownList.synced === 'Synced' || ownList.synced === 'NoRelays' ? [] : ['list' as const]),
+    ];
+    return { envelope, own, answered: missing.length === 0, ownList, missing };
   } finally {
     root.fill(0);
   }

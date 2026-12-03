@@ -8,10 +8,27 @@ import { openGlobalList } from './globalList';
 import type { FlowDeps } from './popupFlow';
 import { published, publishToSignerRelaysWithResults, queryRelays } from './relayPublish';
 
-export const flowDeps = (writes: BackgroundWrites<Event>, markerAddress?: string): FlowDeps => ({
-  openList: (root, options) => openGlobalList(root, options),
-  openCopies: (owner) => openEnvelopeCopies(owner),
-  query: (filter) => queryRelays(filter),
+/** How long Evolu may take to sync on "Try again" (#227): a phone can be slow to open it. */
+const PATIENT_SYNC_MS = 10000;
+/** How long a read waits for every relay on "Try again" (#227). */
+const PATIENT_READ_MS = 8000;
+
+/**
+ * `patient`: "Try again" after a check that didn't hear from every place
+ * (#227): Evolu gets PATIENT_SYNC_MS to sync, and reads wait for every relay.
+ */
+export const flowDeps = (
+  writes: BackgroundWrites<Event>,
+  markerAddress?: string,
+  patient = false
+): FlowDeps => ({
+  openList: (root, options) =>
+    openGlobalList(root, patient ? { syncMs: PATIENT_SYNC_MS, ...options } : options),
+  openCopies: (owner) => openEnvelopeCopies(owner, patient ? { syncMs: PATIENT_SYNC_MS } : {}),
+  query: (filter) =>
+    patient
+      ? queryRelays(filter, undefined, { all: true, maxMs: PATIENT_READ_MS })
+      : queryRelays(filter),
   queryAll: (filter) => queryRelays(filter, undefined, { all: true }), // before counter writes (#140)
   publish: writes.publish,
   // The list's copy (#156): its write is checked, and still runs in the background.

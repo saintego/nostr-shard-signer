@@ -281,6 +281,18 @@ export function GlobalSignInPopupView() {
   const next = (site: string, step: (deps: ReturnType<typeof depsFor>) => Promise<Step>) =>
     void run(site, async () => show(site, await step(depsFor(optionsRef.current))));
 
+  /** "Try again" after "Couldn't check": shows the check, and waits longer for what didn't answer (#227). */
+  const retry = (site: string, first: PopupLogin) =>
+    void run(site, async () => {
+      setState({ step: 'working', site, phase: 'checking' });
+      const step = await withTimeout(
+        afterLogin(first, site, depsFor(optionsRef.current, true)),
+        STEP_MAX_MS,
+        phaseError('checking')
+      );
+      await show(site, step);
+    });
+
   /** Closing with the account open still tells the site what's left (after unpairing). */
   const close = () => {
     const account = accountRef.current;
@@ -343,7 +355,7 @@ export function GlobalSignInPopupView() {
           onCreate={() =>
             next(s.site, (d) => openOwn(s.first, s.site, d, s.kind === 'none' ? 'none' : undefined))
           }
-          onRetry={() => next(s.site, (d) => afterLogin(s.first, s.site, d))}
+          onRetry={() => retry(s.site, s.first)}
           onChooseOwn={() => next(s.site, (d) => openOwn(s.first, s.site, d, 'existing'))}
           onChooseLinked={() =>
             s.kind === 'both' &&
@@ -441,7 +453,9 @@ export function GlobalSignInPopupView() {
     const site = hostOf(s.site);
     return (
       <>
-        <p className="global-site np-badge np-primary">{format(m.forSite, { site })}</p>
+        <p className="global-site np-badge np-primary" title={site}>
+          {format(m.forSite, { site })}
+        </p>
         <p className="global-explain">{format(m.explain, { site })}</p>
         {signInSteps(s, site)}
         {accountSteps(s)}

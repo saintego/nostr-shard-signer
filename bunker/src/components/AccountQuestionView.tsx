@@ -54,6 +54,17 @@ export function AccountQuestionView({
       <section className="welcome-back">
         <h2 className="np-title">{m.unknownTitle}</h2>
         <p>{m.unknownExplain}</p>
+        {step.missing.length > 0 && (
+          <p className="np-hint">
+            {format(m.unknownWhich, {
+              places: step.missing
+                .map((p) =>
+                  p === 'relays' ? m.unknownRelays : p === 'copy' ? m.unknownCopy : m.unknownList
+                )
+                .join(', '),
+            })}
+          </p>
+        )}
         <button type="button" className="np-button np-filled" disabled={busy} onClick={onRetry}>
           {m.tryAgain}
         </button>

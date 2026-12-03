@@ -266,8 +266,12 @@ test('scenarios 55, 61, 62 and item 8: what linking refuses, and asking which ac
 test('scenario 59: relays not answering means "couldn\'t check", never "nothing found"', async () => {
   const w = world();
   const apple = login('apple', 'a…@icloud.com');
+  expect((await lookUp(apple.key, w.deps)).missing).toEqual([]);
   w.offline();
-  expect(resolve(await lookUp(apple.key, w.deps))).toEqual({ kind: 'unknown' });
+  const found = await lookUp(apple.key, w.deps);
+  expect(resolve(found)).toEqual({ kind: 'unknown' });
+  // The screen says what didn't answer (#227).
+  expect(found.missing).toEqual(['relays', 'copy', 'list']);
   // A login whose own account is found still signs in.
   expect(resolve({ envelope: null, own: true, answered: false })).toEqual({ kind: 'own' });
 });

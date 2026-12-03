@@ -18,4 +18,5 @@ export const closeAfterWrites = (ms: number) =>
   );
 
 /** Where the account reads and writes, and this site login's marker address (lib/flowDeps.ts). */
-export const depsFor = (options: GlobalOptions) => flowDeps(writes, options.markerAddress);
+export const depsFor = (options: GlobalOptions, patient = false) =>
+  flowDeps(writes, options.markerAddress, patient);

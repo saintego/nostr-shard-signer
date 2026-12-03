@@ -3,5 +3,16 @@
    Unlayered, it beat every primitive's padding and margins whatever their
    specificity (#107). */
 @layer reset {
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  /* A word longer than the line (a named nsite's host, 50+ characters) breaks
+     instead of running off the card (#228). */
+  body {
+    overflow-wrap: break-word;
+  }
 }
