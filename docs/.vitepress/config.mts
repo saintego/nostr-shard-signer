@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress';
 
-// The documentation site (#133): https://shardsigner.com, and the same build
+// The documentation site (#133): https://docs.shardsigner.com, and the same build
 // as an nsite. Static, from this repo, no third-party scripts (the site
 // shares cookie scope with the signer at signer.shardsigner.com). Pages for
 // developers include regions of README.md and llms-full.txt, so each text has
@@ -9,7 +9,7 @@ export default defineConfig({
   title: 'Shard Signer',
   description: 'Sign in with Google, Apple or X for Nostr apps: one script tag, a real Nostr key.',
   lang: 'en',
-  // Root on both shardsigner.com and the nsite gateway.
+  // Root on both docs.shardsigner.com and the nsite gateway.
   base: '/',
   // Plain .html links: nsite gateways serve files as published, without rewrites.
   cleanUrls: false,

@@ -107,7 +107,7 @@ Material 3 is the reference for new UI (roles, states, spacing), not a dependenc
   README.md, llms.txt, llms-full.txt, the npm README and `nostr-bridge.d.ts` in the same commit.
 - When a change alters behaviour a doc describes, fix that doc. Docs describe what exists; planned
   work goes to GitHub Issues.
-- The documentation site (`docs/`, VitePress, https://shardsigner.com and an nsite, #133) includes
+- The documentation site (`docs/`, VitePress, https://docs.shardsigner.com and an nsite, #133) includes
   regions of README.md and llms-full.txt (`<!-- #region name -->`): edit the text there, not
   in `docs/`. Only the landing page and the pages for users (`docs/users/`) are written in `docs/`;
   keep them in step with what the signer does. The site loads nothing from other sites (its build
