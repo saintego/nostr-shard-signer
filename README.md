@@ -213,11 +213,30 @@ The signer accepts an origin found in either the registry or the Web3Auth allowl
 
 Keep key export on in the project's settings: without it Web3Auth can't give users their Nostr key, and the widget says "This site's sign-in setup doesn't allow Nostr keys" (`KEY_EXPORT_OFF` in the console).
 
-### 2. Add one script tag to your app
+### 2. Add the bridge to your app
+
+<!-- #region install -->
+One `<script>` tag:
 
 ```html
 <script src="https://signer.shardsigner.com/nostr-bridge.js"></script>
 ```
+
+Or, in an app built with a bundler (React, Vue, Svelte…), the npm package, which also ships the TypeScript types:
+
+```bash
+npm install nostr-shard-signer
+```
+
+```ts
+import { loadNostrBridge } from "nostr-shard-signer";
+
+// Client-side only: loads the bridge from the signer, then works like NostrBridge.init().
+const NostrBridge = await loadNostrBridge({ clientId: "YOUR_WEB3AUTH_CLIENT_ID" });
+```
+
+Either way you get `NostrBridge` and a standard `window.nostr`. The npm section further down has the details.
+<!-- #endregion install -->
 
 ### 3. Call standard `window.nostr` — just like any NIP-07 extension
 
