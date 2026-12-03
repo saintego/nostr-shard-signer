@@ -77,6 +77,50 @@ test('a theme set while the signer is still loading is applied (#244)', async ({
   await expect.poll(() => signerRoot(page)).toEqual({ dark: false, scheme: 'normal' });
 });
 
+test('an open sign-in panel: told about theme changes; the shadow fits the sheet (#248)', async ({
+  page,
+  pages,
+}) => {
+  const signer = await openApp(page, pages, { theme: 'dark' });
+  await signer.getByRole('button', { name: 'Sign in' }).click();
+  const sheet = signer.getByRole('dialog', { name: 'Web3Auth sign-in' });
+  await expect(sheet).toBeVisible();
+
+  // Web3Auth's "auto" listens to this query; in the widget it answers with the page's theme.
+  const frame = page.frames().find((f) => f.url().includes('signer.html'));
+  await frame.evaluate(() => {
+    const query = matchMedia('(prefers-color-scheme: dark)');
+    window.heard = [query.matches];
+    query.addEventListener('change', () => window.heard.push(query.matches));
+  });
+  await page.evaluate(() => NostrBridge.setTheme('light'));
+  await expect.poll(() => frame.evaluate(() => window.heard)).toEqual([true, false]);
+
+  // A smaller page of the panel: the frame keeps its height (#212), the shadow follows the sheet.
+  const sizes = () =>
+    page.evaluate(() => {
+      const box = document.getElementById('nostr-signer-iframe').parentElement;
+      return {
+        frame: box.offsetHeight,
+        shadow: Math.round(Number.parseFloat(getComputedStyle(box, '::before').height)),
+      };
+    });
+  // Settled: the same size twice, with the shadow around all of it (the container animates).
+  let before = await sizes();
+  await expect(async () => {
+    const last = before;
+    await page.waitForTimeout(400);
+    before = await sizes();
+    expect(before).toEqual(last);
+    expect(before.shadow).toBe(before.frame);
+    expect(before.frame).toBeGreaterThan(400);
+  }).toPass({ timeout: 10000 });
+  await sheet.evaluate((el) => {
+    el.style.height = '300px';
+  });
+  await expect.poll(sizes).toEqual({ frame: before.frame, shadow: before.shadow - 120 });
+});
+
 test.describe('the system in dark mode', () => {
   test.use({ colorScheme: 'dark' });
 

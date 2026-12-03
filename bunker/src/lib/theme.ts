@@ -29,8 +29,25 @@ export function setTheme(theme: Theme, root: HTMLElement = document.documentElem
 export const currentTheme = (root: HTMLElement = document.documentElement): Theme =>
   root.classList.contains('dark') ? 'dark' : 'light';
 
-const darkQuery = () =>
-  typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+const darkQuery = () => (typeof matchMedia === 'function' ? matchMedia(DARK_QUERY) : null);
+
+/**
+ * Web3Auth's panel follows `prefers-color-scheme`, also while it's open (#248). In the widget the
+ * page decides, so that one query answers with the widget's theme. Returns what tells its
+ * listeners that the theme changed.
+ */
+function answerDarkQuery(root: HTMLElement): () => void {
+  const system = window.matchMedia.bind(window);
+  const query = Object.defineProperty(
+    Object.assign(new EventTarget(), { media: DARK_QUERY, onchange: null }),
+    'matches',
+    { get: () => currentTheme(root) === 'dark' }
+  ) as unknown as MediaQueryList;
+  window.matchMedia = (media) => (media === DARK_QUERY ? query : system(media));
+  return () => void query.dispatchEvent(new Event('change'));
+}
 
 /** Top-level windows: the system setting, now and when it changes. */
 export function followSystem(root: HTMLElement = document.documentElement): void {
@@ -50,9 +67,12 @@ export function followPage(
 ): void {
   root.classList.add('in-frame');
   setTheme(parseTheme(initial) ?? 'light', root);
+  const changed = answerDarkQuery(root);
   window.addEventListener('message', (event) => {
     if (!parentOrigin || event.origin !== parentOrigin || event.source !== window.parent) return;
     const theme = themeMessage(event.data);
-    if (theme) setTheme(theme, root);
+    if (!theme) return;
+    setTheme(theme, root);
+    changed();
   });
 }

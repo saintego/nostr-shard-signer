@@ -343,8 +343,12 @@
 
   // height (px) optionally overrides the modal height; the signer sends it when it
   // shows extra UI alongside Web3Auth's sheet and needs a taller iframe.
-  function applySize(state, height) {
+  // card (px): how much of that height shows something, from the bottom; the
+  // widget's shadow follows it, as the frame keeps its tallest height (#248).
+  function applySize(state, height, card) {
     if (!containerEl) return;
+    containerEl.classList.toggle("nss-card", !!card);
+    if (card) containerEl.style.setProperty("--nss-card", card + "px");
     const layout = config.layout === "in-place" ? "in-place" : "floating";
     const lmap = SIZE_MAP[layout];
     let dims;
@@ -388,12 +392,32 @@
       // Material's standard easing, a little longer: steps of the sign-in
       // change the height, and a quick plain ease read as bouncing (#212).
       "  transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), height 0.3s cubic-bezier(0.2, 0, 0, 1);",
-      "  overflow: hidden;",
+      isFloating ? "" : "  overflow: hidden;",
       "  border: none;",
       "  background: transparent;",
       isFloating ? "  border-radius: 12px;" : "",
-      isFloating ? "  box-shadow: 0 4px 24px rgba(0,0,0,0.18);" : "",
       "}",
+      // The shadow is its own box behind the frame (#248). Not a filter on the
+      // frame: the signer's click protection then counts it as not visible.
+      isFloating
+        ? [
+            "#" + CONTAINER_ID + "::before {",
+            "  content: ''; position: absolute; left: 0; right: 0; bottom: 0; z-index: -1;",
+            "  height: 100%; max-height: 100%; pointer-events: none;",
+            "  border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.18);",
+            "}",
+            // Web3Auth's sheet has rounder top corners.
+            "#" + CONTAINER_ID + ".nss-card::before {",
+            "  height: var(--nss-card); border-radius: 30px 30px 12px 12px;",
+            "  transition: height 0.15s linear;",
+            "}",
+            "#" + IFRAME_ID + " { border-radius: 12px; }",
+            // The bar of the user's own signer tops the whole frame.
+            "#" + CONTAINER_ID + ".nss-own { overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.18); }",
+            "#" + CONTAINER_ID + ".nss-own::before { content: none; }",
+            "#" + CONTAINER_ID + ".nss-own #" + IFRAME_ID + " { border-radius: 0; }",
+          ].join("\n")
+        : "",
       "#" + IFRAME_ID + " {",
       "  width: 100%; height: 100%;",
       "  border: none; background: transparent; display: block;",
@@ -915,7 +939,11 @@
         typeof data.height === "number" && data.height >= 200 && data.height <= 1200
           ? Math.round(data.height)
           : undefined;
-      applySize(data.state, height);
+      var card =
+        height && typeof data.card === "number" && data.card >= 100 && data.card <= height
+          ? Math.round(data.card)
+          : undefined;
+      applySize(data.state, height, card);
       return;
     }
 
