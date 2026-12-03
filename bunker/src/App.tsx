@@ -880,8 +880,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         web3authRef.current?.loginModal?.closeModal(); sharedSignIn.closePanel(); // the widget's own panel (#122)
     }, [postToParent, sharedSignIn]);
 
-    const handleSignerCardHeight = useCallback((height: number) => {
-        postToParent({ type: 'RESIZE', state: 'modal', height });
+    const handleSignerCardHeight = useCallback((height: number, card: number) => {
+        postToParent({ type: 'RESIZE', state: 'modal', height, card });
     }, [postToParent]);
 
     const handleApprove = useCallback(() => {

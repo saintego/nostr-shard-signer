@@ -19,8 +19,11 @@ interface Props {
     /** Show the library link; false when the host page turned it off. */
     poweredBy: boolean;
     onClick: () => void;
-    /** Asks the parent to size the iframe so Web3Auth's sheet and the panel both fit. */
-    onHeight: (height: number) => void;
+    /**
+     * Asks the parent to size the iframe so Web3Auth's sheet and the panel both fit; `card` is
+     * the height they take up now, which the widget's shadow follows (#248).
+     */
+    onHeight: (height: number, card: number) => void;
     /** "Use my own signer", or in the user's own signer "Use this site's signer" (#72). */
     ownSigner?: { label: string; onClick: () => void };
 }
@@ -44,6 +47,7 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
     // pages differ in height, and following each one down and up again made the
     // widget bounce. It only grows until the panel closes.
     const askedRef = useRef(0);
+    const cardRef = useRef(0); // the visible height last reported
     // Whether the frame is still resizing: the fit waits until it's done (#213).
     const frameRef = useRef<FrameState>({ lastHeight: 0, stableChecks: 0 });
     const [fit, setFit] = useState<Fit>('full');
@@ -60,9 +64,11 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
             if (fit === 'full') fullHeightRef.current = panel.offsetHeight;
 
             const wanted = Math.ceil(sheetH + fullHeightRef.current - OVERLAP);
-            if (wanted > askedRef.current) {
-                askedRef.current = wanted;
-                onHeight(wanted);
+            const card = Math.ceil(sheetH + (fit === 'none' ? 0 : panel.offsetHeight - OVERLAP));
+            if (wanted > askedRef.current || card !== cardRef.current) {
+                askedRef.current = Math.max(wanted, askedRef.current);
+                cardRef.current = card;
+                onHeight(askedRef.current, card);
             }
 
             const frame = checkFrame(frameRef.current, window.innerHeight, askedRef.current);
