@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import type { PendingConfirmation } from '../types';
 import { describeRequest } from '../lib/approval';
+import { format } from '../lib/i18n';
+import { useMessages } from '../lib/useMessages';
+import { confirmViewMessages } from './ConfirmViewMessages';
 import { GuardedButton } from './GuardedButton';
 
 interface Props {
@@ -8,12 +12,15 @@ interface Props {
     origin: string;
     /** The signed-in user's pubkey: a decrypt of data they encrypted to themselves gets a warning (#63). */
     ownPubkey?: string;
-    onApprove: () => void;
+    /** `rememberChats`: the user ticked "don't ask again" for private chats (#252). */
+    onApprove: (rememberChats: boolean) => void;
     onReject: () => void;
 }
 
 export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReject }: Props) {
-    const { method, params, waiting = 0 } = confirmation;
+    const { method, params, chat, waiting = 0 } = confirmation;
+    const m = useMessages(confirmViewMessages);
+    const [remember, setRemember] = useState(chat?.preselected ?? false);
 
     let detail: string;
     try {
@@ -28,28 +35,36 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
 
     let site = origin;
     try { site = new URL(origin).host; } catch (_) { }
-    const { title, summary, warning } = describeRequest(method, params, { ownPubkey, site });
+    const { title, summary, warning } = chat
+        ? { title: format(m.chatTitle, { site }), summary: format(m.chatSummary, { site }), warning: undefined }
+        : describeRequest(method, params, { ownPubkey, site });
 
     return (
         <div id="view-confirm" className="view active">
-            <p className="confirm-site">{site} asks:</p>
+            <p className="confirm-site">{format(m.asks, { site })}</p>
             <h3>{title}</h3>
             {summary && <p className="confirm-summary">{summary}</p>}
             {warning && <p className="confirm-warning">⚠️&ensp;{warning}</p>}
             <details className="confirm-details">
-                <summary>Show details</summary>
+                <summary>{m.details}</summary>
                 <pre id="confirm-detail">{detail}</pre>
             </details>
+            {chat && (
+                <label className="checkbox-row">
+                    <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                    {m.chatRemember}
+                </label>
+            )}
             <div className="confirm-actions">
                 <button className="action-btn btn-secondary" onClick={onReject}>
-                    Reject
+                    {m.reject}
                 </button>
-                <GuardedButton className="action-btn btn-primary" onClick={onApprove}>
-                    Approve
+                <GuardedButton className="action-btn btn-primary" onClick={() => onApprove(!!chat && remember)}>
+                    {m.approve}
                 </GuardedButton>
             </div>
             {waiting > 0 && (
-                <p className="confirm-waiting">{waiting} more {waiting === 1 ? 'request' : 'requests'} waiting</p>
+                <p className="confirm-waiting">{waiting === 1 ? m.waitingOne : format(m.waitingMany, { count: String(waiting) })}</p>
             )}
         </div>
     );

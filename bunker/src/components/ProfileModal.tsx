@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { UserProfile, KeyInfo } from '../types';
 import { KIND_GROUPS } from '../lib/approval';
+import { ChatAccessSetting } from './ChatAccessSetting';
 import { SUPPORT_URL } from '../lib/shared';
 import { TrustSetting } from './TrustSetting';
 import { AccountTab } from './AccountTab';
@@ -380,7 +381,7 @@ export function ProfileModal({
                                     {site} can sign these as you without a confirmation prompt.
                                     Uncheck any you want to approve one by one. Profile, follow
                                     and relay list changes, deletions, changes to your app data
-                                    keys and reading private messages always ask.
+                                    keys and reading other private data always ask.
                                 </p>
                                 {KIND_GROUPS.map(({ kinds, label }) => (
                                     <label key={kinds.join()} className="checkbox-row">
@@ -395,6 +396,7 @@ export function ProfileModal({
                             </section>
 
                             <TrustSetting key={keyInfo.publicKeyHex} pubkey={keyInfo.publicKeyHex} site={site} />
+                            <ChatAccessSetting key={`chat-${keyInfo.publicKeyHex}`} origin={origin} pubkey={keyInfo.publicKeyHex} site={site} />
 
                             <section className="settings-section">
                                 <h4>Publish relays</h4>

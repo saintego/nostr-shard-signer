@@ -11,18 +11,20 @@
 
 import type { EvolustrAnswer, EvolustrPrompt } from '../types';
 import type { BackupMethod } from './backup';
+import type { ChatRequest } from './chatAccess';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
 
 export const CONFIRM_PARAM = 'confirm';
 
 /** What the popup shows. `origin` is the verified host page, from the iframe. */
 export type ConfirmPopupRequest =
-    | { kind: 'rpc'; origin: string; method: string; params: string[]; ownPubkey?: string }
+    | { kind: 'rpc'; origin: string; method: string; params: string[]; ownPubkey?: string; chat?: ChatRequest }
     | { kind: 'evolustr'; origin: string; prompt: EvolustrPrompt }
     /** Key export; `privateKeyHex` lets the popup encrypt a backup itself. */
     | { kind: 'export'; nsecStr: string; npubStr: string; privateKeyHex: string; shared: boolean };
 
-export type ConfirmPopupAnswer = 'approve' | 'reject' | EvolustrAnswer | 'done';
+/** `approve-chats`: approve, and don't ask again for this site's private chats (#252). */
+export type ConfirmPopupAnswer = 'approve' | 'approve-chats' | 'reject' | EvolustrAnswer | 'done';
 
 /** Sent while the popup stays open (key export). */
 export type ConfirmPopupEvent = { backedUp: BackupMethod };

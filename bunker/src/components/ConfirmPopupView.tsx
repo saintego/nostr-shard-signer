@@ -29,10 +29,10 @@ export function ConfirmPopupView({ keepOpen = false, idle }: { keepOpen?: boolea
         if (request.kind === 'rpc') {
             content = (
                 <ConfirmView
-                    confirmation={{ method: request.method, params: request.params }}
+                    confirmation={{ method: request.method, params: request.params, ...(request.chat ? { chat: request.chat } : {}) }}
                     origin={request.origin}
                     {...(request.ownPubkey ? { ownPubkey: request.ownPubkey } : {})}
-                    onApprove={() => answer('approve')}
+                    onApprove={rememberChats => answer(rememberChats ? 'approve-chats' : 'approve')}
                     onReject={() => answer('reject')}
                 />
             );

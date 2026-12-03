@@ -10,6 +10,6 @@ Some Nostr apps let you sign in with Google, Apple, Facebook or X. Behind that b
 
 ## What the signer asks you
 
-Everyday posts, reactions and comments are signed without asking, and you can turn that off per site in Settings. Anything that replaces or deletes your data asks first: your profile, who you follow, your relays, deletions, and reading private messages. On sites that use the shared sign-in, these questions open in a small window of the signer's own, which the site can't cover or change.
+Everyday posts, reactions and comments are signed without asking, and you can turn that off per site in Settings. Anything that replaces or deletes your data asks first: your profile, who you follow, your relays, deletions, and reading private messages. For private chats you can tell the signer not to ask again on a site; Settings turns that off. On sites that use the shared sign-in, these questions open in a small window of the signer's own, which the site can't cover or change.
 
 Next: [who can access your keys](./who-can-access.html), and how to [back up your account](./backup.html).

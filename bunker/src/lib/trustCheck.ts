@@ -9,6 +9,7 @@ import * as nip04 from 'nostr-tools/nip04';
 import * as nip44 from 'nostr-tools/nip44';
 import { isProtectedEvent } from '@evolustr/signer';
 import { requiresConfirmation } from './approval';
+import { areChatsAllowed, isChatDecrypt } from './chatAccess';
 import { writeRelays } from './profileRead';
 import { queryRelays } from './relayPublish';
 import {
@@ -181,6 +182,8 @@ export interface DecideDeps {
   readonly pubkey: string;
   readonly secretKey: Uint8Array;
   readonly relays: string[];
+  /** The host page asking. */
+  readonly origin: string;
   /** The identity was exported, brought over or imported (D9). */
   readonly usedElsewhere?: boolean;
 }
@@ -265,7 +268,12 @@ export async function decideRequest(
   deps: DecideDeps
 ): Promise<Decision> {
   if (method !== 'sign_event') {
-    const ask = requiresConfirmation(method, params, deps.autoApproveKinds);
+    const ask =
+      requiresConfirmation(method, params, deps.autoApproveKinds) &&
+      // Private chats the user lets this site read (#252).
+      !(
+        areChatsAllowed(deps.origin, deps.pubkey) && isChatDecrypt(method, params, deps.secretKey)
+      );
     return { decision: ask ? { action: 'ask', reason: 'always' } : { action: 'sign' } };
   }
   const evt = parseRequest(params);
