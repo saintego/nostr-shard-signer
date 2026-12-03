@@ -168,7 +168,7 @@ export interface OpenListOptions {
    * then opens as 'Syncing' and keeps syncing in the background.
    */
   readonly enoughWith?: Promise<unknown>;
-  /** How long opening waits for the first sync (default 2.5 s); longer on "Try again" (#227). */
+  /** How long opening waits for the first sync (default 8 s); longer on "Try again" (#227). */
   readonly syncMs?: number;
 }
 
