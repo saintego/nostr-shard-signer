@@ -59,6 +59,24 @@ test('theme: "dark" from the page; setTheme switches; the frame keeps color-sche
   await expect(page.evaluate(() => NostrBridge.setTheme('blue'))).rejects.toThrow(/theme must be/);
 });
 
+test('a theme set while the signer is still loading is applied (#244)', async ({
+  page,
+  pages,
+  context,
+}) => {
+  await context.route(`${SECURE_BUNKER}/signer.html*`, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.fallback();
+  });
+  await openApp(page, pages, { theme: 'dark' });
+  await page.locator('#nostr-signer-iframe').waitFor({ state: 'attached' });
+  await page.evaluate(() => NostrBridge.setTheme('light'));
+  await expect(
+    page.frameLocator('#nostr-signer-iframe').getByRole('button', { name: 'Sign in' })
+  ).toBeVisible();
+  await expect.poll(() => signerRoot(page)).toEqual({ dark: false, scheme: 'normal' });
+});
+
 test.describe('the system in dark mode', () => {
   test.use({ colorScheme: 'dark' });
 
