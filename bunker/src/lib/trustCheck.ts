@@ -9,7 +9,7 @@ import * as nip04 from 'nostr-tools/nip04';
 import * as nip44 from 'nostr-tools/nip44';
 import { isProtectedEvent } from '@evolustr/signer';
 import { requiresConfirmation } from './approval';
-import { areChatsAllowed, isChatDecrypt } from './chatAccess';
+import { areChatsAllowed, isChatDecrypt, isSealRequest } from './chatAccess';
 import { writeRelays } from './profileRead';
 import { queryRelays } from './relayPublish';
 import {
@@ -278,6 +278,9 @@ export async function decideRequest(
   }
   const evt = parseRequest(params);
   if (!evt) return { decision: { action: 'ask', reason: 'always' } };
+  // Sending private chats the user lets this site send (#252), unless dated in the future.
+  const sealNow = isSealRequest(method, params) && evt.created_at <= Date.now() / 1000 + 300;
+  if (sealNow && areChatsAllowed(deps.origin, deps.pubkey)) return { decision: { action: 'sign' } };
   const replaceable = isReplaceable(evt.kind) || isAddressable(evt.kind);
   const records = loadRecords(deps.pubkey);
   const address = addressOf(evt, deps.pubkey);

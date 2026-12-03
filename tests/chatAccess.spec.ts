@@ -2,7 +2,7 @@
 // identity, and never without the user's choice.
 import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getEventHash, getPublicKey } from 'nostr-tools/pure';
-import { isChatContent } from '../bunker/src/lib/chatAccess.ts';
+import { isChatContent, isSealRequest } from '../bunker/src/lib/chatAccess.ts';
 import { bridgePage, expect, LOCAL_APP, SECURE_BUNKER, SHARED_SIGN_IN, test } from './fixtures.js';
 
 const userKey = Buffer.from('11'.repeat(32), 'hex');
@@ -38,6 +38,13 @@ test.describe('isChatContent', () => {
     ];
     for (const text of not) expect(isChatContent(text, FRIEND), text).toBe(false);
   });
+});
+
+test('only a seal without tags is a seal', () => {
+  const ask = (event: object) => isSealRequest('sign_event', [JSON.stringify(event)]);
+  expect(ask({ kind: 13, tags: [], content: 'x' })).toBe(true);
+  expect(ask({ kind: 13, tags: [['p', FRIEND]], content: 'x' })).toBe(false);
+  expect(ask({ kind: 1, tags: [], content: 'x' })).toBe(false);
 });
 
 test.describe('in the widget', () => {
@@ -103,7 +110,7 @@ test.describe('in the widget', () => {
     await signer.getByRole('button', { name: /^Review this request/ }).click();
     const review = await reviewOpened;
     await expect(review.getByRole('heading')).toHaveText(
-      'Let localhost:4173 read your private chats?'
+      'Let localhost:4173 read and send your private chats?'
     );
     const remember = review.getByRole('checkbox');
     await expect(remember).not.toBeChecked(); // the account works on several sites
@@ -117,6 +124,13 @@ test.describe('in the widget', () => {
     // From now on without asking, also a message inside a seal.
     const message = JSON.stringify(rumor(FRIEND));
     expect(await ask(FRIEND, encrypt(friendKey, USER, message))).toBe(message);
+
+    // Sending: a seal is signed without asking too.
+    const seal = await page.evaluate(
+      // biome-ignore lint/suspicious/noExplicitAny: window.nostr
+      () => (window as any).nostr.signEvent({ kind: 13, created_at: 1, tags: [], content: 'x' })
+    );
+    expect(seal).toMatchObject({ kind: 13, pubkey: USER });
 
     // Data the user encrypted to themselves still asks, with its warning (#63).
     const own = ask(USER, encrypt(userKey, USER, 'the key to another app'));

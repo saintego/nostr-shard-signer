@@ -1,7 +1,7 @@
-// "Read private chats without asking", per site and identity (#252).
+// "Read and send private chats without asking", per site and identity (#252).
 //
-// A NIP-17 message takes two decrypts (gift wrap, seal), so a prompt for each
-// makes chat unusable. Once the user allows a site, chat decrypts run without a
+// Reading a NIP-17 message takes two decrypts (gift wrap, seal), and sending one
+// takes a signed seal per recipient, so a prompt for each makes chat unusable. Once the user allows a site, chat decrypts run without a
 // prompt. Only chat content: the signer looks at the decrypted text itself,
 // before the page gets it. Anything else (app keys, vaults, private list
 // entries, #63) asks as before, so this is no "decrypt anything" permission.
@@ -33,7 +33,22 @@ export function isChatContent(plaintext: string, peer: string): boolean {
   }
 }
 
-/** The prompt's chat part, if the request decrypts chat content; `strict`: "don't ask again" starts unticked. */
+/**
+ * Whether the request signs a seal (NIP-59): how a private message is sent. Its
+ * text is encrypted to the recipient, who isn't named, so it can't be shown. A
+ * seal has no tags and is of no use outside a private message.
+ */
+export function isSealRequest(method: string, params: string[]): boolean {
+  if (method !== 'sign_event') return false;
+  try {
+    const event = JSON.parse(params[0] ?? '') as { kind?: unknown; tags?: unknown };
+    return event.kind === SEAL && Array.isArray(event.tags) && event.tags.length === 0;
+  } catch {
+    return false;
+  }
+}
+
+/** The prompt's chat part, if the request reads or sends a private chat message; `strict`: "don't ask again" starts unticked. */
 export const chatRequest = (
   method: string,
   params: string[],
@@ -41,7 +56,9 @@ export const chatRequest = (
   pubkey: string,
   strict: boolean
 ): ChatRequest | undefined =>
-  isChatDecrypt(method, params, secretKey) ? { pubkey, preselected: !strict } : undefined;
+  isSealRequest(method, params) || isChatDecrypt(method, params, secretKey)
+    ? { pubkey, preselected: !strict }
+    : undefined;
 
 /** Whether the request decrypts chat content. Only NIP-44: NIP-04 text can't be told apart. */
 export function isChatDecrypt(method: string, params: string[], secretKey: Uint8Array): boolean {

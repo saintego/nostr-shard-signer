@@ -158,7 +158,7 @@ The hosted signer and registrar are free to use, and there is no server of your 
 No. The key only exists in the signer iframe on another origin, which the browser keeps apart from your page. Your page only receives the pubkey and signed events. The risks are the signer host itself (see the warning at the top) and the owner of the Web3Auth project, who can obtain users' keys (see "Is this a custodial login?").
 
 **Which signing requests need confirmation?**
-With OAuth login, ordinary public content is signed without asking: notes, reactions, comments, wiki articles, bookmarks, calendar events, app data (kind 30078) and media uploads to nostr.build. Users can turn each of these off per site in Settings. Lists, bookmarks and app data are replaced without asking only if this site wrote what's there, or only adds to it ([Auto-approve policy](#auto-approve-policy)). Profile, follow list and relay list changes, deletions, other kinds such as zaps, `nip04.encrypt` and decrypts show a confirmation in the widget. For private chats (NIP-17), the user can let a site read them without asking again. Extensions and bunkers apply their own rules.
+With OAuth login, ordinary public content is signed without asking: notes, reactions, comments, wiki articles, bookmarks, calendar events, app data (kind 30078) and media uploads to nostr.build. Users can turn each of these off per site in Settings. Lists, bookmarks and app data are replaced without asking only if this site wrote what's there, or only adds to it ([Auto-approve policy](#auto-approve-policy)). Profile, follow list and relay list changes, deletions, other kinds such as zaps, `nip04.encrypt` and decrypts show a confirmation in the widget. For private chats (NIP-17), the user can let a site read and send them without asking again. Extensions and bunkers apply their own rules.
 
 **Does it work with React, Vue, Svelte or Next.js?**
 Yes. Use the [`nostr-shard-signer`](https://www.npmjs.com/package/nostr-shard-signer) npm package's `loadNostrBridge()` client-side, or the script tag in your HTML shell. [`llms-full.txt`](llms-full.txt) has framework notes.
@@ -884,14 +884,14 @@ Approval settings are stored per host site. Confirmations are queued and shown o
 | Kind 0 (profile), 3 (follows), 10002 (relays), 5 (deletion), 27235 for other hosts                       | Always a confirmation modal               |
 | Kind 30078 with a `d` tag starting `evolustr:` (Evolustr data keys)                                      | Always a confirmation modal               |
 | Other kinds (zaps, DMs, unknown kinds), `nip04_encrypt`, any other decrypt                               | Confirmation modal                        |
-| `nip44_decrypt` of a private chat message (NIP-17 seal, or the message inside one)                       | Confirmation modal; the user can tick "Don't ask again" for the site |
+| Private chats (NIP-17): `nip44_decrypt` of a seal or the message inside one, and signing a seal (kind 13)  | Confirmation modal; the user can tick "Don't ask again" for the site |
 | `get_public_key`, `nip44_encrypt`                                                                        | No confirmation                           |
 | Kind 22242 (relay auth), 24242 (Blossom auth), 62 (request to vanish, with its own warning)              | Always a confirmation modal               |
 | Any event dated more than 5 minutes in the future                                                        | Refused                                   |
 | Kind 5 aimed (`a` tag) at an Evolustr vault or at another key's address (the signer's own records)       | Refused                                   |
 | An event whose `pubkey` is another identity than the active one                                          | Refused                                   |
 
-**Private chats** ([#252](https://github.com/saintego/nostr-shard-signer/issues/252)): the permission is per site and identity, and Settings turns it off. The signer checks the decrypted text before the page gets it, so it covers chat messages only; data the user encrypted to themselves, such as app keys, always asks. "Don't ask again" starts ticked only for an account used on one site.
+**Private chats** ([#252](https://github.com/saintego/nostr-shard-signer/issues/252)): the permission is per site and identity, and Settings turns it off. The signer checks the decrypted text before the page gets it, so reading covers chat messages only; data the user encrypted to themselves, such as app keys, always asks. "Don't ask again" starts ticked only for an account used on one site.
 
 **Replaceable and addressable data** (lists, bookmarks, app data, kinds 10000–19999 and 30000–39999) is signed without asking only when the site may replace what's there ([#61](https://github.com/saintego/nostr-shard-signer/issues/61)):
 
