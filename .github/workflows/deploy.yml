@@ -55,8 +55,13 @@ jobs:
           VITE_REGISTRY_RELAYS: ${{ vars.REGISTRY_RELAYS }}
           VITE_POPUP_CONFIRM: ${{ vars.POPUP_CONFIRM }}
 
+      # No page at / (#60): someone who types the signer's address gets the docs
+      # (#234). A Cloudflare redirect, so nothing runs on the signer's origin; the
+      # bare address only. Here, not in the script: self-hosted signers keep theirs.
       - name: Assemble the signer
-        run: scripts/assemble-signer.sh _signer
+        run: |
+          scripts/assemble-signer.sh _signer
+          echo '/ https://docs.shardsigner.com/ 302' > _signer/_redirects
 
       - name: Create Pages project if missing
         run: |
