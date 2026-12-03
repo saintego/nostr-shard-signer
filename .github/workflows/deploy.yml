@@ -74,6 +74,92 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+  # ── The documentation site (#133) ─────────────────────────────────────────────
+  # https://shardsigner.com: a second Cloudflare Pages project (custom domain:
+  # the apex), built from docs/ with VitePress (its own lockfile). The same
+  # build is also published as the named nsite "shardsigner" (NIP-5A, kind
+  # 35128), as nostr-post publishes its previews:
+  # - secret NSITE_SEC: the signing secret (an nbunksec from `nsyte ci`, for a
+  #   credential of this repository's own); without it, the step is skipped;
+  # - optional variables NSITE_RELAYS and NSITE_SERVERS (comma separated).
+  #   relay.nsite.lol is the relay the nsite.lol gateway reads.
+  docs:
+    name: Deploy the docs (Cloudflare Pages)
+    runs-on: ubuntu-latest
+    env:
+      DOCS_PAGES_PROJECT: shardsigner-docs
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Build the docs
+        working-directory: docs
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create Pages project if missing
+        run: |
+          npx --yes wrangler@4 pages project list | grep -q " $DOCS_PAGES_PROJECT " ||
+            npx --yes wrangler@4 pages project create "$DOCS_PAGES_PROJECT" --production-branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy to Cloudflare Pages
+        run: |
+          npx --yes wrangler@4 pages deploy docs/.vitepress/dist --project-name="$DOCS_PAGES_PROJECT" \
+            --branch=main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-site
+          path: docs/.vitepress/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # The same build as the named nsite "shardsigner" (NIP-5A): `<key in base36>shardsigner.nsite.lol`,
+  # through nostr-post's reusable workflow (nsyte, pinned and checked by its SHA-256). Pinned to a commit: it runs with
+  # NSITE_SEC. Setup: secret NSITE_SEC (an nbunksec from `nsyte ci` for the key in a bunker,
+  # kinds 24242 and 35128; this repository's own, so it can be revoked alone) and variable
+  # NSITE_PUBKEY (npub or hex). Optional variables: NSITE_RELAYS, NSITE_SERVERS, NSITE_GATEWAY.
+  # Without NSITE_PUBKEY it's skipped. The bunker must be online when this runs.
+  docs-nsite:
+    name: Publish the docs as an nsite
+    needs: docs
+    if: vars.NSITE_PUBKEY != ''
+    # Not the workflow's Pages and OIDC rights: the called workflow needs none.
+    permissions:
+      contents: read
+    uses: saintego/nostr-post/.github/workflows/nsite-deploy.yml@a0190b6d7080f8eedb42e210493891d511854939
+    with:
+      artifact: docs-site
+      name: shardsigner
+      pubkey: ${{ vars.NSITE_PUBKEY }}
+      relays: ${{ vars.NSITE_RELAYS }}
+      servers: ${{ vars.NSITE_SERVERS }}
+      gateway: ${{ vars.NSITE_GATEWAY }}
+    secrets:
+      sec: ${{ secrets.NSITE_SEC }}
+
+  docs-summary:
+    needs: docs-nsite
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          URL: ${{ needs.docs-nsite.outputs.url }}
+        run: |
+          echo "### Docs nsite: $URL" >> "$GITHUB_STEP_SUMMARY"
+
   # ── Job 2: GitHub Pages: the portal, docs and examples ────────────────────────
   # https://saintego.github.io/nostr-shard-signer/, after the signer is live.
   # signer.html and restore/ there only say where the signer went.

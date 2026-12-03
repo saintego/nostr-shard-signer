@@ -6,6 +6,7 @@ Source: https://github.com/saintego/nostr-shard-signer
 npm: `nostr-shard-signer` (loader + types, see "In a framework" below)
 Types without npm: https://raw.githubusercontent.com/saintego/nostr-shard-signer/main/nostr-bridge.d.ts (plus the opt-in nostr-bridge-window.d.ts for `window.nostr`)
 
+<!-- #region start -->
 ## 1. Prerequisites (the developer does these once, by hand)
 
 Nothing, by default: call `NostrBridge.init()` without a `clientId` and users sign in with Google/Apple/X through the hosted signer's **shared sign-in** (Web3Auth's panel in the widget, and a small window on the signer's origin for the account's own screens; `NostrBridge.login()` opens the sign-in sheet), or with an extension or NIP-46 bunker. The console notes (info) that the page uses shared sign-in.
@@ -135,6 +136,8 @@ The script tag can carry the config; the bridge then calls `init()` itself:
 
 Attributes map to the `init()` options: `data-client-id`, `data-nostr-only`, `data-bunker-origin`, `data-layout`, `data-button-size`, `data-mount-selector`, `data-locale`, `data-theme`, `data-sign-in-ui`, `data-force-iframe` and `data-powered-by` (`"true"`/`"false"`). Any of them starts init, so `data-layout="floating"` alone gives the defaults (shared sign-in), and `data-nostr-only="true"` alone gives Nostr-only sign-in. An explicit `init()` afterwards returns the same promise; `NostrBridge.ready` resolves when it is done.
 
+<!-- #endregion start -->
+<!-- #region api -->
 ## 3. API
 
 ### `NostrBridge.init(config): Promise<void>`
@@ -220,6 +223,8 @@ For auth changes, prefer `NostrBridge.onAuthChange` or the `nostr-bridge:auth` e
 
 `AUTH_STATE` can fire more than once with the same value; make handlers idempotent. (`onAuthChange` and `nostr-bridge:auth` skip repeats.)
 
+<!-- #endregion api -->
+<!-- #region errors -->
 ## 5. Errors and fixes
 
 Signer errors are also logged with `console.error` in the host page as `nostr-bridge: signer error CODE: message`, followed by a hint. Non-fatal problems are logged with `console.warn` as `nostr-bridge: signer warning CODE: message`.
@@ -262,6 +267,7 @@ In the errors below that turn off Google/Apple/X sign-in, an extension or bunker
 - Don't expect the bridge to publish events or talk to relays for the app.
 - Don't hide or cover the widget container `#nostr-signer-container`. The sign-in modal and signing confirmations open in it, also after `NostrBridge.login()`.
 
+<!-- #endregion errors -->
 ## 7. Security model (short)
 
 - With Web3Auth login, the private key is reconstructed only inside the cross-origin signer iframe. Parent-page JS, including XSS, cannot read it.

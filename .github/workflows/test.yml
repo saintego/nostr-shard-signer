@@ -34,6 +34,14 @@ jobs:
       - name: Lint React hook dependencies
         run: npm run lint:hooks
 
+      # The documentation site (#133): its own lockfile; the build fails if a
+      # page loads anything from another site (scripts/docs-headers.mjs).
+      - name: Build the docs
+        working-directory: docs
+        run: |
+          npm ci
+          npm run build
+
       # Builds the signer, type-checks the npm package, runs Playwright.
       - name: Test
         run: npm test
