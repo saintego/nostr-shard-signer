@@ -2,13 +2,23 @@
 
 **Sign in with Google, Apple or X for Nostr apps.** One `<script>` tag gives your web app a standard NIP-07 `window.nostr`: new users sign in with an account they already have and get a real Nostr keypair, and existing Nostr users sign in with their browser extension or NIP-46 bunker. No extension to install, no nsec to copy and paste. **[Live demo →](https://saintego.github.io/nostr-shard-signer)** · **[Documentation →](https://docs.shardsigner.com)** (also as an [nsite](https://2b70n74ii1k0s96wxeqeihmf4c9wil2oueizx0du0hlfk2vwngshardsigner.nsite.lol/))
 
-> [!WARNING]  
+<!-- #region alpha -->
+> [!WARNING]
 > **ALPHA RELEASE — USE AT YOUR OWN RISK**  
 > `nostr-shard-signer` is currently in **Alpha** and has **not** undergone a formal security audit.
 >
 > Because this library manages private key reconstruction in a browser/iframe context, it is vulnerable to frontend supply chain attacks (e.g., if the CDN or iframe host is compromised, keys could be exposed). **Do not use this to secure high-value wallets or significant funds.**
 >
 > Security reviews, testing, and pull requests are highly encouraged!
+
+**Risks to know before you ship it:**
+
+- **Web3Auth holds the Google/Apple/X sign-in.** Those keys come from Web3Auth's network, and whoever controls the Web3Auth project (`clientId`) can obtain them: with shared sign-in, whoever runs the hosted signer; with your own `clientId`, you. If the project is closed or Web3Auth stops serving it, users can't get their key back through their sign-in; only keys they backed up or moved to another signer keep working.
+- **The `clientId` decides the npub.** The same Google account gets a different key under another `clientId`, and shared sign-in is one more project. Never add, change or remove the `clientId` of a live app: its Google/Apple/X users would get new, empty identities.
+- **Data on Evolu's relay can be lost.** The signer keeps each account's list (identity names, which site uses which identity, stored and imported identities, links between logins, and for extension and bunker users the approved app data keys) on Evolu's free public relay, which may be wiped (#137, #131). Identities derived from the sign-in come back after a wipe; stored and imported identities survive only in a backup file ("Back up now"). Apps that keep their own data on Evolu's public relay (Evolustr apps) carry the same risk for that data.
+- **Extension and bunker users** keep their key in their own signer; for them, only the Evolu list above is at risk.
+
+<!-- #endregion alpha -->
 
 ## Login example
 

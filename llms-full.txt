@@ -274,6 +274,7 @@ In the errors below that turn off Google/Apple/X sign-in, an extension or bunker
 - The owner of the Web3Auth project (`clientId`) can obtain users' keys: they control which sites may use the project, so they can run Web3Auth on a page of their own and get the key of any user who signs in there. Users trust the app owner with the identity they create in that app. With shared sign-in, that owner is whoever runs the hosted signer. Don't describe OAuth login as "the app owner can never get the key".
 - With an own `clientId`, each (clientId, origin) pair must be in the NIP-33 registry on Nostr relays or in the clientId's Web3Auth allowlist (which only the project owner can edit) before Web3Auth sign-in works on a page. The registrar only registers origins that are in that allowlist. Shared sign-in is open to every site; its project's allowlist lists only the signer's origin.
 - The signer is loaded from a CDN, so a compromise of the signer host could expose keys. Alpha, unaudited: not for high-value keys.
+- The signer keeps each account's list (identity names, site pairings, stored and imported identities, links between logins, the approved app data keys of extension and bunker users) on Evolu's free public relay, which may be wiped. Derived identities come back after a wipe; stored and imported identities survive only in the user's backup file. Tell users to back up ("Back up now" in the widget).
 
 ## 8. OAuth keys (Google/Apple/X)
 
