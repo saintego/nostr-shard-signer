@@ -1,18 +1,18 @@
-import { finalizeEvent } from "nostr-tools";
-import type { UserProfile } from "../types";
+import { finalizeEvent } from 'nostr-tools';
+import type { UserProfile } from '../types';
 
 export const DEFAULT_PUBLISH_RELAYS = [
-  "wss://relay.damus.io",
-  "wss://nos.lol",
-  "wss://relay.primal.net",
+  'wss://relay.damus.io',
+  'wss://nos.lol',
+  'wss://relay.primal.net',
 ];
 
 // Fallback only; the registrar's /pubkey response supplies the real list.
 export const DEFAULT_REGISTRY_RELAYS = [
-  "wss://nos.lol",
-  "wss://nostr.mom",
-  "wss://relay.primal.net",
-  "wss://offchain.pub",
+  'wss://nos.lol',
+  'wss://nostr.mom',
+  'wss://relay.primal.net',
+  'wss://offchain.pub',
 ];
 
 export function publishToRelay(relayUrl: string, event: object): Promise<void> {
@@ -32,7 +32,7 @@ export function publishToRelay(relayUrl: string, event: object): Promise<void> {
     };
 
     const timer = setTimeout(() => {
-      settle(() => reject(new Error("Timeout")));
+      settle(() => reject(new Error('Timeout')));
     }, 8000);
 
     try {
@@ -43,7 +43,7 @@ export function publishToRelay(relayUrl: string, event: object): Promise<void> {
       return;
     }
 
-    ws.onopen = () => ws!.send(JSON.stringify(["EVENT", event]));
+    ws.onopen = () => ws!.send(JSON.stringify(['EVENT', event]));
     ws.onmessage = (e) => {
       let msg: unknown;
       try {
@@ -51,14 +51,14 @@ export function publishToRelay(relayUrl: string, event: object): Promise<void> {
       } catch {
         return;
       }
-      if (Array.isArray(msg) && msg[0] === "OK") {
+      if (Array.isArray(msg) && msg[0] === 'OK') {
         msg[2] !== false
           ? settle(() => resolve())
-          : settle(() => reject(new Error((msg[3] as string) || "Rejected")));
+          : settle(() => reject(new Error((msg[3] as string) || 'Rejected')));
       }
     };
     ws.onerror = () => {
-      settle(() => reject(new Error("WebSocket error")));
+      settle(() => reject(new Error('WebSocket error')));
     };
   });
 }
@@ -66,7 +66,7 @@ export function publishToRelay(relayUrl: string, event: object): Promise<void> {
 export async function publishProfile(
   profile: UserProfile,
   privateKeyBytes: Uint8Array,
-  relays: string[],
+  relays: string[]
 ): Promise<void> {
   const event = finalizeEvent(
     {
@@ -75,7 +75,7 @@ export async function publishProfile(
       tags: [],
       content: JSON.stringify(profile),
     },
-    privateKeyBytes,
+    privateKeyBytes
   );
   await Promise.any(relays.map((r) => publishToRelay(r, event)));
 }
@@ -85,12 +85,12 @@ export async function publishProfile(
  * hold different versions, and the first to answer isn't the newest.
  */
 export function newestProfile(
-  events: readonly { created_at: number; content: string }[],
+  events: readonly { created_at: number; content: string }[]
 ): UserProfile | null {
   for (const e of [...events].sort((a, b) => b.created_at - a.created_at)) {
     try {
       const profile = JSON.parse(e.content) as unknown;
-      if (profile && typeof profile === "object" && !Array.isArray(profile))
+      if (profile && typeof profile === 'object' && !Array.isArray(profile))
         return profile as UserProfile;
     } catch {
       // not JSON: try the next one

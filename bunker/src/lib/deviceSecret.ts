@@ -8,7 +8,10 @@ const DB = 'nss-device';
 const STORE = 'keys';
 const KEY = 'device-secret';
 
-function withStore<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+function withStore<T>(
+  mode: IDBTransactionMode,
+  f: (s: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(DB, 1);
     open.onupgradeneeded = () => open.result.createObjectStore(STORE);
@@ -27,7 +30,10 @@ function withStore<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBReq
 export async function deviceSecret(): Promise<CryptoKey> {
   const existing = await withStore<CryptoKey | undefined>('readonly', (s) => s.get(KEY));
   if (existing) return existing;
-  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+    'encrypt',
+    'decrypt',
+  ]);
   await withStore('readwrite', (s) => s.put(key, KEY));
   return key;
 }
@@ -36,7 +42,11 @@ export async function deviceSecret(): Promise<CryptoKey> {
 export async function sealWithDevice(plain: Uint8Array): Promise<Uint8Array> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await deviceSecret(), plain as BufferSource)
+    await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      await deviceSecret(),
+      plain as BufferSource
+    )
   );
   const out = new Uint8Array(iv.length + ct.length);
   out.set(iv);

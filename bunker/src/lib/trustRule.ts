@@ -62,7 +62,9 @@ export interface TrustContext {
    * A deletion's `e` targets as found on the relays (#143); null when they
    * couldn't be checked. Undefined for other requests.
    */
-  readonly deleteTargets?: readonly { readonly kind: number; readonly tags: readonly string[][] }[] | null;
+  readonly deleteTargets?:
+    | readonly { readonly kind: number; readonly tags: readonly string[][] }[]
+    | null;
   /** Kinds the user lets this site sign without asking (Settings). */
   readonly autoApproveKinds: ReadonlySet<number>;
   /** Evolustr vault events and other protected events (always ask). */
@@ -86,17 +88,21 @@ export interface TrustContext {
    * Private entries (decrypted content) of the current and new list, or
    * null when they can't be decrypted. Undefined when the list has none.
    */
-  readonly privateEntries?: { readonly before: readonly string[]; readonly after: readonly string[] } | null;
+  readonly privateEntries?: {
+    readonly before: readonly string[];
+    readonly after: readonly string[];
+  } | null;
   /** Seconds since 1970. */
   readonly now: number;
 }
 
-export const isReplaceable = (kind: number) => kind === 0 || kind === 3 || (kind >= 10000 && kind < 20000);
+export const isReplaceable = (kind: number) =>
+  kind === 0 || kind === 3 || (kind >= 10000 && kind < 20000);
 export const isAddressable = (kind: number) => kind >= 30000 && kind < 40000;
 /** NIP-51 lists and sets (the kinds NIP-51 defines, not a range: 30078 is app data). */
 const LIST_KINDS = new Set([
-  10000, 10001, 10003, 10004, 10005, 10006, 10007, 10009, 10012, 10015, 10020, 10030, 10050, 10101, 10102,
-  30000, 30002, 30003, 30004, 30005, 30007, 30015, 30030, 30063, 30267, 31924, 39089, 39092,
+  10000, 10001, 10003, 10004, 10005, 10006, 10007, 10009, 10012, 10015, 10020, 10030, 10050, 10101,
+  10102, 30000, 30002, 30003, 30004, 30005, 30007, 30015, 30030, 30063, 30267, 31924, 39089, 39092,
 ]);
 export const isList = (kind: number) => LIST_KINDS.has(kind);
 
@@ -113,7 +119,10 @@ const removed = (before: readonly string[], after: readonly string[]) => {
 };
 
 /** Entries a request adds: not in the current list. Recorded as "added by this site". */
-export function addedEntries(current: CurrentEvent | null | undefined, next: SignRequest): string[] {
+export function addedEntries(
+  current: CurrentEvent | null | undefined,
+  next: SignRequest
+): string[] {
   const before = new Set(current ? listEntries(current.tags) : []);
   return listEntries(next.tags).filter((e) => !before.has(e));
 }
@@ -121,7 +130,9 @@ export function addedEntries(current: CurrentEvent | null | undefined, next: Sig
 const onlyAddsTags = (current: CurrentEvent, next: SignRequest) =>
   current.content === next.content &&
   removed(current.tags.map(entryKey), next.tags.map(entryKey)).length === 0 &&
-  next.tags.every((t) => current.tags.some((c) => entryKey(c) === entryKey(t)) || ADDITIVE_TAGS.has(t[0] ?? ''));
+  next.tags.every(
+    (t) => current.tags.some((c) => entryKey(c) === entryKey(t)) || ADDITIVE_TAGS.has(t[0] ?? '')
+  );
 
 /** List rules: silent only for additions and removals of entries this site added. */
 function listDecision(evt: SignRequest, ctx: TrustContext): TrustDecision {
@@ -150,8 +161,7 @@ function deletesProtected(evt: SignRequest, ctx: TrustContext): boolean {
   });
   const byId = (ctx.deleteTargets ?? []).some(
     (e) =>
-      e.kind === 30078 &&
-      (ctx.isProtectedD?.(e.tags.find((t) => t[0] === 'd')?.[1] ?? '') ?? false)
+      e.kind === 30078 && (ctx.isProtectedD?.(e.tags.find((t) => t[0] === 'd')?.[1] ?? '') ?? false)
   );
   return byAddress || byId;
 }
@@ -165,7 +175,8 @@ function fixedDecision(evt: SignRequest, ctx: TrustContext): TrustDecision | nul
   if (ctx.isProtected) return { action: 'ask', reason: 'protected' };
   if (evt.kind === 27235 && !ctx.isAllowedUpload) return { action: 'ask', reason: 'always' };
   const replaceable = isReplaceable(evt.kind) || isAddressable(evt.kind);
-  if (replaceable && evt.tags.some((t) => t[0] === 'expiration')) return { action: 'ask', reason: 'expiration' };
+  if (replaceable && evt.tags.some((t) => t[0] === 'expiration'))
+    return { action: 'ask', reason: 'expiration' };
   if (!ctx.autoApproveKinds.has(evt.kind)) return { action: 'ask', reason: 'not-allowlisted' };
   return null;
 }
@@ -185,5 +196,7 @@ function replaceDecision(evt: SignRequest, ctx: TrustContext): TrustDecision {
 export function trustDecision(evt: SignRequest, ctx: TrustContext): TrustDecision {
   const fixed = fixedDecision(evt, ctx);
   if (fixed) return fixed;
-  return isReplaceable(evt.kind) || isAddressable(evt.kind) ? replaceDecision(evt, ctx) : { action: 'sign' };
+  return isReplaceable(evt.kind) || isAddressable(evt.kind)
+    ? replaceDecision(evt, ctx)
+    : { action: 'sign' };
 }

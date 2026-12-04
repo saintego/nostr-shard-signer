@@ -13,13 +13,15 @@
 // Exit codes: 0 as expected (or no client ID: nothing to check), 1 changed,
 // 2 unreadable.
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const which = process.argv[2] ?? "production";
-const expected = JSON.parse(readFileSync(path.join(root, "scripts/sharedProjectExpected.json"), "utf8"))[which];
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const which = process.argv[2] ?? 'production';
+const expected = JSON.parse(
+  readFileSync(path.join(root, 'scripts/sharedProjectExpected.json'), 'utf8')
+)[which];
 if (!expected) {
   console.error(`No "${which}" entry in scripts/sharedProjectExpected.json`);
   process.exit(2);
@@ -27,19 +29,19 @@ if (!expected) {
 
 /** The production client ID, as the signer is built with it. */
 function sourceClientId() {
-  const src = readFileSync(path.join(root, "bunker/src/lib/shared.ts"), "utf8");
-  return src.match(/export const SHARED_CLIENT_ID =\s*'([^']*)'/)?.[1] ?? "";
+  const src = readFileSync(path.join(root, 'bunker/src/lib/shared.ts'), 'utf8');
+  return src.match(/export const SHARED_CLIENT_ID =\s*'([^']*)'/)?.[1] ?? '';
 }
 
-const clientId = process.env.CLIENT_ID || (which === "production" ? sourceClientId() : "");
+const clientId = process.env.CLIENT_ID || (which === 'production' ? sourceClientId() : '');
 if (!clientId) {
   console.log(`No client ID for "${which}": nothing to check.`);
   process.exit(0);
 }
 
-const norm = (u) => String(u).trim().replace(/\/+$/, "");
+const norm = (u) => String(u).trim().replace(/\/+$/, '');
 const url = `https://api.web3auth.io/signer-service/api/v2/configuration?project_id=${encodeURIComponent(
-  clientId,
+  clientId
 )}&network=${encodeURIComponent(expected.network)}`;
 
 let config;
@@ -53,8 +55,11 @@ try {
 }
 
 const urls = config?.whitelist?.urls;
-if (!Array.isArray(urls) || typeof config?.enableKeyExport !== "boolean") {
-  console.error(`The ${which} project's configuration has an unknown shape:`, JSON.stringify(config));
+if (!Array.isArray(urls) || typeof config?.enableKeyExport !== 'boolean') {
+  console.error(
+    `The ${which} project's configuration has an unknown shape:`,
+    JSON.stringify(config)
+  );
   process.exit(2);
 }
 
@@ -66,7 +71,9 @@ const removed = [...want].filter((u) => !have.has(u));
 // one is offered, and a changed one gives users other keys. Frozen once the
 // expected file lists them; until then printed, to copy there.
 const connectionsNow = (Array.isArray(config.embeddedWalletAuth) ? config.embeddedWalletAuth : [])
-  .map((c) => `${c.authConnection}:${c.groupedAuthConnectionId ?? c.authConnectionId}:${c.clientId}`)
+  .map(
+    (c) => `${c.authConnection}:${c.groupedAuthConnectionId ?? c.authConnectionId}:${c.clientId}`
+  )
   .sort();
 const connectionProblems = [];
 if (Array.isArray(expected.connections)) {
@@ -79,12 +86,19 @@ if (Array.isArray(expected.connections)) {
   const wantGroups = new Set([...want].map(groupOf));
   for (const c of have) {
     if (want.has(c)) continue;
-    if (wantGroups.has(groupOf(c))) connectionProblems.push(`connection joins or changes a listed group: ${c}`);
+    if (wantGroups.has(groupOf(c)))
+      connectionProblems.push(`connection joins or changes a listed group: ${c}`);
     else console.log(`New sign-in method (new accounts only; add it to the expected list): ${c}`);
   }
-  for (const c of want) if (!have.has(c)) connectionProblems.push(`connection removed or changed (its users would get other keys): ${c}`);
+  for (const c of want)
+    if (!have.has(c))
+      connectionProblems.push(
+        `connection removed or changed (its users would get other keys): ${c}`
+      );
 } else {
-  console.log(`No "connections" in the expected list for "${which}"; to freeze them, add:\n${JSON.stringify(connectionsNow, null, 2)}`);
+  console.log(
+    `No "connections" in the expected list for "${which}"; to freeze them, add:\n${JSON.stringify(connectionsNow, null, 2)}`
+  );
 }
 const problems = [
   ...added.map((u) => `added to the allowlist (it could obtain users' keys): ${u}`),
@@ -93,8 +107,10 @@ const problems = [
   ...connectionProblems,
 ];
 if (problems.length) {
-  console.error(`The ${which} shared project changed:\n- ${problems.join("\n- ")}`);
-  console.error("If intended, update scripts/sharedProjectExpected.json; if not, fix the project in Web3Auth's dashboard now.");
+  console.error(`The ${which} shared project changed:\n- ${problems.join('\n- ')}`);
+  console.error(
+    "If intended, update scripts/sharedProjectExpected.json; if not, fix the project in Web3Auth's dashboard now."
+  );
   process.exit(1);
 }
 console.log(`The ${which} shared project is as expected (${have.size} sites, key export on).`);

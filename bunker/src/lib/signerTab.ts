@@ -60,7 +60,11 @@ window.addEventListener('pagehide', () => {
 
 // ── In the tab ────────────────────────────────────────────────────────────────
 
-export type TabStatus = { state: 'waiting' } | { state: 'connected'; site: string } | { state: 'refused' } | { state: 'gone' };
+export type TabStatus =
+  | { state: 'waiting' }
+  | { state: 'connected'; site: string }
+  | { state: 'refused' }
+  | { state: 'gone' };
 
 /** Handshakes with the opener and reports the tab's status. */
 export function serveSignerTab(signerPath: string, onStatus: (s: TabStatus) => void): () => void {

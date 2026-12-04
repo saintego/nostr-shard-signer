@@ -50,7 +50,11 @@ test('only a seal without tags is a seal', () => {
 test.describe('in the widget', () => {
   test.skip(!SHARED_SIGN_IN, 'needs shared sign-in in the build');
 
-  test('one approval lets the site read chats, and nothing else', async ({ context, page, pages }) => {
+  test('one approval lets the site read chats, and nothing else', async ({
+    context,
+    page,
+    pages,
+  }) => {
     await context.addInitScript(() =>
       window.addEventListener('message', (e) => {
         if (e.data?.type === 'NSS_GLOBAL_REQUEST')
@@ -90,7 +94,8 @@ test.describe('in the widget', () => {
     const ask = (peer: string, ciphertext: string) =>
       page.evaluate(
         // biome-ignore lint/suspicious/noExplicitAny: window.nostr
-        ([p, c]) => (window as any).nostr.nip44.decrypt(p, c).catch((e: Error) => `error: ${e.message}`),
+        ([p, c]) =>
+          (window as any).nostr.nip44.decrypt(p, c).catch((e: Error) => `error: ${e.message}`),
         [peer, ciphertext]
       );
     await expect
@@ -117,7 +122,10 @@ test.describe('in the widget', () => {
     await remember.check();
     await Promise.all([
       review.waitForEvent('close'),
-      review.getByRole('button', { name: 'Approve' }).click().catch(() => {}),
+      review
+        .getByRole('button', { name: 'Approve' })
+        .click()
+        .catch(() => {}),
     ]);
     expect(await answers).toEqual([a.seal, b.seal]);
 
@@ -137,10 +145,15 @@ test.describe('in the widget', () => {
     const ownReviewOpened = page.waitForEvent('popup');
     await signer.getByRole('button', { name: /^Review this request/ }).click();
     const ownReview = await ownReviewOpened;
-    await expect(ownReview.getByText("This can be the key to another app's private data")).toBeVisible();
+    await expect(
+      ownReview.getByText("This can be the key to another app's private data")
+    ).toBeVisible();
     await Promise.all([
       ownReview.waitForEvent('close'),
-      ownReview.getByRole('button', { name: 'Reject' }).click().catch(() => {}),
+      ownReview
+        .getByRole('button', { name: 'Reject' })
+        .click()
+        .catch(() => {}),
     ]);
     expect(await own).toMatch(/^error: /);
   });

@@ -20,17 +20,17 @@ export interface KeyInfo {
  */
 export type EvolustrPrompt =
   | {
-      kind: "appKey";
+      kind: 'appKey';
       appId: string;
-      setup: "none" | "choose" | "passkey";
+      setup: 'none' | 'choose' | 'passkey';
       /** Shared sign-in: the signer's operator, not the site, runs the Web3Auth project (#66). */
       shared?: boolean;
     }
-  | { kind: "enrollPasskey" }
-  | { kind: "gesture"; reason: "unlock" | "enrollPasskey" | "retry" | "popup" };
+  | { kind: 'enrollPasskey' }
+  | { kind: 'gesture'; reason: 'unlock' | 'enrollPasskey' | 'retry' | 'popup' };
 
 /** The user's answer to an Evolustr prompt. */
-export type EvolustrAnswer = "allow" | "allow-sk" | "allow-passkey" | "deny";
+export type EvolustrAnswer = 'allow' | 'allow-sk' | 'allow-passkey' | 'deny';
 
 export interface PendingConfirmation {
   method: string;
@@ -46,20 +46,20 @@ export interface PendingConfirmation {
 }
 
 export type ViewName =
-  | "loading"
-  | "login"
-  | "connecting"
+  | 'loading'
+  | 'login'
+  | 'connecting'
   /** The global sign-in window is open (#80): a button-sized spinner, no Web3Auth sheet. */
-  | "signing-in"
+  | 'signing-in'
   /** Between sign-in steps (#212): a spinner on a card, at the widget's current size. */
-  | "working"
-  | "avatar"
-  | "profile"
-  | "export"
-  | "confirm"
-  | "error";
+  | 'working'
+  | 'avatar'
+  | 'profile'
+  | 'export'
+  | 'confirm'
+  | 'error';
 
-export type ButtonSize = "standard" | "large_social_grid";
+export type ButtonSize = 'standard' | 'large_social_grid';
 
 export interface RegistryContent {
   allowed_domains?: string[];

@@ -127,7 +127,9 @@ const deps = createEvoluDeps({
   ...(inFrame
     ? {
         reloadApp: () =>
-          console.warn('[signer] Evolu asked to reload (another signer build is running): not in a frame (#208)'),
+          console.warn(
+            '[signer] Evolu asked to reload (another signer build is running): not in a frame (#208)'
+          ),
       }
     : {}),
 });

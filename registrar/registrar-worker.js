@@ -42,43 +42,38 @@
  *   - All domain inputs are normalised to their HTTPS origin to prevent bypass via path tricks.
  */
 
-import { finalizeEvent, verifyEvent, nip19, getPublicKey } from "nostr-tools";
+import { finalizeEvent, verifyEvent, nip19, getPublicKey } from 'nostr-tools';
 import {
   issueChallenge,
   NONCE_TTL_SEC,
   REGISTRANT_MARKER_SUFFIX,
   registrantMarkers,
   verifyOwnershipProof,
-} from "./ownershipProof.js";
+} from './ownershipProof.js';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const KV_PREFIX_CLAIM = "claim:"; // claim:{clientId}  → JSON  (in REGISTRY_KV)
-const KV_PREFIX_EVENT = "event:"; // event:{clientId}  → signed registry event (in REGISTRY_KV)
-const KV_HEALTH = "health:last"; // report of the last sync (in REGISTRY_KV)
+const KV_PREFIX_CLAIM = 'claim:'; // claim:{clientId}  → JSON  (in REGISTRY_KV)
+const KV_PREFIX_EVENT = 'event:'; // event:{clientId}  → signed registry event (in REGISTRY_KV)
+const KV_HEALTH = 'health:last'; // report of the last sync (in REGISTRY_KV)
 const SYNC_COOLDOWN_SEC = 300; // minimum gap between POST /sync runs
 // A registration on fewer relays than this (or on fewer than all of them, when
 // fewer relays are configured) makes /health report "degraded".
 const MIN_HEALTHY_COPIES = 3;
 const MAX_DOMAINS = 50; // per clientId
 const MAX_CLIENT_ID_LEN = 512;
-const DEFAULT_SIGNER_ORIGIN = "https://signer.shardsigner.com";
+const DEFAULT_SIGNER_ORIGIN = 'https://signer.shardsigner.com';
 // Public Web3Auth project config, including the dashboard's Allowlist URLs. The
 // Web3Auth SDK reads it during init(); it is not a documented API.
-const WEB3AUTH_CONFIG_URL =
-  "https://api.web3auth.io/signer-service/api/v2/configuration";
-const WEB3AUTH_NETWORK = "sapphire_mainnet"; // the network the signer uses
+const WEB3AUTH_CONFIG_URL = 'https://api.web3auth.io/signer-service/api/v2/configuration';
+const WEB3AUTH_NETWORK = 'sapphire_mainnet'; // the network the signer uses
 
 // ── Utility ───────────────────────────────────────────────────────────────────
 
 /** Convert a 64-char lowercase hex string to Uint8Array (32 bytes). */
 function hexToBytes(hex) {
-  if (
-    typeof hex !== "string" ||
-    hex.length !== 64 ||
-    !/^[0-9a-f]+$/.test(hex)
-  ) {
-    throw new Error("Invalid 32-byte hex private key");
+  if (typeof hex !== 'string' || hex.length !== 64 || !/^[0-9a-f]+$/.test(hex)) {
+    throw new Error('Invalid 32-byte hex private key');
   }
   const arr = new Uint8Array(32);
   for (let i = 0; i < 32; i++) {
@@ -93,11 +88,10 @@ function hexToBytes(hex) {
  */
 function getRootPrivkeyBytes(env) {
   const raw = env.ROOT_PRIVATE_KEY_HEX;
-  if (!raw) throw new Error("ROOT_PRIVATE_KEY_HEX is not set");
-  if (typeof raw === "string" && raw.startsWith("nsec1")) {
+  if (!raw) throw new Error('ROOT_PRIVATE_KEY_HEX is not set');
+  if (typeof raw === 'string' && raw.startsWith('nsec1')) {
     const decoded = nip19.decode(raw);
-    if (decoded.type !== "nsec")
-      throw new Error("ROOT_PRIVATE_KEY_HEX: expected nsec");
+    if (decoded.type !== 'nsec') throw new Error('ROOT_PRIVATE_KEY_HEX: expected nsec');
     return decoded.data; // already Uint8Array
   }
   return hexToBytes(raw.toLowerCase().trim());
@@ -105,11 +99,11 @@ function getRootPrivkeyBytes(env) {
 
 /** Decode a bech32 npub to its 32-byte hex pubkey; falls back to raw hex. */
 function npubToHex(input) {
-  if (typeof input !== "string") return null;
+  if (typeof input !== 'string') return null;
   // Try bech32 npub first
   try {
     const decoded = nip19.decode(input);
-    if (decoded.type === "npub") return decoded.data;
+    if (decoded.type === 'npub') return decoded.data;
   } catch (_) {}
   // Fall back: accept a raw 64-char lowercase hex pubkey
   if (isValidHexPubkey(input)) return input.toLowerCase();
@@ -126,10 +120,10 @@ function isValidDomain(hostname) {
 
 /** Normalise a domain/origin input to an https:// origin string. */
 function normalizeDomain(input) {
-  if (typeof input !== "string" || !input) return null;
+  if (typeof input !== 'string' || !input) return null;
   try {
-    const url = new URL(input.startsWith("http") ? input : "https://" + input);
-    if (url.protocol !== "https:") return null; // only HTTPS origins
+    const url = new URL(input.startsWith('http') ? input : 'https://' + input);
+    if (url.protocol !== 'https:') return null; // only HTTPS origins
     if (!isValidDomain(url.hostname)) return null; // block IPs, localhost, bare names
     return url.origin.toLowerCase(); // e.g. "https://app.example.com"
   } catch (_) {
@@ -139,7 +133,7 @@ function normalizeDomain(input) {
 
 /** Validate that a hex string is a well-formed 32-byte public key. */
 function isValidHexPubkey(str) {
-  return typeof str === "string" && /^[0-9a-f]{64}$/.test(str);
+  return typeof str === 'string' && /^[0-9a-f]{64}$/.test(str);
 }
 
 // ── Web3Auth allowlist ────────────────────────────────────────────────────────
@@ -150,15 +144,15 @@ function isValidHexPubkey(str) {
  */
 async function fetchWeb3AuthAllowlist(clientId) {
   const url = new URL(WEB3AUTH_CONFIG_URL);
-  url.searchParams.set("project_id", clientId);
-  url.searchParams.set("network", WEB3AUTH_NETWORK);
+  url.searchParams.set('project_id', clientId);
+  url.searchParams.set('network', WEB3AUTH_NETWORK);
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    if (res.status === 404) return { status: "not_found" };
-    if (!res.ok) return { status: "unavailable", reason: "HTTP " + res.status };
+    if (res.status === 404) return { status: 'not_found' };
+    if (!res.ok) return { status: 'unavailable', reason: 'HTTP ' + res.status };
     const urls = (await res.json())?.whitelist?.urls;
     if (!Array.isArray(urls)) {
-      return { status: "unavailable", reason: "no allowlist in response" };
+      return { status: 'unavailable', reason: 'no allowlist in response' };
     }
     const origins = [];
     for (const u of urls) {
@@ -166,9 +160,9 @@ async function fetchWeb3AuthAllowlist(clientId) {
         origins.push(new URL(u).origin.toLowerCase());
       } catch (_) {}
     }
-    return { status: "ok", origins };
+    return { status: 'ok', origins };
   } catch (err) {
-    return { status: "unavailable", reason: err.message };
+    return { status: 'unavailable', reason: err.message };
   }
 }
 
@@ -180,42 +174,43 @@ async function fetchWeb3AuthAllowlist(clientId) {
  */
 async function checkWeb3AuthAllowlist(env, clientId, domains) {
   const allowlist = await fetchWeb3AuthAllowlist(clientId);
-  if (allowlist.status === "unavailable") {
+  if (allowlist.status === 'unavailable') {
     // Fail closed (#68): without the allowlist, anyone could add any domain.
-    if (env.ALLOW_UNCHECKED !== "true") {
+    if (env.ALLOW_UNCHECKED !== 'true') {
       return {
         error: jsonErr(
-          "Web3Auth's project settings can't be read right now (" + allowlist.reason +
-            "); try again later. Sites already registered keep working.",
-          503,
+          "Web3Auth's project settings can't be read right now (" +
+            allowlist.reason +
+            '); try again later. Sites already registered keep working.',
+          503
         ),
       };
     }
     return {
       origins: null,
       note:
-        "The Web3Auth allowlist could not be checked (" + allowlist.reason +
-        "), so this was accepted without that check (ALLOW_UNCHECKED).",
+        'The Web3Auth allowlist could not be checked (' +
+        allowlist.reason +
+        '), so this was accepted without that check (ALLOW_UNCHECKED).',
     };
   }
-  if (allowlist.status === "not_found") {
+  if (allowlist.status === 'not_found') {
     return {
       error: jsonErr(
-        "Web3Auth has no Sapphire Mainnet project with this clientId. Copy the Client ID from the Web3Auth dashboard.",
-        404,
+        'Web3Auth has no Sapphire Mainnet project with this clientId. Copy the Client ID from the Web3Auth dashboard.',
+        404
       ),
     };
   }
   const signerOrigin = (env.SIGNER_ORIGIN || DEFAULT_SIGNER_ORIGIN).toLowerCase();
-  const missing = [signerOrigin, ...domains].filter(
-    (d) => !allowlist.origins.includes(d),
-  );
+  const missing = [signerOrigin, ...domains].filter((d) => !allowlist.origins.includes(d));
   if (missing.length) {
     return {
       error: jsonErr(
-        "Add " + missing.join(", ") +
+        'Add ' +
+          missing.join(', ') +
           " to this clientId's Allowlist URLs in the Web3Auth dashboard (Project Settings → Domains), then retry.",
-        403,
+        403
       ),
     };
   }
@@ -226,22 +221,22 @@ async function checkWeb3AuthAllowlist(env, clientId, domains) {
 
 const CORS_HEADERS = {
   // PRODUCTION: restrict to your own admin/integration origins, not "*"
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
 };
 
 function jsonOk(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
   });
 }
 
 function jsonErr(message, status = 400) {
   return new Response(JSON.stringify({ error: message }), {
     status,
-    headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
   });
 }
 
@@ -258,23 +253,18 @@ function cors204() {
  * @param {string}      registrantHex   — hex pubkey of the domain owner (p-tag)
  * @param {string[]}    allowedDomains  — list of normalised origin strings
  */
-function buildRegistryEvent(
-  rootPrivkeyBytes,
-  clientId,
-  registrantHex,
-  allowedDomains,
-) {
+function buildRegistryEvent(rootPrivkeyBytes, clientId, registrantHex, allowedDomains) {
   return finalizeEvent(
     {
       kind: 30078,
       created_at: Math.floor(Date.now() / 1000),
       tags: [
-        ["d", clientId],
-        ["p", registrantHex],
+        ['d', clientId],
+        ['p', registrantHex],
       ],
       content: JSON.stringify({ allowed_domains: allowedDomains }),
     },
-    rootPrivkeyBytes,
+    rootPrivkeyBytes
   );
 }
 
@@ -287,7 +277,7 @@ function publishToRelay(relayUrl, event) {
       try {
         ws.close();
       } catch (_) {}
-      reject(new Error("Timeout"));
+      reject(new Error('Timeout'));
     }, 10_000);
     let ws;
     try {
@@ -297,34 +287,30 @@ function publishToRelay(relayUrl, event) {
       reject(err);
       return;
     }
-    ws.addEventListener("open", () =>
-      ws.send(JSON.stringify(["EVENT", event])),
-    );
-    ws.addEventListener("error", () => {
+    ws.addEventListener('open', () => ws.send(JSON.stringify(['EVENT', event])));
+    ws.addEventListener('error', () => {
       clearTimeout(timer);
-      reject(new Error("WebSocket error"));
+      reject(new Error('WebSocket error'));
     });
-    ws.addEventListener("message", (e) => {
+    ws.addEventListener('message', (e) => {
       let msg;
       try {
         msg = JSON.parse(e.data);
       } catch {
         return;
       }
-      if (!Array.isArray(msg) || msg[0] !== "OK") return;
+      if (!Array.isArray(msg) || msg[0] !== 'OK') return;
       clearTimeout(timer);
       ws.close();
       // msg[2] is the success boolean; msg[3] is an optional message
-      msg[2] !== false
-        ? resolve(msg)
-        : reject(new Error(msg[3] || "Relay rejected event"));
+      msg[2] !== false ? resolve(msg) : reject(new Error(msg[3] || 'Relay rejected event'));
     });
   });
 }
 
 function getRelayUrls(env) {
-  return (env.RELAY_URLS || "wss://relay.damus.io")
-    .split(",")
+  return (env.RELAY_URLS || 'wss://relay.damus.io')
+    .split(',')
     .map((u) => u.trim())
     .filter(Boolean);
 }
@@ -338,15 +324,11 @@ function getRelayUrls(env) {
 async function broadcastEvent(env, event) {
   const relayUrls = getRelayUrls(env);
 
-  const results = await Promise.allSettled(
-    relayUrls.map((url) => publishToRelay(url, event)),
-  );
-  const published = results.filter((r) => r.status === "fulfilled").length;
+  const results = await Promise.allSettled(relayUrls.map((url) => publishToRelay(url, event)));
+  const published = results.filter((r) => r.status === 'fulfilled').length;
   if (published === 0) {
     throw new Error(
-      results
-        .map((r, i) => relayUrls[i] + ": " + (r.reason?.message || r.reason))
-        .join("; "),
+      results.map((r, i) => relayUrls[i] + ': ' + (r.reason?.message || r.reason)).join('; ')
     );
   }
   return { published, total: relayUrls.length };
@@ -363,7 +345,7 @@ function queryRelay(relayUrl, filter) {
       try {
         ws.close();
       } catch (_) {}
-      reject(new Error("Timeout"));
+      reject(new Error('Timeout'));
     }, 10_000);
     try {
       ws = new WebSocket(relayUrl);
@@ -372,28 +354,26 @@ function queryRelay(relayUrl, filter) {
       reject(err);
       return;
     }
-    ws.addEventListener("open", () =>
-      ws.send(JSON.stringify(["REQ", "sync", filter])),
-    );
-    ws.addEventListener("error", () => {
+    ws.addEventListener('open', () => ws.send(JSON.stringify(['REQ', 'sync', filter])));
+    ws.addEventListener('error', () => {
       clearTimeout(timer);
-      reject(new Error("WebSocket error"));
+      reject(new Error('WebSocket error'));
     });
-    ws.addEventListener("message", (e) => {
+    ws.addEventListener('message', (e) => {
       let msg;
       try {
         msg = JSON.parse(e.data);
       } catch {
         return;
       }
-      if (!Array.isArray(msg) || msg[1] !== "sync") return;
-      if (msg[0] === "EVENT") events.push(msg[2]);
-      else if (msg[0] === "EOSE" || msg[0] === "CLOSED") {
+      if (!Array.isArray(msg) || msg[1] !== 'sync') return;
+      if (msg[0] === 'EVENT') events.push(msg[2]);
+      else if (msg[0] === 'EOSE' || msg[0] === 'CLOSED') {
         clearTimeout(timer);
         ws.close();
-        msg[0] === "EOSE"
+        msg[0] === 'EOSE'
           ? resolve(events)
-          : reject(new Error(msg[2] || "Relay closed the subscription"));
+          : reject(new Error(msg[2] || 'Relay closed the subscription'));
       }
     });
   });
@@ -424,27 +404,27 @@ function publishEventsToRelay(relayUrl, events) {
       finish();
       return;
     }
-    ws.addEventListener("open", () => {
-      for (const ev of events) ws.send(JSON.stringify(["EVENT", ev]));
+    ws.addEventListener('open', () => {
+      for (const ev of events) ws.send(JSON.stringify(['EVENT', ev]));
     });
-    ws.addEventListener("error", finish);
-    ws.addEventListener("message", (e) => {
+    ws.addEventListener('error', finish);
+    ws.addEventListener('message', (e) => {
       let msg;
       try {
         msg = JSON.parse(e.data);
       } catch {
         return;
       }
-      if (!Array.isArray(msg) || msg[0] !== "OK") return;
+      if (!Array.isArray(msg) || msg[0] !== 'OK') return;
       if (msg[2] !== false) accepted.add(msg[1]);
-      else rejected.add(String(msg[3] || "rejected"));
+      else rejected.add(String(msg[3] || 'rejected'));
       if (++answered >= events.length) finish();
     });
   });
 }
 
 function dTag(event) {
-  return event.tags?.find((t) => t[0] === "d")?.[1];
+  return event.tags?.find((t) => t[0] === 'd')?.[1];
 }
 
 /**
@@ -457,9 +437,7 @@ async function syncRegistry(env) {
 
   const stored = await loadStoredEvents(env);
   const reads = await Promise.allSettled(
-    relayUrls.map((url) =>
-      queryRelay(url, { kinds: [30078], authors: [rootHex] }),
-    ),
+    relayUrls.map((url) => queryRelay(url, { kinds: [30078], authors: [rootHex] }))
   );
 
   // Newest valid event per clientId across KV and all relays. Relay data is
@@ -474,7 +452,7 @@ async function syncRegistry(env) {
     newest.set(d, ev);
   };
   for (const ev of stored.values()) consider(ev);
-  for (const r of reads) if (r.status === "fulfilled") r.value.forEach(consider);
+  for (const r of reads) if (r.status === 'fulfilled') r.value.forEach(consider);
 
   // Backfill KV (events published before KV storage existed, or updated
   // elsewhere).
@@ -491,8 +469,12 @@ async function syncRegistry(env) {
   const copies = new Map([...newest.keys()].map((d) => [d, 0]));
   const relays = await Promise.all(
     relayUrls.map(async (url, i) => {
-      if (reads[i].status === "rejected") {
-        return { url, reachable: false, error: reads[i].reason?.message || String(reads[i].reason) };
+      if (reads[i].status === 'rejected') {
+        return {
+          url,
+          reachable: false,
+          error: reads[i].reason?.message || String(reads[i].reason),
+        };
       }
       const held = new Set(reads[i].value.map((ev) => ev.id));
       const missing = [...newest.values()].filter((ev) => !held.has(ev.id));
@@ -505,7 +487,11 @@ async function syncRegistry(env) {
       if (accepted.size) {
         await new Promise((r) => setTimeout(r, 2000));
         try {
-          const after = await queryRelay(url, { kinds: [30078], authors: [rootHex], ids: [...accepted] });
+          const after = await queryRelay(url, {
+            kinds: [30078],
+            authors: [rootHex],
+            ids: [...accepted],
+          });
           kept = new Set(after.map((ev) => ev.id));
         } catch (_) {}
       }
@@ -521,7 +507,7 @@ async function syncRegistry(env) {
         ...(dropped ? { dropped } : {}),
         ...(rejected.length ? { rejected } : {}),
       };
-    }),
+    })
   );
 
   const wanted = Math.min(MIN_HEALTHY_COPIES, relayUrls.length);
@@ -530,20 +516,17 @@ async function syncRegistry(env) {
     .map(([clientId, n]) => ({ clientId, copies: n }));
   const reachable = relays.filter((r) => r.reachable).length;
   const report = {
-    status:
-      underReplicated.length === 0 && reachable * 2 >= relayUrls.length
-        ? "ok"
-        : "degraded",
+    status: underReplicated.length === 0 && reachable * 2 >= relayUrls.length ? 'ok' : 'degraded',
     checkedAt: new Date().toISOString(),
     registrations: newest.size,
     kvBackfilled,
-    relaysReachable: reachable + "/" + relayUrls.length,
+    relaysReachable: reachable + '/' + relayUrls.length,
     relays,
     underReplicated,
   };
   await env.REGISTRY_KV.put(KV_HEALTH, JSON.stringify(report));
-  if (report.status !== "ok") {
-    console.warn("Registry sync degraded:", JSON.stringify(report));
+  if (report.status !== 'ok') {
+    console.warn('Registry sync degraded:', JSON.stringify(report));
   }
   return report;
 }
@@ -551,7 +534,9 @@ async function syncRegistry(env) {
 async function handleHealth(env) {
   const raw = await env.REGISTRY_KV.get(KV_HEALTH);
   return jsonOk(
-    raw ? JSON.parse(raw) : { status: "unknown", message: "No sync has run yet. POST /sync to run one." },
+    raw
+      ? JSON.parse(raw)
+      : { status: 'unknown', message: 'No sync has run yet. POST /sync to run one.' }
   );
 }
 
@@ -561,9 +546,12 @@ async function handleSync(env) {
   const ageSec = last ? (Date.now() - Date.parse(last.checkedAt)) / 1000 : Infinity;
   if (ageSec < SYNC_COOLDOWN_SEC) {
     return jsonErr(
-      "Sync ran " + Math.round(ageSec) + "s ago; try again in " +
-        Math.ceil(SYNC_COOLDOWN_SEC - ageSec) + "s. GET /health shows its report.",
-      429,
+      'Sync ran ' +
+        Math.round(ageSec) +
+        's ago; try again in ' +
+        Math.ceil(SYNC_COOLDOWN_SEC - ageSec) +
+        's. GET /health shows its report.',
+      429
     );
   }
   return jsonOk(await syncRegistry(env));
@@ -582,10 +570,7 @@ async function getClaim(env, clientId) {
 }
 
 async function saveClaim(env, clientId, registrantHex, domains) {
-  await env.REGISTRY_KV.put(
-    KV_PREFIX_CLAIM + clientId,
-    JSON.stringify({ registrantHex, domains }),
-  );
+  await env.REGISTRY_KV.put(KV_PREFIX_CLAIM + clientId, JSON.stringify({ registrantHex, domains }));
 }
 
 async function saveEvent(env, clientId, event) {
@@ -627,25 +612,27 @@ async function handleRegister(request, env) {
   try {
     body = await request.json();
   } catch {
-    return jsonErr("Request body must be valid JSON");
+    return jsonErr('Request body must be valid JSON');
   }
 
   const { clientId, npub, domain, nonce, signedEvent } = body;
 
   // ── Input validation ────────────────────────────────────────────────────────
-  if (!clientId || typeof clientId !== "string" || clientId.length > MAX_CLIENT_ID_LEN) {
-    return jsonErr("clientId is required and must be a string ≤ " + MAX_CLIENT_ID_LEN + " chars");
+  if (!clientId || typeof clientId !== 'string' || clientId.length > MAX_CLIENT_ID_LEN) {
+    return jsonErr('clientId is required and must be a string ≤ ' + MAX_CLIENT_ID_LEN + ' chars');
   }
   // Disallow characters that could cause KV key collisions
   if (/[:\s]/.test(clientId)) {
-    return jsonErr("clientId must not contain colons or whitespace");
+    return jsonErr('clientId must not contain colons or whitespace');
   }
   const normalizedDomain = normalizeDomain(domain);
   if (!normalizedDomain) {
-    return jsonErr("domain must be a valid HTTPS origin for a public FQDN (e.g. https://app.example.com)");
+    return jsonErr(
+      'domain must be a valid HTTPS origin for a public FQDN (e.g. https://app.example.com)'
+    );
   }
   const registrantHex = npubToHex(npub);
-  if (!registrantHex) return jsonErr("npub is invalid");
+  if (!registrantHex) return jsonErr('npub is invalid');
 
   const check = await checkWeb3AuthAllowlist(env, clientId, [normalizedDomain]);
   if (check.error) return check.error;
@@ -659,8 +646,9 @@ async function handleRegister(request, env) {
   if (existing && !sameOwner && !named) {
     return jsonErr(
       "This clientId is already claimed by another npub. If it's your Web3Auth project, add https://<your npub>" +
-        REGISTRANT_MARKER_SUFFIX + " to its Allowlist URLs, then register again: that takes the claim over.",
-      409,
+        REGISTRANT_MARKER_SUFFIX +
+        ' to its Allowlist URLs, then register again: that takes the claim over.',
+      409
     );
   }
   if (!existing && markers.length && !named) {
@@ -674,7 +662,8 @@ async function handleRegister(request, env) {
       ok: true,
       nonce: issued,
       expiresIn: NONCE_TTL_SEC,
-      message: "Sign a Nostr event (kind 27235) whose content is this nonce, then POST it back to /register.",
+      message:
+        'Sign a Nostr event (kind 27235) whose content is this nonce, then POST it back to /register.',
     });
   }
 
@@ -685,12 +674,20 @@ async function handleRegister(request, env) {
 
   if (sameOwner) {
     if (existing.domains.includes(normalizedDomain)) {
-      return jsonOk(withNote({ ok: true, message: "Domain already registered for this clientId" }));
+      return jsonOk(withNote({ ok: true, message: 'Domain already registered for this clientId' }));
     }
     if (existing.domains.length >= MAX_DOMAINS) {
-      return jsonErr("Maximum number of domains (" + MAX_DOMAINS + ") reached for this clientId");
+      return jsonErr('Maximum number of domains (' + MAX_DOMAINS + ') reached for this clientId');
     }
-    return publishClaim(env, clientId, registrantHex, [...existing.domains, normalizedDomain], existing, 200, withNote);
+    return publishClaim(
+      env,
+      clientId,
+      registrantHex,
+      [...existing.domains, normalizedDomain],
+      existing,
+      200,
+      withNote
+    );
   }
   // A new claim, or the project owner's named registrant taking it over.
   return publishClaim(env, clientId, registrantHex, [normalizedDomain], existing, 201, withNote);
@@ -707,7 +704,7 @@ async function publishClaim(env, clientId, registrantHex, domains, previous, sta
   } catch (err) {
     if (previous) await saveClaim(env, clientId, previous.registrantHex, previous.domains);
     else await env.REGISTRY_KV.delete(KV_PREFIX_CLAIM + clientId);
-    return jsonErr("Failed to broadcast registry event. Please retry: " + err.message, 502);
+    return jsonErr('Failed to broadcast registry event. Please retry: ' + err.message, 502);
   }
 }
 
@@ -733,25 +730,25 @@ async function handleUpdate(request, env) {
   try {
     body = await request.json();
   } catch {
-    return jsonErr("Request body must be valid JSON");
+    return jsonErr('Request body must be valid JSON');
   }
 
   const { clientId, npub, domains, nonce, signedEvent } = body;
 
-  if (!clientId || typeof clientId !== "string") {
-    return jsonErr("clientId is required");
+  if (!clientId || typeof clientId !== 'string') {
+    return jsonErr('clientId is required');
   }
 
   const existing = await getClaim(env, clientId);
-  if (!existing) return jsonErr("clientId not found", 404);
+  if (!existing) return jsonErr('clientId not found', 404);
 
   // ── Phase 1: Issue challenge (no nonce / signedEvent provided) ──────────────
   if (!nonce && !signedEvent) {
-    if (!npub) return jsonErr("npub is required to request a challenge");
+    if (!npub) return jsonErr('npub is required to request a challenge');
     const registrantHex = npubToHex(npub);
-    if (!registrantHex) return jsonErr("npub is invalid");
+    if (!registrantHex) return jsonErr('npub is invalid');
     if (existing.registrantHex !== registrantHex) {
-      return jsonErr("npub does not own this clientId", 403);
+      return jsonErr('npub does not own this clientId', 403);
     }
 
     const issuedNonce = await issueChallenge(env, clientId, registrantHex);
@@ -761,30 +758,29 @@ async function handleUpdate(request, env) {
       nonce: issuedNonce,
       expiresIn: NONCE_TTL_SEC,
       message:
-        "Sign a Nostr event whose content is this nonce, then POST back to /update with nonce and signedEvent.",
+        'Sign a Nostr event whose content is this nonce, then POST back to /update with nonce and signedEvent.',
     });
   }
 
   // ── Phase 2: Verify challenge and update domains ─────────────────────────────
   if (!nonce || !signedEvent) {
     return jsonErr(
-      "Both nonce and signedEvent are required to complete the update. " +
-        "POST without them first to receive a challenge nonce.",
+      'Both nonce and signedEvent are required to complete the update. ' +
+        'POST without them first to receive a challenge nonce.'
     );
   }
   if (!Array.isArray(domains)) {
-    return jsonErr("domains array is required");
+    return jsonErr('domains array is required');
   }
 
   // Validate domains list
   if (domains.length > MAX_DOMAINS) {
-    return jsonErr("Too many domains (max " + MAX_DOMAINS + ")");
+    return jsonErr('Too many domains (max ' + MAX_DOMAINS + ')');
   }
   const normalizedDomains = [];
   for (const domain of domains) {
     const n = normalizeDomain(domain);
-    if (!n)
-      return jsonErr("Invalid domain in list: " + String(domain).slice(0, 100));
+    if (!n) return jsonErr('Invalid domain in list: ' + String(domain).slice(0, 100));
     normalizedDomains.push(n);
   }
   const uniqueDomains = [...new Set(normalizedDomains)];
@@ -792,21 +788,22 @@ async function handleUpdate(request, env) {
   const { error: allowlistError, note } = await checkWeb3AuthAllowlist(
     env,
     clientId,
-    uniqueDomains,
+    uniqueDomains
   );
   if (allowlistError) return allowlistError;
 
-  const proof = await verifyOwnershipProof(env, clientId, existing.registrantHex, nonce, signedEvent);
+  const proof = await verifyOwnershipProof(
+    env,
+    clientId,
+    existing.registrantHex,
+    nonce,
+    signedEvent
+  );
   if (proof.error) return jsonErr(proof.error, proof.status);
 
   // Publish updated NIP-33 event
   const rootPrivkey = getRootPrivkeyBytes(env);
-  const event = buildRegistryEvent(
-    rootPrivkey,
-    clientId,
-    existing.registrantHex,
-    uniqueDomains,
-  );
+  const event = buildRegistryEvent(rootPrivkey, clientId, existing.registrantHex, uniqueDomains);
   const broadcast = await broadcastEvent(env, event);
   await saveClaim(env, clientId, existing.registrantHex, uniqueDomains);
   await saveEvent(env, clientId, event);
@@ -831,8 +828,8 @@ function handlePubkey(env) {
   const relays = getRelayUrls(env);
   return new Response(JSON.stringify({ pubkey, relays }), {
     headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
     },
   });
 }
@@ -856,7 +853,7 @@ class InMemoryKV {
     this._store.delete(key);
     return Promise.resolve();
   }
-  list({ prefix = "" } = {}) {
+  list({ prefix = '' } = {}) {
     const keys = [...this._store.keys()]
       .filter((name) => name.startsWith(prefix))
       .map((name) => ({ name }));
@@ -867,67 +864,55 @@ class InMemoryKV {
 export default {
   async fetch(request, env, _ctx) {
     // CORS preflight
-    if (request.method === "OPTIONS") return cors204();
+    if (request.method === 'OPTIONS') return cors204();
 
     const url = new URL(request.url);
 
     // GET /pubkey is the only public read endpoint — no auth required
-    if (request.method === "GET" && url.pathname === "/pubkey") {
+    if (request.method === 'GET' && url.pathname === '/pubkey') {
       if (!env.ROOT_PRIVATE_KEY_HEX) {
-        return jsonErr(
-          "Worker misconfiguration: ROOT_PRIVATE_KEY_HEX secret is not set",
-          500,
-        );
+        return jsonErr('Worker misconfiguration: ROOT_PRIVATE_KEY_HEX secret is not set', 500);
       }
       return handlePubkey(env);
     }
 
-    if (request.method === "GET" && url.pathname === "/health") {
+    if (request.method === 'GET' && url.pathname === '/health') {
       if (!env.REGISTRY_KV) {
-        return jsonErr("Worker misconfiguration: REGISTRY_KV binding is missing", 500);
+        return jsonErr('Worker misconfiguration: REGISTRY_KV binding is missing', 500);
       }
       return handleHealth(env);
     }
 
-    if (request.method !== "POST") {
-      return jsonErr("Method not allowed — use POST", 405);
+    if (request.method !== 'POST') {
+      return jsonErr('Method not allowed — use POST', 405);
     }
 
     // Validate that required bindings/secrets are configured
     if (!env.ROOT_PRIVATE_KEY_HEX) {
-      return jsonErr(
-        "Worker misconfiguration: ROOT_PRIVATE_KEY_HEX secret is not set",
-        500,
-      );
+      return jsonErr('Worker misconfiguration: ROOT_PRIVATE_KEY_HEX secret is not set', 500);
     }
     if (!env.REGISTRY_KV) {
-      return jsonErr(
-        "Worker misconfiguration: REGISTRY_KV binding is missing",
-        500,
-      );
+      return jsonErr('Worker misconfiguration: REGISTRY_KV binding is missing', 500);
     }
     if (!env.CHALLENGES_KV) {
-      return jsonErr(
-        "Worker misconfiguration: CHALLENGES_KV binding is missing",
-        500,
-      );
+      return jsonErr('Worker misconfiguration: CHALLENGES_KV binding is missing', 500);
     }
 
     try {
       switch (url.pathname) {
-        case "/register":
+        case '/register':
           return await handleRegister(request, env);
-        case "/update":
+        case '/update':
           return await handleUpdate(request, env);
-        case "/sync":
+        case '/sync':
           return await handleSync(env);
         default:
-          return jsonErr("Not found", 404);
+          return jsonErr('Not found', 404);
       }
     } catch (err) {
       // Unexpected internal errors — log but don't leak stack traces to clients
-      console.error("Registrar unhandled error:", err);
-      return jsonErr("Internal server error", 500);
+      console.error('Registrar unhandled error:', err);
+      return jsonErr('Internal server error', 500);
     }
   },
 

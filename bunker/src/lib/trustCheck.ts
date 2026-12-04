@@ -271,9 +271,7 @@ export async function decideRequest(
     const ask =
       requiresConfirmation(method, params, deps.autoApproveKinds) &&
       // Private chats the user lets this site read (#252).
-      !(
-        areChatsAllowed(deps.origin, deps.pubkey) && isChatDecrypt(method, params, deps.secretKey)
-      );
+      !(areChatsAllowed(deps.origin, deps.pubkey) && isChatDecrypt(method, params, deps.secretKey));
     return { decision: ask ? { action: 'ask', reason: 'always' } : { action: 'sign' } };
   }
   const evt = parseRequest(params);

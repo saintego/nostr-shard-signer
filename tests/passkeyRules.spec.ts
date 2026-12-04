@@ -7,7 +7,12 @@ const created = { credId: 'c', prfOutput: new Uint8Array(32) };
 const result = { credId: 'c', prfOutput: new Uint8Array(32) };
 
 /** A fake setup: `frame` and `popup` behaviours, and a user who clicks every prompt. */
-function setup(o: { frameCreate?: () => Promise<unknown>; frameGet?: () => Promise<unknown>; frameMayCreate?: boolean; cancelAfter?: number }) {
+function setup(o: {
+  frameCreate?: () => Promise<unknown>;
+  frameGet?: () => Promise<unknown>;
+  frameMayCreate?: boolean;
+  cancelAfter?: number;
+}) {
   const asked: GestureReason[] = [];
   const calls: string[] = [];
   let opened = 0;
@@ -15,16 +20,30 @@ function setup(o: { frameCreate?: () => Promise<unknown>; frameGet?: () => Promi
     frame: {
       rpId: 'signer.test',
       supported: async () => true,
-      create: async () => { calls.push('frame.create'); return (await (o.frameCreate ?? (async () => created))()) as typeof created; },
-      get: async () => { calls.push('frame.get'); return (await (o.frameGet ?? (async () => result))()) as typeof result; },
+      create: async () => {
+        calls.push('frame.create');
+        return (await (o.frameCreate ?? (async () => created))()) as typeof created;
+      },
+      get: async () => {
+        calls.push('frame.get');
+        return (await (o.frameGet ?? (async () => result))()) as typeof result;
+      },
     },
     popup: {
       rpId: 'signer.test',
       supported: async () => true,
-      create: async () => { calls.push('popup.create'); return created; },
-      get: async () => { calls.push('popup.get'); return result; },
+      create: async () => {
+        calls.push('popup.create');
+        return created;
+      },
+      get: async () => {
+        calls.push('popup.get');
+        return result;
+      },
     },
-    openPopup: () => { opened++; },
+    openPopup: () => {
+      opened++;
+    },
     askGesture: async (reason) => {
       asked.push(reason);
       if (o.cancelAfter !== undefined && asked.length > o.cancelAfter) throw new Error('Cancelled');
@@ -35,7 +54,12 @@ function setup(o: { frameCreate?: () => Promise<unknown>; frameGet?: () => Promi
   return { rules, asked, calls, opened: () => opened };
 }
 
-const args = { userId: new Uint8Array(16), userName: 'u', excludeCredIds: [], prfInput: new Uint8Array(32) };
+const args = {
+  userId: new Uint8Array(16),
+  userName: 'u',
+  excludeCredIds: [],
+  prfInput: new Uint8Array(32),
+};
 
 test('create and unlock in the widget, each on its own click', async () => {
   const s = setup({});
@@ -48,7 +72,11 @@ test('create and unlock in the widget, each on its own click', async () => {
 });
 
 test("Safari's refusal to create in a frame moves creating to the popup, opened from a new click", async () => {
-  const s = setup({ frameCreate: async () => { throw err('NotAllowedError', 'The origin of the document is not the same as its ancestors.'); } });
+  const s = setup({
+    frameCreate: async () => {
+      throw err('NotAllowedError', 'The origin of the document is not the same as its ancestors.');
+    },
+  });
   s.rules.onGesture();
   await s.rules.passkeys.create(args);
   expect(s.calls).toEqual(['frame.create', 'popup.create']);
@@ -61,7 +89,12 @@ test("Safari's refusal to create in a frame moves creating to the popup, opened 
 
 test('a refused unlock offers "Try again", then succeeds', async () => {
   let n = 0;
-  const s = setup({ frameGet: async () => { if (n++ === 0) throw err('NotAllowedError', 'request is not allowed'); return result; } });
+  const s = setup({
+    frameGet: async () => {
+      if (n++ === 0) throw err('NotAllowedError', 'request is not allowed');
+      return result;
+    },
+  });
   s.rules.onGesture();
   await s.rules.passkeys.get({ allowCredIds: [], prfInput: new Uint8Array(32) });
   expect(s.calls).toEqual(['frame.get', 'frame.get']);
@@ -69,12 +102,25 @@ test('a refused unlock offers "Try again", then succeeds', async () => {
 });
 
 test('the user can still cancel; other errors are not retried', async () => {
-  const s = setup({ frameGet: async () => { throw err('NotAllowedError'); }, cancelAfter: 0 });
+  const s = setup({
+    frameGet: async () => {
+      throw err('NotAllowedError');
+    },
+    cancelAfter: 0,
+  });
   s.rules.onGesture();
-  await expect(s.rules.passkeys.get({ allowCredIds: [], prfInput: new Uint8Array(32) })).rejects.toThrow('Cancelled');
-  const t = setup({ frameGet: async () => { throw err('InvalidStateError'); } });
+  await expect(
+    s.rules.passkeys.get({ allowCredIds: [], prfInput: new Uint8Array(32) })
+  ).rejects.toThrow('Cancelled');
+  const t = setup({
+    frameGet: async () => {
+      throw err('InvalidStateError');
+    },
+  });
   t.rules.onGesture();
-  await expect(t.rules.passkeys.get({ allowCredIds: [], prfInput: new Uint8Array(32) })).rejects.toThrow();
+  await expect(
+    t.rules.passkeys.get({ allowCredIds: [], prfInput: new Uint8Array(32) })
+  ).rejects.toThrow();
   expect(t.calls).toEqual(['frame.get']);
 });
 

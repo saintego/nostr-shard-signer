@@ -1,14 +1,20 @@
 /* The signer's brand on the shared tokens (@nostr-post/ui): its purple as the
    primary color, light and dark. Pages can't change these (AGENTS.md, Styling). */
 @layer np.tokens {
-  :root { --np-color-primary: #7c3aed; }
-  .dark { --np-color-primary: #c4b5fd; }
+  :root {
+    --np-color-primary: #7c3aed;
+  }
+  .dark {
+    --np-color-primary: #c4b5fd;
+  }
 }
 
 /* The widget (#168): dark through its colours only. Its document keeps the
    frame element's color-scheme (normal, set by the bridge), or Chrome paints
    an opaque backdrop behind it. Outside the layers, so it wins over .dark. */
-:root.in-frame { color-scheme: normal; }
+:root.in-frame {
+  color-scheme: normal;
+}
 
 /* Form fields and buttons without colours of their own (#168). The widget
    keeps color-scheme normal, so the browser would draw them light (white
@@ -21,7 +27,7 @@
     color: var(--np-color-on-surface);
   }
   :root.in-frame
-    :where(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select) {
+    :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) {
     background-color: var(--np-color-surface-container-lowest);
     color: var(--np-color-on-surface);
   }
