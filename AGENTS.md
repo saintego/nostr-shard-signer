@@ -12,7 +12,7 @@ Apply them to new and changed code. Existing exceptions are tracked in issues: d
 ### Files
 
 - Keep source files under 500 lines. When a change would push a file over, split it into focused
-  modules first. `bunker/src/App.tsx` and `bunker/src/styles.css` are over: don't grow them; move
+  modules first. `nostr-bridge.js` and `bunker/src/styles.css` are over: don't grow them; move
   what you touch out of them.
 
 ### File names
