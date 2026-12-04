@@ -23,7 +23,7 @@ export function ChatAccessSetting({ origin, pubkey, site }: Props) {
   return (
     <section className="settings-section">
       <h4>{m.title}</h4>
-      <p className="settings-hint">{format(allowed ? m.allowed : m.ask, { site })}</p>
+      <p className="np-hint">{format(allowed ? m.allowed : m.ask, { site })}</p>
       {allowed && (
         <button
           type="button"

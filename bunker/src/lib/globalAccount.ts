@@ -180,6 +180,36 @@ export async function openGlobalAccount(
   return openGlobalAccountFromRoot(root, site, deps);
 }
 
+/** What the lookup found says more than the counter. */
+const provesNew = (deps: AccountDeps, counterProvesNew: boolean): boolean =>
+  deps.knownExisting !== true && (deps.provenNew === true || counterProvesNew);
+
+/** The list, or identity 0 alone when it's empty. */
+const withIdentity0 = (all: ListedIdentity[], pubkey0: string): ListedIdentity[] =>
+  all.length > 0
+    ? all
+    : [
+        {
+          pubkey: pubkey0,
+          index: 0,
+          storedKey: null,
+          label: null,
+          createdOn: null,
+          usedElsewhere: false,
+          sites: [],
+        },
+      ];
+
+/** In the site's frame, no keys of identities that aren't paired with it (#138). */
+const inScope = (
+  all: readonly ListedIdentity[],
+  scope: AccountDeps['scope'],
+  origin: string
+): ListedIdentity[] =>
+  scope === 'site'
+    ? all.map((i) => (i.storedKey && !i.sites.includes(origin) ? { ...i, storedKey: null } : i))
+    : [...all];
+
 /**
  * Opens the account from its root: derived from the primary login, or opened
  * from a linked sign-in's envelope (D25). The root is kept (and wiped at
@@ -223,11 +253,7 @@ export async function openGlobalAccountFromRoot(
     marker = { status: state, event };
     return JSON.stringify(event);
   };
-  /** In the site's frame, no keys of identities that aren't paired with it (#138). */
-  const forScope = (all: readonly ListedIdentity[]): ListedIdentity[] =>
-    deps.scope === 'site'
-      ? all.map((i) => (i.storedKey && !i.sites.includes(origin) ? { ...i, storedKey: null } : i))
-      : [...all];
+  const forScope = (all: readonly ListedIdentity[]) => inScope(all, deps.scope, origin);
   let current = forScope(opened);
   // Linked sign-ins (D25): records, relisting (#142), what the widget keeps (#138).
   const accountLinks = await openAccountLinks(root, list, deps, now, () => current);
@@ -298,11 +324,8 @@ export async function openGlobalAccountFromRoot(
 
   // New only on evidence (#136): an empty list that didn't sync, relays that
   // didn't answer, or anything the lookup found, mean an existing account.
-  const isNew =
-    current.length === 0 &&
-    !copy.found &&
-    deps.knownExisting !== true &&
-    (deps.provenNew === true || (complete && counterEvents !== null && relayCounter === null));
+  const counterProvesNew = complete && counterEvents !== null && relayCounter === null;
+  const isNew = current.length === 0 && !copy.found && provesNew(deps, counterProvesNew);
   const listMissing = current.length === 0 && !isNew;
   // Pairs identity 0 without asking: decided on a read of every relay, like a
   // write (#158). A quick read could miss a higher counter on a slower relay.
@@ -310,7 +333,7 @@ export async function openGlobalAccountFromRoot(
   // A counter missing although the list knows identities (relays didn't
   // answer at creation, #136): write it now, from the synced list only.
   const listed = current.map((i) => i.index ?? 0);
-  if (!isNew && complete && counterEvents !== null && relayCounter === null && listed.length > 0)
+  if (!isNew && counterProvesNew && listed.length > 0)
     void writeCounter(Math.max(...listed) + 1).catch(() => {});
   const pubkey0 = await pubkeyOf(0);
   const profileFree = async (pubkey: string) => {
@@ -322,20 +345,7 @@ export async function openGlobalAccountFromRoot(
   // A first sign-in, or a new device that didn't sync: identity 0 exists for
   // sure (it's derived), so it's listed even without Evolu (never a second
   // account, D5).
-  if (current.length === 0) {
-    const pubkey0 = await pubkeyOf(0);
-    current = [
-      {
-        pubkey: pubkey0,
-        index: 0,
-        storedKey: null,
-        label: null,
-        createdOn: null,
-        usedElsewhere: false,
-        sites: [],
-      },
-    ];
-  }
+  current = withIdentity0(current, pubkey0);
 
   return {
     get list() {

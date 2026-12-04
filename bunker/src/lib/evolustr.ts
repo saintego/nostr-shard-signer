@@ -15,18 +15,14 @@
 
 import { verifyEvent } from 'nostr-tools/pure';
 import {
-    poolRelays,
-    webauthnPasskeys,
-    type Bytes,
-    type NostrEvent,
-    type Passkeys,
-    type UnsignedEvent,
+  poolRelays,
+  webauthnPasskeys,
+  type Bytes,
+  type NostrEvent,
+  type Passkeys,
+  type UnsignedEvent,
 } from '@evolustr/core';
-import {
-    createEvolustrSigner,
-    type ConfirmRequest,
-    type EvolustrSigner,
-} from '@evolustr/signer';
+import { createEvolustrSigner, type ConfirmRequest, type EvolustrSigner } from '@evolustr/signer';
 import { openPasskeyPopup, popupPasskeys } from './passkeyPopup';
 import { type GestureReason, passkeyRules } from './passkeyRules';
 import { signerKeyFor } from './signerKey';
@@ -37,21 +33,28 @@ export type { EvolustrSigner, ConfirmRequest };
 /** nsite gateways where `<npub>.<gateway>` is the same app on every one of them. */
 export const KNOWN_NSITE_GATEWAYS = ['nsite.lol'];
 
-
 export const isEvolustrMethod = (method: unknown): method is string =>
-    typeof method === 'string' && method.startsWith('evolustr_');
+  typeof method === 'string' && method.startsWith('evolustr_');
 
 /** The reply to an evolustr_* request, for the parent page. The caller is `origin`, never anything in params. */
 export async function answerEvolustr(
-    evolustr: EvolustrSigner | null, method: string, params: unknown, origin: string,
+  evolustr: EvolustrSigner | null,
+  method: string,
+  params: unknown,
+  origin: string
 ): Promise<{ result: unknown; error: string | null }> {
-    if (!evolustr) return { result: null, error: 'Not authenticated' };
-    try {
-        const r = await evolustr.handle(method, Array.isArray(params) ? params : [], { identity: 'verified', origin });
-        return r.ok ? { result: r.value ?? null, error: null } : { result: null, error: r.error.message };
-    } catch (e) {
-        return { result: null, error: (e as Error).message || 'Evolustr request failed' };
-    }
+  if (!evolustr) return { result: null, error: 'Not authenticated' };
+  try {
+    const r = await evolustr.handle(method, Array.isArray(params) ? params : [], {
+      identity: 'verified',
+      origin,
+    });
+    return r.ok
+      ? { result: r.value ?? null, error: null }
+      : { result: null, error: r.error.message };
+  } catch (e) {
+    return { result: null, error: (e as Error).message || 'Evolustr request failed' };
+  }
 }
 
 // ── Device-local storage ──────────────────────────────────────────────────────
@@ -60,13 +63,19 @@ export async function answerEvolustr(
 // is what counts.
 
 const safeGet = (store: Storage, key: string): string | null => {
-    try { return store.getItem(key); } catch (_) { return null; }
+  try {
+    return store.getItem(key);
+  } catch (_) {
+    return null;
+  }
 };
 const safeSet = (store: Storage, key: string, value: string | null): void => {
-    try {
-        if (value === null) store.removeItem(key);
-        else store.setItem(key, value);
-    } catch (_) { /* storage blocked: lasts for this page only */ }
+  try {
+    if (value === null) store.removeItem(key);
+    else store.setItem(key, value);
+  } catch (_) {
+    /* storage blocked: lasts for this page only */
+  }
 };
 
 /** How the user wants M protected: by their login's nsec, or by a passkey. */
@@ -74,22 +83,25 @@ export type Custody = 'sk' | 'passkey';
 
 const custodyKey = (pubkey: string) => `evolustr_custody:${pubkey}`;
 export const loadCustody = (pubkey: string): Custody | null => {
-    const v = safeGet(localStorage, custodyKey(pubkey));
-    return v === 'sk' || v === 'passkey' ? v : null;
+  const v = safeGet(localStorage, custodyKey(pubkey));
+  return v === 'sk' || v === 'passkey' ? v : null;
 };
-export const saveCustody = (pubkey: string, custody: Custody): void => safeSet(localStorage, custodyKey(pubkey), custody);
+export const saveCustody = (pubkey: string, custody: Custody): void =>
+  safeSet(localStorage, custodyKey(pubkey), custody);
 
 // Apps the user allowed. Forgetting one makes it ask again; it can't take back
 // a key the app already has.
 const appsKey = (pubkey: string) => `evolustr_apps:${pubkey}`;
 export const loadAllowedApps = (pubkey: string): string[] => {
-    try {
-        const v = JSON.parse(safeGet(localStorage, appsKey(pubkey)) ?? '[]') as unknown;
-        return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-    } catch (_) { return []; }
+  try {
+    const v = JSON.parse(safeGet(localStorage, appsKey(pubkey)) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch (_) {
+    return [];
+  }
 };
 export const saveAllowedApps = (pubkey: string, apps: string[]): void =>
-    safeSet(localStorage, appsKey(pubkey), JSON.stringify(apps));
+  safeSet(localStorage, appsKey(pubkey), JSON.stringify(apps));
 
 // The unlocked M stays in this page's memory only (#67): in sessionStorage any
 // script on the signer's origin could read it, and in localStorage anyone with
@@ -100,11 +112,11 @@ const unlocked = new Map<string, Bytes>();
 const vaultKey = (pubkey: string) => `evolustr_signer_vault:${pubkey}`;
 
 const cache = {
-    get: async (pubkey: string) => unlocked.get(pubkey) ?? null,
-    set: async (pubkey: string, m: Bytes) => void unlocked.set(pubkey, m),
-    remove: async (pubkey: string) => void unlocked.delete(pubkey),
-    getVault: async (pubkey: string) => safeGet(localStorage, vaultKey(pubkey)),
-    setVault: async (pubkey: string, json: string) => safeSet(localStorage, vaultKey(pubkey), json),
+  get: async (pubkey: string) => unlocked.get(pubkey) ?? null,
+  set: async (pubkey: string, m: Bytes) => void unlocked.set(pubkey, m),
+  remove: async (pubkey: string) => void unlocked.delete(pubkey),
+  getVault: async (pubkey: string) => safeGet(localStorage, vaultKey(pubkey)),
+  setVault: async (pubkey: string, json: string) => safeSet(localStorage, vaultKey(pubkey), json),
 };
 
 // ── Passkeys ──────────────────────────────────────────────────────────────────
@@ -113,36 +125,50 @@ const cache = {
 // signer's own origin opened from a click (Safari; SPEC §5.5 rule 5); one
 // WebAuthn call per click; "Try again" after a refusal.
 
-interface FeaturePolicy { allowsFeature(feature: string): boolean }
+interface FeaturePolicy {
+  allowsFeature(feature: string): boolean;
+}
 
 const frameAllows = (feature: string): boolean => {
-    const fp = (document as unknown as { featurePolicy?: FeaturePolicy }).featurePolicy;
-    try { return fp?.allowsFeature(feature) === true; } catch (_) { return false; }
+  const fp = (document as unknown as { featurePolicy?: FeaturePolicy }).featurePolicy;
+  try {
+    return fp?.allowsFeature(feature) === true;
+  } catch (_) {
+    return false;
+  }
 };
 
 export interface SignerPasskeys {
-    readonly passkeys: Passkeys;
-    /** Call synchronously from the click that resolves a gesture prompt. */
-    readonly onGesture: () => void;
+  readonly passkeys: Passkeys;
+  /** Call synchronously from the click that resolves a gesture prompt. */
+  readonly onGesture: () => void;
 }
 
-export const signerPasskeys = (rpName: string, askGesture: (reason: GestureReason) => Promise<void>): SignerPasskeys => {
-    const frame = webauthnPasskeys({ rpName });
-    // Chromium's permissions policy says when the bridge didn't grant passkeys
-    // (an old bridge): then even unlocking can't run here.
-    const fp = (document as unknown as { featurePolicy?: FeaturePolicy }).featurePolicy;
-    const known = fp !== undefined;
-    const frameMayGet = !known || frameAllows('publickey-credentials-get');
-    const popup = popupPasskeys(frame.rpId);
-    const rules = passkeyRules({
-        frame: frameMayGet ? frame : popup,
-        popup,
-        openPopup: openPasskeyPopup,
-        askGesture,
-        frameMayCreate: known ? frameAllows('publickey-credentials-create') : undefined,
-    });
-    const onGesture = frameMayGet ? rules.onGesture : () => { rules.onGesture(); openPasskeyPopup(); };
-    return { passkeys: withClearErrors(rules.passkeys), onGesture };
+export const signerPasskeys = (
+  rpName: string,
+  askGesture: (reason: GestureReason) => Promise<void>
+): SignerPasskeys => {
+  const frame = webauthnPasskeys({ rpName });
+  // Chromium's permissions policy says when the bridge didn't grant passkeys
+  // (an old bridge): then even unlocking can't run here.
+  const fp = (document as unknown as { featurePolicy?: FeaturePolicy }).featurePolicy;
+  const known = fp !== undefined;
+  const frameMayGet = !known || frameAllows('publickey-credentials-get');
+  const popup = popupPasskeys(frame.rpId);
+  const rules = passkeyRules({
+    frame: frameMayGet ? frame : popup,
+    popup,
+    openPopup: openPasskeyPopup,
+    askGesture,
+    frameMayCreate: known ? frameAllows('publickey-credentials-create') : undefined,
+  });
+  const onGesture = frameMayGet
+    ? rules.onGesture
+    : () => {
+        rules.onGesture();
+        openPasskeyPopup();
+      };
+  return { passkeys: withClearErrors(rules.passkeys), onGesture };
 };
 
 /**
@@ -151,105 +177,114 @@ export const signerPasskeys = (rpName: string, askGesture: (reason: GestureReaso
  * the browser's own message for it is hard to read.
  */
 const withClearErrors = (p: Passkeys): Passkeys => ({
-    ...p,
-    create: async args => {
-        try {
-            return await p.create(args);
-        } catch (e) {
-            const err = e as Error;
-            if (err?.name === 'InvalidStateError' || /already registered/i.test(err?.message ?? ''))
-                throw new Error(
-                    'This passkey manager already has a passkey for your app keys. To add another one, ' +
-                    'choose a different one (another device or a security key) when your browser asks.',
-                );
-            throw e;
-        }
-    },
+  ...p,
+  create: async (args) => {
+    try {
+      return await p.create(args);
+    } catch (e) {
+      const err = e as Error;
+      if (err?.name === 'InvalidStateError' || /already registered/i.test(err?.message ?? ''))
+        throw new Error(
+          'This passkey manager already has a passkey for your app keys. To add another one, ' +
+            'choose a different one (another device or a security key) when your browser asks.'
+        );
+      throw e;
+    }
+  },
 });
 
 // ── Signing through the bridge (passthrough mode) ────────────────────────────
 
 const SIGN_TIMEOUT_MS = 5 * 60_000;
 
+/** The bridge's answer to our request; null for any other message. */
+function signResult(
+  e: MessageEvent,
+  requestId: string
+): { event?: unknown; error?: unknown } | null {
+  if (e.source !== window.parent) return null;
+  const d = e.data as Record<string, unknown> | null;
+  return d?.type === 'EVOLUSTR_SIGN_RESULT' && d.requestId === requestId ? d : null;
+}
+
+/** Whether `signed` is `event` with the user's valid signature, and nothing changed. */
+function isSignedCopy(signed: NostrEvent, event: UnsignedEvent, pubkey: string): boolean {
+  if (!signed || typeof signed !== 'object' || signed.pubkey !== pubkey) return false;
+  const same = (['kind', 'created_at', 'content', 'tags'] as const).every(
+    (field) => JSON.stringify(signed[field]) === JSON.stringify(event[field])
+  );
+  return same && verifyEvent(JSON.parse(JSON.stringify(signed)));
+}
+
 /**
  * Asks the bridge to sign the signer vault event with the page's extension or
  * bunker. The answer is checked here: the page can refuse, but can't make the
  * signer accept an event the user's key didn't sign.
  */
-export const signThroughBridge = (
-    post: (msg: Record<string, unknown>) => void,
-    pubkey: string,
-) => (event: UnsignedEvent): Promise<NostrEvent> =>
+export const signThroughBridge =
+  (post: (msg: Record<string, unknown>) => void, pubkey: string) =>
+  (event: UnsignedEvent): Promise<NostrEvent> =>
     new Promise((resolve, reject) => {
-        const requestId = `evs_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-        const done = () => {
-            clearTimeout(timer);
-            window.removeEventListener('message', listener);
-        };
-        const timer = setTimeout(() => {
-            done();
-            reject(new Error('The extension or bunker did not sign in time'));
-        }, SIGN_TIMEOUT_MS);
-        const listener = (e: MessageEvent) => {
-            if (e.source !== window.parent) return;
-            const d = e.data as { type?: unknown; requestId?: unknown; event?: unknown; error?: unknown };
-            if (d?.type !== 'EVOLUSTR_SIGN_RESULT' || d.requestId !== requestId) return;
-            done();
-            if (typeof d.error === 'string') return reject(new Error(d.error));
-            const signed = d.event as NostrEvent;
-            const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-            if (
-                !signed || typeof signed !== 'object' ||
-                signed.pubkey !== pubkey ||
-                signed.kind !== event.kind ||
-                signed.created_at !== event.created_at ||
-                signed.content !== event.content ||
-                !same(signed.tags, event.tags) ||
-                !verifyEvent(JSON.parse(JSON.stringify(signed)))
-            ) return reject(new Error('The extension or bunker returned an invalid signature'));
-            resolve(signed);
-        };
-        window.addEventListener('message', listener);
-        post({ type: 'EVOLUSTR_SIGN', requestId, event });
+      const requestId = `evs_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const done = () => {
+        clearTimeout(timer);
+        window.removeEventListener('message', listener);
+      };
+      const timer = setTimeout(() => {
+        done();
+        reject(new Error('The extension or bunker did not sign in time'));
+      }, SIGN_TIMEOUT_MS);
+      const listener = (e: MessageEvent) => {
+        const d = signResult(e, requestId);
+        if (!d) return;
+        done();
+        if (typeof d.error === 'string') return reject(new Error(d.error));
+        const signed = d.event as NostrEvent;
+        if (!isSignedCopy(signed, event, pubkey))
+          return reject(new Error('The extension or bunker returned an invalid signature'));
+        resolve(signed);
+      };
+      window.addEventListener('message', listener);
+      post({ type: 'EVOLUSTR_SIGN', requestId, event });
     });
 
 // ── The signer ────────────────────────────────────────────────────────────────
 
 export interface HostOptions {
-    pubkey: string;
-    relays: string[];
-    /** OAuth mode: the nsec. Passthrough mode: null. */
-    getSecretKey: (() => Uint8Array | null) | null;
-    /** Passthrough mode: signs through the bridge. */
-    sign: (event: UnsignedEvent) => Promise<NostrEvent>;
-    custody: () => Custody | null;
-    passkeys: Passkeys;
-    confirm: (request: ConfirmRequest) => Promise<boolean>;
-    requestGesture: (reason: 'unlock' | 'enrollPasskey') => Promise<void>;
+  pubkey: string;
+  relays: string[];
+  /** OAuth mode: the nsec. Passthrough mode: null. */
+  getSecretKey: (() => Uint8Array | null) | null;
+  /** Passthrough mode: signs through the bridge. */
+  sign: (event: UnsignedEvent) => Promise<NostrEvent>;
+  custody: () => Custody | null;
+  passkeys: Passkeys;
+  confirm: (request: ConfirmRequest) => Promise<boolean>;
+  requestGesture: (reason: 'unlock' | 'enrollPasskey') => Promise<void>;
 }
 
 export const createHostSigner = (o: HostOptions): EvolustrSigner =>
-    createEvolustrSigner({
-        relays: poolRelays(),
-        relayUrls: o.relays,
-        // Enough relays to trust a vault an unlock found, so one slow relay
-        // doesn't hold up unlocking (evolustr #60, #111). "No vault" and every
-        // write still wait for every relay (evolustr #62, #135).
-        relayQuorum: Math.min(3, o.relays.length),
-        // A fixed name, not this origin: the same vaults on every origin of the
-        // hosted signer (#154, D16, D18). Self-hosted copies use their own.
-        signerKey: signerKeyFor(location.origin),
-        getPublicKey: async () => o.pubkey,
-        sign: o.sign,
-        ...(o.getSecretKey ? { getSecretKey: o.getSecretKey } : {}),
-        // Only with the user's consent (OAuth): see the comment at the top.
-        allowSkWrap: () => o.getSecretKey !== null && o.custody() === 'sk',
-        passkeys: o.passkeys,
-        cache,
-        // "rotateMaster" never comes: confirm refuses it (no "Replace my key" here yet).
-        ui: {
-            confirm: o.confirm,
-            requestGesture: (reason) => o.requestGesture(reason === 'rotateMaster' ? 'unlock' : reason),
-        },
-        knownNsiteGateways: KNOWN_NSITE_GATEWAYS,
-    });
+  createEvolustrSigner({
+    relays: poolRelays(),
+    relayUrls: o.relays,
+    // Enough relays to trust a vault an unlock found, so one slow relay
+    // doesn't hold up unlocking (evolustr #60, #111). "No vault" and every
+    // write still wait for every relay (evolustr #62, #135).
+    relayQuorum: Math.min(3, o.relays.length),
+    // A fixed name, not this origin: the same vaults on every origin of the
+    // hosted signer (#154, D16, D18). Self-hosted copies use their own.
+    signerKey: signerKeyFor(location.origin),
+    getPublicKey: async () => o.pubkey,
+    sign: o.sign,
+    ...(o.getSecretKey ? { getSecretKey: o.getSecretKey } : {}),
+    // Only with the user's consent (OAuth): see the comment at the top.
+    allowSkWrap: () => o.getSecretKey !== null && o.custody() === 'sk',
+    passkeys: o.passkeys,
+    cache,
+    // "rotateMaster" never comes: confirm refuses it (no "Replace my key" here yet).
+    ui: {
+      confirm: o.confirm,
+      requestGesture: (reason) => o.requestGesture(reason === 'rotateMaster' ? 'unlock' : reason),
+    },
+    knownNsiteGateways: KNOWN_NSITE_GATEWAYS,
+  });

@@ -1,5 +1,5 @@
-import { SimplePool } from "nostr-tools";
-import type { RegistryContent } from "../types";
+import { SimplePool } from 'nostr-tools';
+import type { RegistryContent } from '../types';
 
 export interface Authorization {
   /** Resolves on the first signed registry event that allows the origin (or a
@@ -16,7 +16,7 @@ export function checkAuthorization(
   origin: string,
   rootPubkeyHex: string,
   registryRelays: string[],
-  maxWait = 8000,
+  maxWait = 8000
 ): Authorization {
   // Only a positive cached answer is trusted: a domain added after this tab
   // cached the entry must not stay rejected until the tab is closed.
@@ -55,21 +55,24 @@ export function checkAuthorization(
     try {
       pool.subscribeEose(
         registryRelays,
-        { authors: [rootPubkeyHex], kinds: [30078], "#d": [clientId], limit: 1 },
+        { authors: [rootPubkeyHex], kinds: [30078], '#d': [clientId], limit: 1 },
         {
           maxWait,
           onevent: (e) => {
             if (e.pubkey !== rootPubkeyHex) return;
             if (newest && newest.created_at >= e.created_at) return;
             try {
-              newest = { created_at: e.created_at, content: JSON.parse(e.content) as RegistryContent };
+              newest = {
+                created_at: e.created_at,
+                content: JSON.parse(e.content) as RegistryContent,
+              };
             } catch (_) {
               return;
             }
             if (checkDomain(newest.content, origin)) resolveProvisional(true);
           },
           onclose: finish,
-        },
+        }
       );
     } catch (_) {
       finish();
@@ -84,9 +87,7 @@ function checkDomain(content: RegistryContent, origin: string): boolean {
   if (!Array.isArray(allowed)) return false;
   const normalize = (d: string) => {
     try {
-      return new URL(
-        d.startsWith("http") ? d : `https://${d}`,
-      ).origin.toLowerCase();
+      return new URL(d.startsWith('http') ? d : `https://${d}`).origin.toLowerCase();
     } catch (_) {
       return d.toLowerCase();
     }

@@ -1,7 +1,4 @@
 // Which signing requests run without a confirmation prompt, per host site.
-
-import { isProtectedEvent } from "./evolustr";
-import { npubEncode } from "nostr-tools/nip19";
 //
 // Ordinary public content (notes, reactions, wiki pages, lists, calendar
 // events…) is signed without asking by default: a wrong one can be fixed by
@@ -9,28 +6,36 @@ import { npubEncode } from "nostr-tools/nip19";
 // teaches users to click Approve without reading. Users can turn each group
 // off in Settings. Kinds that replace data the user built up elsewhere
 // (profile, follows, relays), deletions and decrypts always ask.
+import { npubEncode } from 'nostr-tools/nip19';
+import { approvalMessages } from './approvalMessages';
+import { isProtectedEvent } from './evolustr';
+import { format } from './i18n';
+
+type MessageKey = keyof typeof approvalMessages.en;
 
 export interface KindGroup {
   kinds: number[];
-  label: string;
+  label: MessageKey;
   defaultOn: boolean;
 }
 
 // The groups users can toggle in Settings, in display order.
 export const KIND_GROUPS: KindGroup[] = [
-  { kinds: [1], label: "Short notes (kind 1)", defaultOn: true },
-  { kinds: [7], label: "Reactions (kind 7)", defaultOn: true },
-  { kinds: [1111], label: "Comments (kind 1111)", defaultOn: true },
-  { kinds: [30818], label: "Wiki articles (kind 30818)", defaultOn: true },
-  { kinds: [10003, 30003], label: "Bookmarks (kinds 10003, 30003)", defaultOn: true },
-  { kinds: [31922, 31923], label: "Calendar events (kinds 31922, 31923)", defaultOn: true },
-  { kinds: [30078], label: "App data (kind 30078)", defaultOn: true },
-  { kinds: [27235], label: "Media uploads to nostr.build (kind 27235)", defaultOn: true },
-  { kinds: [6], label: "Reposts (kind 6)", defaultOn: false },
-  { kinds: [42], label: "Channel messages (kind 42)", defaultOn: false },
+  { kinds: [1], label: 'groupNotes', defaultOn: true },
+  { kinds: [7], label: 'groupReactions', defaultOn: true },
+  { kinds: [1111], label: 'groupComments', defaultOn: true },
+  { kinds: [30818], label: 'groupWiki', defaultOn: true },
+  { kinds: [10003, 30003], label: 'groupBookmarks', defaultOn: true },
+  { kinds: [31922, 31923], label: 'groupCalendar', defaultOn: true },
+  { kinds: [30078], label: 'groupAppData', defaultOn: true },
+  { kinds: [27235], label: 'groupUploads', defaultOn: true },
+  { kinds: [6], label: 'groupReposts', defaultOn: false },
+  { kinds: [42], label: 'groupChannels', defaultOn: false },
 ];
 
-export const DEFAULT_AUTO_APPROVE_KINDS = KIND_GROUPS.filter((g) => g.defaultOn).flatMap((g) => g.kinds);
+export const DEFAULT_AUTO_APPROVE_KINDS = KIND_GROUPS.filter((g) => g.defaultOn).flatMap(
+  (g) => g.kinds
+);
 
 // Replace the user's profile, follows or relay list, or delete events: a site
 // publishing an empty or stale copy silently wipes data, so these always ask.
@@ -48,16 +53,16 @@ function isEvolustrEvent(evt: { kind: number; tags?: unknown }): boolean {
 // Kind 27235 (NIP-98) is an HTTP login token for the URL in its `u` tag. Signed
 // blindly, a site could act as the user on any service, so only these media
 // hosts (and their subdomains) are approved without asking.
-const MEDIA_UPLOAD_HOSTS = ["nostr.build"];
+const MEDIA_UPLOAD_HOSTS = ['nostr.build'];
 
 function isMediaUploadAuth(evt: { tags?: unknown }): boolean {
   const tags = Array.isArray(evt.tags) ? evt.tags : [];
-  const u = tags.find((t): t is string[] => Array.isArray(t) && t[0] === "u");
-  if (!u || typeof u[1] !== "string") return false;
+  const u = tags.find((t): t is string[] => Array.isArray(t) && t[0] === 'u');
+  if (!u || typeof u[1] !== 'string') return false;
   try {
     const url = new URL(u[1]);
-    if (url.protocol !== "https:") return false;
-    return MEDIA_UPLOAD_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith("." + h));
+    if (url.protocol !== 'https:') return false;
+    return MEDIA_UPLOAD_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
   } catch (_) {
     return false;
   }
@@ -70,8 +75,8 @@ function isMediaUploadAuth(evt: { tags?: unknown }): boolean {
  * allow a site to read and send them from then on, #252).
  */
 export function needsTopLevelPrompt(method: string, params: string[]): boolean {
-  if (method === "nip04_decrypt" || method === "nip44_decrypt") return true;
-  if (method !== "sign_event") return false;
+  if (method === 'nip04_decrypt' || method === 'nip44_decrypt') return true;
+  if (method !== 'sign_event') return false;
   try {
     const evt = JSON.parse(params[0]) as { kind: number; tags?: unknown };
     return ALWAYS_CONFIRM_KINDS.has(evt.kind) || isEvolustrEvent(evt) || evt.kind === 13;
@@ -83,13 +88,13 @@ export function needsTopLevelPrompt(method: string, params: string[]): boolean {
 export function requiresConfirmation(
   method: string,
   params: string[],
-  autoApproveKinds: Set<number>,
+  autoApproveKinds: Set<number>
 ): boolean {
-  if (method === "get_public_key") return false; // the bridge already has it from AUTH_STATE
-  if (method === "nip04_decrypt" || method === "nip44_decrypt") return true;
-  if (method === "nip04_encrypt") return true; // DM encryption needs explicit consent
-  if (method === "nip44_encrypt") return false; // plaintext already known to parent
-  if (method === "sign_event") {
+  if (method === 'get_public_key') return false; // the bridge already has it from AUTH_STATE
+  if (method === 'nip04_decrypt' || method === 'nip44_decrypt') return true;
+  if (method === 'nip04_encrypt') return true; // DM encryption needs explicit consent
+  if (method === 'nip44_encrypt') return false; // plaintext already known to parent
+  if (method === 'sign_event') {
     try {
       const evt = JSON.parse(params[0]) as { kind: number; tags?: unknown };
       if (ALWAYS_CONFIRM_KINDS.has(evt.kind)) return true;
@@ -107,7 +112,7 @@ export function requiresConfirmation(
 // Stored per host site. Browsers that partition third-party storage already
 // keep the iframe's localStorage per site; the key makes it so everywhere.
 
-const LEGACY_KEY = "nostr_signer_auto_kinds";
+const LEGACY_KEY = 'nostr_signer_auto_kinds';
 // The kinds the old, site-wide setting could toggle.
 const LEGACY_TOGGLEABLE = [1, 6, 7, 42];
 
@@ -139,7 +144,9 @@ export function loadAutoApproveKinds(origin: string): Set<number> {
 export function saveAutoApproveKinds(origin: string, kinds: Set<number>): void {
   try {
     localStorage.setItem(storageKey(origin), JSON.stringify([...kinds]));
-  } catch (_) { /* storage blocked: the choice lasts for this page only */ }
+  } catch (_) {
+    /* storage blocked: the choice lasts for this page only */
+  }
 }
 
 // ── Plain-language descriptions for the confirmation prompt ──────────────────
@@ -151,19 +158,19 @@ export interface RequestDescription {
   warning?: string;
 }
 
-const KIND_NAMES: Record<number, string> = {
-  1: "a note",
-  6: "a repost",
-  7: "a reaction",
-  42: "a channel message",
-  1111: "a comment",
-  10003: "your bookmarks list",
-  30003: "a bookmark set",
-  30078: "app data",
-  30818: "a wiki article",
-  31922: "a calendar event",
-  31923: "a calendar event",
-  9734: "a zap request",
+const PUBLISH_TITLES: Record<number, MessageKey> = {
+  1: 'publishNote',
+  6: 'publishRepost',
+  7: 'publishReaction',
+  42: 'publishChannelMessage',
+  1111: 'publishComment',
+  10003: 'publishBookmarks',
+  30003: 'publishBookmarkSet',
+  30078: 'publishAppData',
+  30818: 'publishWiki',
+  31922: 'publishCalendar',
+  31923: 'publishCalendar',
+  9734: 'publishZapRequest',
 };
 
 function tagValue(tags: string[][], name: string): string | undefined {
@@ -171,8 +178,8 @@ function tagValue(tags: string[][], name: string): string | undefined {
 }
 
 function preview(text: string, max = 140): string {
-  const t = text.replace(/\s+/g, " ").trim();
-  return t.length > max ? t.slice(0, max) + "…" : t;
+  const t = text.replace(/\s+/g, ' ').trim();
+  return t.length > max ? `${t.slice(0, max)}…` : t;
 }
 
 function hostOf(url: string | undefined): string | undefined {
@@ -201,110 +208,144 @@ export function shortNpub(hex: string): string {
   }
 }
 
-export function describeRequest(method: string, params: string[], ctx: RequestContext = {}): RequestDescription {
-  const site = ctx.site || "the app";
+type Messages = typeof approvalMessages.en;
+
+export function describeRequest(
+  method: string,
+  params: string[],
+  ctx: RequestContext = {},
+  m: Messages = approvalMessages.en
+): RequestDescription {
   switch (method) {
-    case "nip04_encrypt":
-      return { title: "Encrypt a direct message?", summary: "The app will send it as you." };
-    case "nip04_decrypt":
-    case "nip44_decrypt": {
-      const peer = typeof params[0] === "string" ? params[0].toLowerCase() : "";
-      // Encrypted to the user themselves: how apps (e.g. Evolustr's compatible
-      // mode) keep private data and keys. Any site can copy such a ciphertext
-      // from the user's public events and ask for it (#63).
-      if (ctx.ownPubkey && peer === ctx.ownPubkey.toLowerCase()) {
-        return {
-          title: `Let ${site} read data you encrypted to yourself?`,
-          summary: "Apps keep private data and keys this way.",
-          warning: `This can be the key to another app's private data. Approve only if ${site} stored it itself.`,
-        };
-      }
-      return {
-        title: `Let ${site} read a private message?`,
-        summary: `From or to ${shortNpub(peer)}. ${site === "the app" ? "The app" : site} will see the decrypted text.`,
-      };
-    }
-    case "nip44_encrypt":
-      return { title: "Encrypt a sealed message?" };
-    case "get_public_key":
-      return { title: "Share your public key?" };
-    case "sign_event":
-      break;
+    case 'sign_event':
+      return describeEvent(params, m);
+    case 'nip04_encrypt':
+      return { title: m.encryptDm, summary: m.encryptDmSummary };
+    case 'nip04_decrypt':
+    case 'nip44_decrypt':
+      return describeDecrypt(params, ctx, m);
+    case 'nip44_encrypt':
+      return { title: m.encryptSealed };
+    case 'get_public_key':
+      return { title: m.sharePublicKey };
     default:
-      return { title: "Approve request?", summary: `Method: ${method}` };
+      return { title: m.unknownRequest, summary: format(m.unknownMethod, { method }) };
   }
+}
 
-  let evt: { kind?: number; content?: string; tags?: string[][] };
-  try {
-    evt = JSON.parse(params[0]);
-  } catch (_) {
-    return { title: "Approve event signature?" };
-  }
-  const kind = evt.kind ?? -1;
-  const tags = Array.isArray(evt.tags) ? evt.tags.filter(Array.isArray) : [];
-  const content = typeof evt.content === "string" ? evt.content : "";
-  const count = (name: string) => tags.filter((t) => t[0] === name).length;
-
-  if (isEvolustrEvent({ kind, tags })) {
+function describeDecrypt(params: string[], ctx: RequestContext, m: Messages): RequestDescription {
+  const site = ctx.site || m.theApp;
+  const peer = typeof params[0] === 'string' ? params[0].toLowerCase() : '';
+  // Encrypted to the user themselves: how apps (e.g. Evolustr's compatible
+  // mode) keep private data and keys. Any site can copy such a ciphertext
+  // from the user's public events and ask for it (#63).
+  if (ctx.ownPubkey && peer === ctx.ownPubkey.toLowerCase()) {
     return {
-      title: "Change your Evolustr data keys?",
-      summary: "This site wants to change the keys that protect your encrypted app data.",
-      warning: "Approve only if you just changed how this app's data is protected. A wrong change can lock you out of it.",
+      title: format(m.ownData, { site }),
+      summary: m.ownDataSummary,
+      warning: format(m.ownDataWarning, { site }),
     };
   }
-
-  switch (kind) {
-    case 0: {
-      let name: string | undefined;
-      try { name = (JSON.parse(content) as { name?: string }).name; } catch (_) { /* not JSON */ }
-      return {
-        title: "Replace your profile?",
-        summary: name ? `New name: ${name}` : undefined,
-        warning: "This overwrites your Nostr profile everywhere. Fields missing here are lost.",
-      };
-    }
-    case 3:
-      return {
-        title: "Replace your follow list?",
-        summary: `The new list follows ${count("p")} accounts.`,
-        warning: "Accounts missing from it are unfollowed.",
-      };
-    case 10002:
-      return {
-        title: "Replace your relay list?",
-        summary: `The new list has ${count("r")} relays.`,
-        warning: "Relays missing from it are removed.",
-      };
-    case 5: {
-      const n = count("e") + count("a");
-      return {
-        title: n === 1 ? "Delete an event?" : `Delete ${n} events?`,
-        summary: content ? `Reason: ${preview(content)}` : undefined,
-        warning: "Relays that honour deletions remove them for good.",
-      };
-    }
-    case 62:
-      // NIP-62 request to vanish (#73 D13, scenario 24).
-      return {
-        title: "Ask relays to delete everything you published?",
-        summary: content ? `Reason: ${preview(content)}` : undefined,
-        warning:
-          "Relays that honour it delete everything this account published, including your app data stored with Evolustr, on every site that uses this account. It can't be undone.",
-      };
-    case 27235: {
-      const host = hostOf(tagValue(tags, "u"));
-      return {
-        title: `Sign in to ${host ?? "a web service"} as you?`,
-        summary: `${tagValue(tags, "method") ?? "Request"} ${tagValue(tags, "u") ?? ""}`.trim(),
-        warning: "The app can use this to act as you on that service.",
-      };
-    }
-  }
-
-  const what = KIND_NAMES[kind] ?? `an event of kind ${kind}`;
-  const title = tagValue(tags, "title") ?? tagValue(tags, "name");
   return {
-    title: `Publish ${what}?`,
-    summary: title ? preview(title) : content ? preview(content) : undefined,
+    title: format(m.readMessage, { site }),
+    summary: format(m.readMessageSummary, {
+      peer: shortNpub(peer),
+      site: ctx.site || m.theAppFirst,
+    }),
+  };
+}
+
+interface DescribedEvent {
+  kind: number;
+  tags: string[][];
+  content: string;
+}
+
+function parseEvent(json: string | undefined): DescribedEvent | null {
+  try {
+    const evt = JSON.parse(json ?? '') as { kind?: unknown; content?: unknown; tags?: unknown };
+    return {
+      kind: typeof evt.kind === 'number' ? evt.kind : -1,
+      tags: Array.isArray(evt.tags) ? evt.tags.filter(Array.isArray) : [],
+      content: typeof evt.content === 'string' ? evt.content : '',
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function describeEvent(params: string[], m: Messages): RequestDescription {
+  const evt = parseEvent(params[0]);
+  if (!evt) return { title: m.unreadableEvent };
+  if (isEvolustrEvent(evt)) {
+    return {
+      title: m.evolustrKeys,
+      summary: m.evolustrKeysSummary,
+      warning: m.evolustrKeysWarning,
+    };
+  }
+  return DESCRIBE_KIND[evt.kind]?.(evt, m) ?? describePublish(evt, m);
+}
+
+const countTags = (evt: DescribedEvent, name: string) =>
+  evt.tags.filter((t) => t[0] === name).length;
+
+const reason = (evt: DescribedEvent, m: Messages) =>
+  evt.content ? format(m.reason, { reason: preview(evt.content) }) : undefined;
+
+function profileName(content: string): string | undefined {
+  try {
+    return (JSON.parse(content) as { name?: string }).name;
+  } catch (_) {
+    return undefined; // not JSON
+  }
+}
+
+/** Events that replace data, delete it, or sign in somewhere: each says what can go wrong. */
+const DESCRIBE_KIND: Record<number, (evt: DescribedEvent, m: Messages) => RequestDescription> = {
+  0: (evt, m) => {
+    const name = profileName(evt.content);
+    return {
+      title: m.profile,
+      summary: name ? format(m.newName, { name }) : undefined,
+      warning: m.profileWarning,
+    };
+  },
+  3: (evt, m) => ({
+    title: m.follows,
+    summary: format(m.followsSummary, { count: countTags(evt, 'p') }),
+    warning: m.followsWarning,
+  }),
+  10002: (evt, m) => ({
+    title: m.relays,
+    summary: format(m.relaysSummary, { count: countTags(evt, 'r') }),
+    warning: m.relaysWarning,
+  }),
+  5: (evt, m) => {
+    const count = countTags(evt, 'e') + countTags(evt, 'a');
+    return {
+      title: count === 1 ? m.deleteOne : format(m.deleteMany, { count }),
+      summary: reason(evt, m),
+      warning: m.deleteWarning,
+    };
+  },
+  // NIP-62 request to vanish (#73 D13, scenario 24).
+  62: (evt, m) => ({ title: m.vanish, summary: reason(evt, m), warning: m.vanishWarning }),
+  27235: ({ tags }, m) => {
+    const url = tagValue(tags, 'u');
+    return {
+      title: format(m.webLogin, { host: hostOf(url) ?? m.webService }),
+      summary: `${tagValue(tags, 'method') ?? m.request} ${url ?? ''}`.trim(),
+      warning: m.webLoginWarning,
+    };
+  },
+};
+
+function describePublish({ kind, tags, content }: DescribedEvent, m: Messages): RequestDescription {
+  const publish = PUBLISH_TITLES[kind];
+  const text = (tagValue(tags, 'title') ?? tagValue(tags, 'name')) || content;
+  return {
+    title: publish ? m[publish] : format(m.publishOther, { kind }),
+    summary: text ? preview(text) : undefined,
   };
 }

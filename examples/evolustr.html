@@ -42,11 +42,11 @@
     </label>
     <p id="status">Loading…</p>
     <div>
-      <button id="caps">capabilities()</button>
-      <button id="key">getWrapKey()</button>
-      <button id="enroll">enrollPasskey()</button>
-      <button id="protected">Sign an Evolustr vault event (asks each time)</button>
-      <button id="logout">Sign out</button>
+      <button type="button" id="caps">capabilities()</button>
+      <button type="button" id="key">getWrapKey()</button>
+      <button type="button" id="enroll">enrollPasskey()</button>
+      <button type="button" id="protected">Sign an Evolustr vault event (asks each time)</button>
+      <button type="button" id="logout">Sign out</button>
     </div>
     <p><small>Signed in with Google, Apple or X, the signer asks before every vault event. With a
       browser extension or bunker, the extension signs and its own permissions decide: if it was
@@ -55,7 +55,7 @@
 
     <script src="../site-config.js"></script>
     <script>
-      (function () {
+      (() => {
         const q = new URLSearchParams(location.search);
         const clientId = q.get("clientId") ?? window.NOSTR_SHARD_SITE.portalClientId;
         // The bridge from the same signer it talks to: the site's signer, or
@@ -71,7 +71,7 @@
         }
         window.TEST_CONFIG = { bunkerOrigin: bunker, clientId: clientId === "none" ? undefined : clientId };
         const s = document.createElement("script");
-        s.src = bunker + "/nostr-bridge.js"; // static-src-ok: same origin only, checked above
+        s.src = `${bunker}/nostr-bridge.js`; // static-src-ok: same origin only, checked above
         s.onload = () => window.dispatchEvent(new Event("bridge-loaded"));
         document.head.appendChild(s);
       })();
@@ -79,8 +79,8 @@
     <script>
       const logEl = document.getElementById("log");
       const log = (label, value) => {
-        const text = value instanceof Error ? "ERROR " + value.message : JSON.stringify(value, null, 2);
-        logEl.textContent = `[${new Date().toLocaleTimeString()}] ${label}: ${text}\n` + logEl.textContent;
+        const text = value instanceof Error ? `ERROR ${value.message}` : JSON.stringify(value, null, 2);
+        logEl.textContent = `[${new Date().toLocaleTimeString()}] ${label}: ${text}\n${logEl.textContent}`;
       };
       const run = (label, f) => async () => {
         log(label, "waiting… (answer in the signer widget if it asks)");
@@ -90,7 +90,7 @@
       window.addEventListener("bridge-loaded", async () => {
         NostrBridge.onAuthChange(({ loggedIn, pubkey }) => {
           document.getElementById("status").textContent = loggedIn
-            ? "Signed in as " + pubkey + " — app id is " + location.origin
+            ? `Signed in as ${pubkey} — app id is ${location.origin}`
             : "Not signed in: use the widget's Sign in.";
         });
         window.addEventListener("message", (e) => {

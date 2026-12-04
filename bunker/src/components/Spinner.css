@@ -1,0 +1,26 @@
+/* ── Loading spinner ── */
+/* Only shown on first load, while the iframe is still button/avatar sized, so it
+   takes the sign-in button's shape and colour instead of a blank white box. */
+#loading-overlay {
+  position: fixed;
+  inset: 8px 6px;
+  background: var(--np-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  border-radius: var(--np-radius-sm);
+}
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid color-mix(in srgb, var(--np-color-on-primary) 35%, transparent);
+  border-top-color: var(--np-color-on-primary);
+  border-radius: var(--np-radius-full);
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

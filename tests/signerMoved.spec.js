@@ -19,7 +19,7 @@ test('an old bridge framing the moved page logs SIGNER_MOVED and reports signed 
     '/',
     `<!doctype html><html><head><script src="${BUNKER}/nostr-bridge.js"></script></head><body></body></html>`
   );
-  await page.goto(APP + '/');
+  await page.goto(`${APP}/`);
   const started = Date.now();
   await page.evaluate((bunkerOrigin) => {
     window.states = [];

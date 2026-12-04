@@ -28,12 +28,39 @@ export async function issueChallenge(env, clientId, registrantHex) {
   return nonce;
 }
 
+const fail = (error, status = 400) => ({ error, status });
+
+/** Why the signed event doesn't answer `nonce` for this registrant; null if it does. */
+function signedEventProblem(signedEvent, registrantHex, nonce) {
+  const required = ['id', 'pubkey', 'sig', 'kind', 'content', 'created_at'];
+  if (required.some((field) => !signedEvent?.[field] && signedEvent?.[field] !== 0)) {
+    return fail(`signedEvent is missing required NIP-01 fields (${required.join(', ')})`);
+  }
+  const { pubkey, kind, content, created_at } = signedEvent;
+  if (pubkey !== registrantHex)
+    return fail('signedEvent is signed by another key than the npub', 403);
+  if (kind !== PROOF_KIND) return fail(`signedEvent must be kind ${PROOF_KIND}`);
+  const ageSec = Math.floor(Date.now() / 1000) - created_at;
+  if (ageSec > NONCE_TTL_SEC || ageSec < -30) {
+    return fail('signedEvent created_at is outside the acceptable time window (±5 min)');
+  }
+  if (content !== nonce) return fail('signedEvent content does not match the issued nonce');
+  return hasValidSignature(signedEvent) ? null : fail('signedEvent signature is invalid', 403);
+}
+
+function hasValidSignature(event) {
+  try {
+    return verifyEvent(event);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Checks a signed answer to the challenge for (clientId, registrant), and
  * consumes the nonce when it holds. Returns { ok: true } or { error, status }.
  */
 export async function verifyOwnershipProof(env, clientId, registrantHex, nonce, signedEvent) {
-  const fail = (error, status = 400) => ({ error, status });
   if (typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce))
     return fail('nonce does not match the issued challenge');
   const key = nonceKey(clientId, registrantHex, nonce);
@@ -48,25 +75,8 @@ export async function verifyOwnershipProof(env, clientId, registrantHex, nonce, 
   }
   if (nonce !== record.nonce) return fail('nonce does not match the issued challenge');
 
-  const { id, pubkey, sig, kind, content, created_at } = signedEvent ?? {};
-  if (!id || !pubkey || !sig || kind === undefined || content === undefined || !created_at) {
-    return fail(
-      'signedEvent is missing required NIP-01 fields (id, pubkey, sig, kind, content, created_at)'
-    );
-  }
-  if (pubkey !== registrantHex)
-    return fail('signedEvent is signed by another key than the npub', 403);
-  if (kind !== PROOF_KIND) return fail(`signedEvent must be kind ${PROOF_KIND}`);
-  const ageSec = Math.floor(Date.now() / 1000) - created_at;
-  if (ageSec > NONCE_TTL_SEC || ageSec < -30) {
-    return fail('signedEvent created_at is outside the acceptable time window (±5 min)');
-  }
-  if (content !== record.nonce) return fail('signedEvent content does not match the issued nonce');
-  let valid = false;
-  try {
-    valid = verifyEvent(signedEvent);
-  } catch (_) {}
-  if (!valid) return fail('signedEvent signature is invalid', 403);
+  const problem = signedEventProblem(signedEvent, registrantHex, nonce);
+  if (problem) return problem;
 
   await env.CHALLENGES_KV.delete(key); // one-time use
   return { ok: true };

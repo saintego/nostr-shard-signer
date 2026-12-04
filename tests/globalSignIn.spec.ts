@@ -6,14 +6,21 @@ import { checkOpener } from '../bunker/src/lib/globalPopup.ts';
 import { grantForSite, keyMaterialFromSecret } from '../bunker/src/lib/identity.ts';
 import { isExpired, parseSiteCache, CACHE_LIFETIME_MS } from '../bunker/src/lib/siteCache.ts';
 
-const vectors = JSON.parse(readFileSync(new URL('../bunker/src/lib/derive.vectors.json', import.meta.url), 'utf8'));
+const vectors = JSON.parse(
+  readFileSync(new URL('../bunker/src/lib/derive.vectors.json', import.meta.url), 'utf8')
+);
 const bytes = (h: string) => new Uint8Array(Buffer.from(h, 'hex'));
 
 const SIGNER = '/nostr-shard-signer/signer.html';
 const SITE = 'https://example.com';
 
 /** A same-origin opener as the popup sees it. */
-const opener = (o: { path?: string; framed?: boolean; ancestor?: string | null; crossOrigin?: boolean }) => {
+const opener = (o: {
+  path?: string;
+  framed?: boolean;
+  ancestor?: string | null;
+  crossOrigin?: boolean;
+}) => {
   const self = {} as Window;
   const loc = {
     pathname: o.path ?? SIGNER,
@@ -38,18 +45,25 @@ test.describe('checkOpener', () => {
 
   test('refuses other openers', () => {
     expect(checkOpener(null, SITE, SIGNER).ok).toBe(false);
-    expect(checkOpener(opener({ crossOrigin: true }), SITE, SIGNER).reason).toBe('opener on another origin');
-    // Another page on the signer's origin (before #60: the portal, examples, other projects).
-    expect(checkOpener(opener({ path: '/nostr-shard-signer/examples/evolustr.html' }), SITE, SIGNER).reason).toBe(
-      'opener is not the signer'
+    expect(checkOpener(opener({ crossOrigin: true }), SITE, SIGNER).reason).toBe(
+      'opener on another origin'
     );
+    // Another page on the signer's origin (before #60: the portal, examples, other projects).
+    expect(
+      checkOpener(opener({ path: '/nostr-shard-signer/examples/evolustr.html' }), SITE, SIGNER)
+        .reason
+    ).toBe('opener is not the signer');
     // The signer page opened top-level, not as a widget on a site.
-    expect(checkOpener(opener({ framed: false }), SITE, SIGNER).reason).toBe('opener is not embedded in a site');
+    expect(checkOpener(opener({ framed: false }), SITE, SIGNER).reason).toBe(
+      'opener is not embedded in a site'
+    );
     // A widget on another site asking for this one.
     expect(checkOpener(opener({ ancestor: 'https://evil.example' }), SITE, SIGNER).reason).toBe(
       'the site does not match the widget'
     );
-    expect(checkOpener(opener({ ancestor: null }), 'https://example.com/path', SIGNER).reason).toBe('not an origin');
+    expect(checkOpener(opener({ ancestor: null }), 'https://example.com/path', SIGNER).reason).toBe(
+      'not an origin'
+    );
   });
 });
 
@@ -65,7 +79,9 @@ test('grantForSite: identity 0 and the site store key from the frozen vectors; t
   expect(grant.active).toBe(v.identities[0].pubkey);
   expect(grant.storeKey).toBe(site.storeKey);
   expect(login.every((b) => b === 0)).toBe(true);
-  expect(getPublicKey(keyMaterialFromSecret(identity?.secretKey ?? '').privateKeyBytes)).toBe(identity?.pubkey);
+  expect(getPublicKey(keyMaterialFromSecret(identity?.secretKey ?? '').privateKeyBytes)).toBe(
+    identity?.pubkey
+  );
 });
 
 test('site cache: only well-formed caches are used, and they expire', () => {

@@ -9,6 +9,7 @@ export const confirmViewMessages = defineMessages('confirmView', {
   waitingOne: '1 more request waiting',
   waitingMany: '{count} more requests waiting',
   chatTitle: 'Let {site} read and send your private chats?',
-  chatSummary: '{site} sees the messages people sent you and the ones you sent, and can send messages as you.',
+  chatSummary:
+    '{site} sees the messages people sent you and the ones you sent, and can send messages as you.',
   chatRemember: 'Don’t ask again for private chats on this site',
 });

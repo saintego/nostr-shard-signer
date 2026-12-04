@@ -37,10 +37,10 @@
       </select>
     </label>
     <!-- Optional: your own buttons. The floating widget's "Sign in" works too. -->
-    <button id="login" hidden>Sign in</button>
-    <button id="logout" hidden>Sign out</button>
+    <button type="button" id="login" hidden>Sign in</button>
+    <button type="button" id="logout" hidden>Sign out</button>
     <textarea id="note" rows="3" cols="40">Hello Nostr!</textarea>
-    <button id="publish" disabled>Publish note</button>
+    <button type="button" id="publish" disabled>Publish note</button>
 
     <script type="module">
       import { SimplePool } from "https://cdn.jsdelivr.net/npm/nostr-tools@2/+esm";
@@ -54,7 +54,7 @@
       // Called with the current state once it is known (including a session
       // restored on load), then on every sign-in / sign-out.
       NostrBridge.onAuthChange(({ loggedIn, pubkey }) => {
-        statusEl.textContent = loggedIn ? "Signed in as " + pubkey : "Not signed in.";
+        statusEl.textContent = loggedIn ? `Signed in as ${pubkey}` : "Not signed in.";
         publishBtn.disabled = !loggedIn;
         loginBtn.hidden = loggedIn;
         logoutBtn.hidden = !loggedIn;
@@ -64,7 +64,7 @@
       // origin === "" marks events dispatched by the bridge itself.
       window.addEventListener("message", (e) => {
         if (e.origin === "" && e.data?.type === "SIGNER_ERROR")
-          statusEl.textContent = e.data.message + " " + e.data.hint;
+          statusEl.textContent = `${e.data.message} ${e.data.hint}`;
       });
 
       document.getElementById("theme").addEventListener("change", (e) => {
@@ -90,7 +90,7 @@
         const pool = new SimplePool();
         await Promise.any(pool.publish(RELAYS, signed));
         pool.close(RELAYS);
-        statusEl.textContent = "Published " + signed.id;
+        statusEl.textContent = `Published ${signed.id}`;
       });
     </script>
   </body>

@@ -1,0 +1,16 @@
+import { useMessages } from '../lib/useMessages';
+import { profileModalMessages } from './ProfileModalMessages';
+
+/** "Open in a new tab" (#90, #73 D24): an opt-in tool for careful users. */
+export function OpenInTab({ onOpenTab }: { onOpenTab?: () => void }) {
+  const m = useMessages(profileModalMessages);
+  if (!onOpenTab) return null;
+  return (
+    <p className="np-hint">
+      {m.openInTabHint}{' '}
+      <button type="button" className="np-button np-text np-small" onClick={onOpenTab}>
+        {m.openInTab}
+      </button>
+    </p>
+  );
+}

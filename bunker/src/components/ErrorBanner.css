@@ -1,0 +1,32 @@
+/* ErrorBanner: layout only. */
+#error-banner {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--np-space-2);
+  padding: var(--np-space-6);
+  background: var(--np-color-surface);
+  border-radius: var(--np-radius-lg);
+  text-align: center;
+  overflow-y: auto;
+}
+#error-banner .err-close {
+  position: absolute;
+  top: var(--np-space-2);
+  right: var(--np-space-2);
+  font-size: var(--np-text-lg);
+}
+#error-banner .err-icon {
+  font-size: var(--np-text-2xl);
+}
+#error-banner p {
+  color: var(--np-color-error);
+  font-weight: 700;
+}
+#error-banner small {
+  font-size: var(--np-text-sm);
+  color: var(--np-color-on-surface-variant);
+}

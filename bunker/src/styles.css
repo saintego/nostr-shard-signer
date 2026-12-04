@@ -1,14 +1,17 @@
-/* The signer's own rules, on the shared tokens of @nostr-post/ui (vendored;
-   see AGENTS.md, Styling). Rules move into per-component style modules as
-   components are touched. TODO(#97): font sizes 13, 15, 20, 22 and 32px have no
-   token yet; spacing still in px. */
+/* Layout several views share. The look comes from the np-* primitives and
+   --np-* tokens of @nostr-post/ui (vendored; AGENTS.md, Styling). Sizes in px
+   are the ones nostr-bridge.js gives the frame: the 48px avatar, the Sign in
+   button with its margins. */
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, sans-serif;
+  font-family: var(--np-font-family);
+  font-size: var(--np-text-md);
   background: transparent;
   overflow: hidden;
   display: flex;
@@ -21,71 +24,42 @@ body {
 }
 
 /* ── View system ── */
-.view { display: none; width: 100%; min-height: 100%; }
-.view.active { display: flex; flex-direction: column; align-items: center; }
+.view {
+  display: none;
+  width: 100%;
+  min-height: 100%;
+}
+.view.active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 
-/* ── Login Button View ── */
+/* ── Sign in button ── */
 #view-button {
   padding: 6px;
-  gap: 8px;
   justify-content: center;
 }
-
 .login-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 20px;
-  border: none;
-  border-radius: var(--np-radius-sm);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  background: var(--np-color-primary);
-  color: var(--np-color-on-primary);
   width: 100%;
-  justify-content: center;
-  transition: background 0.15s;
-  white-space: nowrap;
-}
-.login-btn:hover { background: color-mix(in srgb, var(--np-color-primary) 88%, black); }
-.login-btn:active { background: color-mix(in srgb, var(--np-color-primary) 76%, black); }
-.login-btn img { width: 22px; height: 22px; border-radius: var(--np-radius-full); flex-shrink: 0; }
-
-/* Large social grid */
-.social-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  width: 100%;
-}
-.social-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border: 1px solid var(--np-color-outline-variant);
+  height: 40px;
   border-radius: var(--np-radius-sm);
-  background: var(--np-color-surface);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s;
-  white-space: nowrap;
+  font-size: var(--np-text-lg);
 }
-.social-btn:hover { background: var(--np-color-surface-container); }
-.social-btn img { width: 18px; height: 18px; flex-shrink: 0; }
 
-/* ── Avatar View ── */
+/* ── Avatar ── */
 #view-avatar {
+  position: relative;
   width: 48px;
   height: 48px;
   cursor: pointer;
   justify-content: center;
   outline: none;
 }
-#view-avatar:focus-visible { box-shadow: 0 0 0 2px var(--np-color-primary); border-radius: var(--np-radius-full); }
-#view-avatar { position: relative; }
+#view-avatar:focus-visible {
+  box-shadow: var(--np-focus-ring);
+  border-radius: var(--np-radius-full);
+}
 .avatar-dot {
   position: absolute;
   top: 1px;
@@ -104,7 +78,7 @@ body {
   object-fit: cover;
 }
 
-/* ── Modal / Profile / Export / Confirm shared ── */
+/* ── Cards: profile, export, prompts ── */
 .modal-view,
 #view-confirm,
 #view-export {
@@ -112,365 +86,60 @@ body {
   inset: 0;
   background: var(--np-color-surface);
   border-radius: var(--np-radius-lg);
-  padding: 18px 16px;
+  padding: var(--np-space-4);
   overflow-y: auto;
-  gap: 12px;
+  gap: var(--np-space-3);
 }
-
+.modal-view > *,
+#view-confirm > *,
+#view-export > * {
+  flex-shrink: 0;
+  width: 100%;
+}
 .modal-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  gap: var(--np-space-2);
 }
-.modal-header h3 { font-size: var(--np-text-lg); font-weight: 700; color: var(--np-color-on-surface); }
-.close-btn {
-  background: none;
-  border: none;
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-  color: var(--np-color-on-surface-variant);
-  padding: 2px 6px;
-  border-radius: var(--np-radius-xs);
-}
-.close-btn:hover { background: var(--np-color-surface-container); }
-.back-btn {
-  background: none;
-  border: none;
-  font-size: var(--np-text-xl);
-  cursor: pointer;
-  color: var(--np-color-on-surface-variant);
-  padding: 2px 8px;
-  border-radius: var(--np-radius-xs);
-}
-.back-btn:hover { background: var(--np-color-surface-container); }
-
-/* ── Tab bar ── */
-.tab-bar {
-  display: flex;
-  gap: 4px;
-  width: 100%;
-  border-bottom: 1px solid var(--np-color-outline-variant);
-  padding-bottom: 0;
-}
-.tab-btn {
+.modal-header h3 {
   flex: 1;
-  padding: 8px 4px;
-  border: none;
-  background: none;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--np-color-on-surface-variant);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: color 0.15s, border-color 0.15s;
-}
-.tab-btn:hover { color: var(--np-color-on-surface); }
-.tab-btn.active { color: var(--np-color-primary); border-bottom-color: var(--np-color-primary); font-weight: 600; }
-
-.tab-content {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-}
-
-/* ── Form fields ── */
-.field-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-}
-.field-row label {
-  font-size: var(--np-text-xs);
+  font-size: var(--np-text-lg);
   font-weight: 700;
-  color: var(--np-color-on-surface-variant);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
-.field-row input,
-.field-row textarea {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--np-color-outline-variant);
-  border-radius: var(--np-radius-sm);
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.15s;
-  font-family: inherit;
-  resize: vertical;
+.modal-header .np-icon-button {
+  font-size: var(--np-text-lg);
 }
-.field-row input:focus,
-.field-row textarea:focus { border-color: var(--np-color-primary); box-shadow: 0 0 0 2px var(--np-color-primary-container); }
-
-/* ── Key display ── */
-.key-section {
+.modal-actions {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-}
-.key-section label {
-  font-size: var(--np-text-xs);
-  font-weight: 700;
-  color: var(--np-color-on-surface-variant);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.key-row {
-  display: flex;
-  gap: 8px;
+  gap: var(--np-space-2);
   align-items: center;
-  width: 100%;
 }
-.key-display {
+.modal-actions .np-button {
   flex: 1;
-  font-size: var(--np-text-xs);
-  padding: 6px 8px;
+}
+
+/* ── Keys and relays: a value in a box, with its buttons ── */
+.key-row,
+.relay-row {
+  display: flex;
+  gap: var(--np-space-2);
+  align-items: center;
+}
+.key-display,
+.relay-url {
+  flex: 1;
+  min-width: 0;
+  padding: var(--np-space-2);
   background: var(--np-color-surface-container-low);
   border: 1px solid var(--np-color-outline-variant);
-  border-radius: 6px;
+  border-radius: var(--np-radius-xs);
+  font-family: var(--np-font-family-mono);
+  font-size: var(--np-text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.key-display {
   user-select: all;
   cursor: pointer;
-  font-family: "SFMono-Regular", Consolas, monospace;
-  min-width: 0;
 }
-.copy-btn {
-  padding: 6px 10px;
-  border: 1px solid var(--np-color-outline-variant);
-  border-radius: 6px;
-  background: var(--np-color-surface);
-  font-size: var(--np-text-xs);
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.copy-btn:hover { background: var(--np-color-surface-container); }
-
-/* ── Buttons ── */
-.action-btn {
-  width: 100%;
-  padding: 10px 16px;
-  border-radius: var(--np-radius-sm);
-  border: none;
-  font-size: var(--np-text-md);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-/* A guarded button waiting to arm (src/lib/clickGuard.ts): no opacity, filter or
-   transform, or the browser could never vouch that it is visible. */
-.action-btn[data-armed="false"]:disabled,
-.copy-btn[data-armed="false"]:disabled { opacity: 1; cursor: progress; }
-.btn-primary[data-armed="false"]:disabled { background: color-mix(in srgb, var(--np-color-primary) 55%, var(--np-color-surface)); }
-.btn-secondary[data-armed="false"]:disabled,
-.copy-btn[data-armed="false"]:disabled { color: var(--np-color-outline); }
-.btn-primary { background: var(--np-color-primary); color: var(--np-color-on-primary); }
-.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--np-color-primary) 88%, black); }
-.btn-danger { background: var(--np-color-error-container); color: var(--np-color-error); }
-.btn-danger:hover:not(:disabled) { background: var(--np-color-error-container); }
-.btn-secondary { background: var(--np-color-surface-container); color: var(--np-color-on-surface); }
-.btn-secondary:hover:not(:disabled) { background: var(--np-color-outline-variant); }
-
-/* ── Modal action rows ── */
-.modal-actions {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  align-items: center;
-}
-.modal-actions .action-btn { flex: 1; }
-.save-msg { font-size: var(--np-text-sm); color: var(--np-color-success); white-space: nowrap; }
-
-/* ── Confirmation view ── */
-#view-confirm {
-  gap: 14px;
-  justify-content: center;
-}
-#view-confirm h3 { font-size: 15px; font-weight: 700; color: var(--np-color-on-surface); width: 100%; }
-#confirm-detail {
-  font-size: var(--np-text-xs);
-  background: var(--np-color-surface-container-low);
-  border: 1px solid var(--np-color-outline-variant);
-  border-radius: var(--np-radius-sm);
-  padding: 10px;
-  width: 100%;
-  max-height: 220px;
-  overflow-y: auto;
-  white-space: pre-wrap;
-  word-break: break-all;
-  color: var(--np-color-on-surface);
-  font-family: "SFMono-Regular", Consolas, monospace;
-}
-.confirm-site { font-size: var(--np-text-sm); color: var(--np-color-on-surface-variant); width: 100%; }
-.confirm-summary { font-size: 13px; color: var(--np-color-on-surface); width: 100%; overflow-wrap: anywhere; }
-.confirm-warning {
-  font-size: var(--np-text-sm);
-  color: var(--np-color-on-warning-container);
-  background: var(--np-color-warning-container);
-  border: 1px solid color-mix(in srgb, var(--np-color-warning) 40%, var(--np-color-surface));
-  border-radius: var(--np-radius-sm);
-  padding: 8px 10px;
-  width: 100%;
-}
-.confirm-details { width: 100%; font-size: var(--np-text-sm); color: var(--np-color-on-surface-variant); }
-.confirm-details summary { cursor: pointer; margin-bottom: 6px; }
-.confirm-waiting { font-size: var(--np-text-sm); color: var(--np-color-on-surface-variant); width: 100%; text-align: center; }
-.confirm-actions { display: flex; gap: 10px; width: 100%; }
-.confirm-actions button { flex: 1; }
-
-/* ── Key Export view ── */
-#view-export { gap: 14px; }
-.backup-intro { font-size: 13px; color: var(--np-color-on-surface); line-height: 1.5; width: 100%; }
-.key-section input[type="password"] {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--np-color-outline-variant);
-  border-radius: var(--np-radius-sm);
-  font-size: 13px;
-  outline: none;
-  font-family: inherit;
-}
-.key-section input[type="password"]:focus { border-color: var(--np-color-primary); box-shadow: 0 0 0 2px var(--np-color-primary-container); }
-.backup-error { font-size: var(--np-text-sm); color: var(--np-color-error); }
-.backup-banner {
-  width: 100%;
-  padding: 10px 12px;
-  background: var(--np-color-warning-container);
-  border: 1px solid var(--np-color-warning);
-  border-radius: var(--np-radius-sm);
-  font-size: 13px;
-  color: var(--np-color-on-warning-container);
-  line-height: 1.5;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.backup-banner-actions { display: flex; gap: 8px; }
-.backup-banner-actions .action-btn { flex: 1; }
-.export-warning {
-  width: 100%;
-  padding: 10px 12px;
-  background: var(--np-color-warning-container);
-  border: 1px solid var(--np-color-warning);
-  border-radius: var(--np-radius-sm);
-  font-size: var(--np-text-sm);
-  color: var(--np-color-on-warning-container);
-  line-height: 1.5;
-}
-
-/* ── Settings ── */
-.settings-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-.settings-section h4 {
-  font-size: var(--np-text-sm);
-  font-weight: 700;
-  color: var(--np-color-on-surface);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.settings-hint { font-size: var(--np-text-xs); color: var(--np-color-outline); }
-.checkbox-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--np-color-on-surface);
-  cursor: pointer;
-}
-.checkbox-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--np-color-primary); }
-.relay-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  background: var(--np-color-surface-container-low);
-  border: 1px solid var(--np-color-outline-variant);
-  border-radius: 6px;
-}
-.relay-url { flex: 1; font-size: var(--np-text-xs); font-family: monospace; color: var(--np-color-on-surface); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.relay-remove { background: none; border: none; color: var(--np-color-outline); cursor: pointer; font-size: var(--np-text-sm); flex-shrink: 0; }
-.relay-remove:hover { color: var(--np-color-error); }
-.relay-add-row { display: flex; gap: 8px; width: 100%; }
-.relay-add-row input { flex: 1; padding: 7px 10px; border: 1px solid var(--np-color-outline-variant); border-radius: var(--np-radius-sm); font-size: var(--np-text-sm); font-family: monospace; outline: none; }
-.relay-add-row input:focus { border-color: var(--np-color-primary); box-shadow: 0 0 0 2px var(--np-color-primary-container); }
-.relay-add-row .action-btn { width: auto; padding: 7px 14px; font-size: 13px; flex-shrink: 0; }
-
-/* ── Error Banner ── */
-#error-banner {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: var(--np-color-surface);
-  border-radius: var(--np-radius-lg);
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 10px;
-  padding: 24px;
-  text-align: center;
-  overflow-y: auto;
-}
-#error-banner.active { display: flex; }
-#error-banner .err-close {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  border: none;
-  background: none;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--np-color-on-surface-variant);
-  cursor: pointer;
-  padding: 4px 8px;
-}
-#error-banner .err-close:hover { color: var(--np-color-on-surface); }
-.login-btn.error-pill { background: var(--np-color-error); justify-content: center; }
-.login-btn.error-pill:hover { background: color-mix(in srgb, var(--np-color-error) 85%, black); }
-#error-banner .err-icon { font-size: 32px; }
-#error-banner p { font-size: var(--np-text-md); color: var(--np-color-error); font-weight: 700; }
-#error-banner small { font-size: var(--np-text-sm); color: var(--np-color-on-surface-variant); line-height: 1.5; }
-
-/* ── Loading spinner ── */
-/* Only shown on first load, while the iframe is still button/avatar sized, so it
-   takes the sign-in button's shape and colour instead of a blank white box. */
-#loading-overlay {
-  position: fixed;
-  inset: 8px 6px;
-  background: var(--np-color-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  border-radius: var(--np-radius-sm);
-}
-.spinner {
-  width: 22px; height: 22px;
-  border: 3px solid color-mix(in srgb, var(--np-color-on-primary) 35%, transparent);
-  border-top-color: var(--np-color-on-primary);
-  border-radius: var(--np-radius-full);
-  animation: spin 0.75s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* ── Passkey popup (top-level page, not the iframe) ── */
-body.popup-page { background: var(--np-color-surface); overflow: auto; }
-.popup-view { position: static !important; max-width: 420px; min-height: 100vh; margin: 0 auto; justify-content: center; }
-
-/* ── Evolustr app keys (Settings) ── */
-.evolustr-app-row { justify-content: space-between; }
-.evolustr-status { font-size: 13px; color: var(--np-color-on-surface); }
-.evolustr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.evolustr-actions .action-btn { width: auto; padding: 7px 14px; font-size: 13px; }
-.evolustr-forget { width: auto; padding: 4px 10px; font-size: var(--np-text-sm); flex-shrink: 0; }

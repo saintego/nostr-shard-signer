@@ -22,7 +22,8 @@ export function SignerTabView() {
   const [status, setStatus] = useState<TabStatus>({ state: 'waiting' });
   useEffect(() => serveSignerTab(location.pathname, setStatus), []);
   useEffect(() => {
-    document.title = status.state === 'connected' ? format(m.connected, { site: hostOf(status.site) }) : m.title;
+    document.title =
+      status.state === 'connected' ? format(m.connected, { site: hostOf(status.site) }) : m.title;
   }, [status, m]);
 
   if (status.state === 'connected') {

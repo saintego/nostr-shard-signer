@@ -5,9 +5,9 @@ import './LoadingOverlay.css';
  * between sign-in steps (#212), at whatever size the widget has then.
  */
 export function LoadingOverlay({ onCard = false }: { onCard?: boolean }) {
-    return (
-        <div id="loading-overlay" className={onCard ? 'loading-on-card np-card' : undefined}>
-            <div className="spinner" />
-        </div>
-    );
+  return (
+    <div id="loading-overlay" className={onCard ? 'loading-on-card np-card' : undefined}>
+      <div className="spinner" />
+    </div>
+  );
 }

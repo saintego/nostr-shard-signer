@@ -28,13 +28,21 @@ export const REFRESH_COOKIE = 'refresh_token';
  * The site's own sign-in (an own clientId, or today's shared sign-in): Web3Auth's
  * default names, so sessions from before this change stay signed in.
  */
-export const SITE_SESSION: SessionNames = { sessionKey: 'auth_store', statePrefix: '', stateIn: 'local' };
+export const SITE_SESSION: SessionNames = {
+  sessionKey: 'auth_store',
+  statePrefix: '',
+  stateIn: 'local',
+};
 
 /**
  * The global sign-in (#80): its own names, so ending it never ends the site's
  * session, and its state only for the tab.
  */
-export const GLOBAL_SESSION: SessionNames = { sessionKey: 'auth_store_global', statePrefix: 'w3a_global_', stateIn: 'session' };
+export const GLOBAL_SESSION: SessionNames = {
+  sessionKey: 'auth_store_global',
+  statePrefix: 'w3a_global_',
+  stateIn: 'session',
+};
 
 /** The storage a session can be in (the page's, or a fake in tests). */
 export interface SessionEnv {
@@ -46,7 +54,8 @@ export interface SessionEnv {
   readonly expireCookie: (name: string) => void;
 }
 
-const stateStore = (names: SessionNames, env: SessionEnv) => (names.stateIn === 'session' ? env.session : env.local);
+const stateStore = (names: SessionNames, env: SessionEnv) =>
+  names.stateIn === 'session' ? env.session : env.local;
 const stateKey = (names: SessionNames) => names.statePrefix + WEB3AUTH_STATE_KEY;
 const tokenKeys = (names: SessionNames) => TOKEN_KEYS.map((k) => `${names.sessionKey}:${k}`);
 const refreshCookie = (names: SessionNames) => `${names.sessionKey}:${REFRESH_COOKIE}`;
@@ -96,7 +105,7 @@ export const browserSessionEnv = (): SessionEnv => ({
 export async function endSession(
   logout: (() => Promise<void>) | null,
   names: SessionNames,
-  env: SessionEnv = browserSessionEnv(),
+  env: SessionEnv = browserSessionEnv()
 ): Promise<void> {
   try {
     await logout?.();
@@ -113,7 +122,7 @@ export async function endSession(
  */
 export async function sweepGlobalSession(
   logout: (() => Promise<void>) | null = null,
-  env: SessionEnv = browserSessionEnv(),
+  env: SessionEnv = browserSessionEnv()
 ): Promise<string[]> {
   const found = findSession(GLOBAL_SESSION, env);
   if (found.length > 0) await endSession(logout, GLOBAL_SESSION, env);

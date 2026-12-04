@@ -9,6 +9,7 @@ import { SharedSignInSheet } from './components/SharedSignInSheet';
 import { recordBackup } from './lib/backup';
 import { keyMaterialFromSecret } from './lib/identity';
 import type { Provider } from './lib/popupLogin';
+import { setupErrorMessages } from './lib/setupErrorMessages';
 import {
   restoreSharedSession,
   type SharedSession,
@@ -17,6 +18,7 @@ import {
   switchSharedIdentity,
 } from './lib/sharedSignIn';
 import { type CacheSlot, SHARED_SLOT } from './lib/siteCache';
+import { useMessages } from './lib/useMessages';
 import type { KeyMaterial } from './lib/web3auth';
 import { useInlineSignIn } from './useInlineSignIn';
 
@@ -67,6 +69,7 @@ export function useSharedSignIn({
   signInUi,
   provider,
 }: Deps) {
+  const m = useMessages(setupErrorMessages);
   const [sheetOpen, setSheetOpen] = useState(false);
   // The inline sign-in's prewarm, set below (restore is defined before it).
   const prewarmRef = useRef(() => {});
@@ -115,12 +118,12 @@ export function useSharedSignIn({
   /** A failed sign-in, backup or manage; a failed manage keeps the current session. */
   const failed = useCallback(
     (e: unknown, managing: boolean) => {
-      const failure = signInFailure((e as Error)?.message ?? '');
+      const failure = signInFailure((e as Error)?.message ?? '', m);
       if (failure === 'sign-out') return onSignOut();
       if (!managing) showButton();
       if (failure !== 'quiet') onError(failure.title, failure.message, failure.code);
     },
-    [onSignOut, showButton, onError]
+    [onSignOut, showButton, onError, m]
   );
 
   /**

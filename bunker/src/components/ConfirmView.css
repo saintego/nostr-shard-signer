@@ -1,0 +1,43 @@
+/* Prompts (ConfirmView, EvolustrPromptView, ReviewInPopupView): layout only. */
+#view-confirm {
+  /* "safe": a prompt taller than the card starts at its top, not above it. */
+  justify-content: safe center;
+}
+#view-confirm h3 {
+  font-size: var(--np-text-lg);
+  font-weight: 700;
+}
+#confirm-detail {
+  font-size: var(--np-text-xs);
+  background: var(--np-color-surface-container-low);
+  border: 1px solid var(--np-color-outline-variant);
+  border-radius: var(--np-radius-sm);
+  padding: var(--np-space-2);
+  max-height: 220px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--np-font-family-mono);
+}
+.confirm-summary {
+  overflow-wrap: anywhere;
+}
+.confirm-details {
+  font-size: var(--np-text-sm);
+  color: var(--np-color-on-surface-variant);
+}
+.confirm-details summary {
+  cursor: pointer;
+  margin-bottom: var(--np-space-1);
+}
+.confirm-waiting {
+  text-align: center;
+}
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--np-space-2);
+}
+.confirm-actions .np-button {
+  flex: 1;
+}

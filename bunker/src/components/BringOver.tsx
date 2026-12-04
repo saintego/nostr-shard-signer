@@ -36,7 +36,7 @@ export function BringOver({ site, onBringOver, broughtOver = false }: Props) {
   return (
     <section className="settings-section">
       <h4>{m.title}</h4>
-      <p className="settings-hint">{format(m.explain, { site })}</p>
+      <p className="np-hint">{format(m.explain, { site })}</p>
       {state === 'done' ? (
         <p className="np-message np-success">{m.done}</p>
       ) : (

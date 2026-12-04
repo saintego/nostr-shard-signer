@@ -29,6 +29,10 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      # Errors fail; warnings (mostly complexity) are the debt left in #97.
+      - name: Lint and formatting
+        run: npm run lint && npm run format:check
+
       # A hook that misses a dependency keeps stale values (the logout of #117):
       # an error. Deliberate exceptions carry a biome-ignore with the reason.
       - name: Lint React hook dependencies

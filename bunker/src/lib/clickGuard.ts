@@ -20,7 +20,10 @@ export const ClickGuardContext = createContext(true);
 
 /** IntersectionObserver v2 (`trackVisibility`, `isVisible`) is available. */
 export function supportsVisibilityTracking(): boolean {
-  return typeof IntersectionObserverEntry !== 'undefined' && 'isVisible' in IntersectionObserverEntry.prototype;
+  return (
+    typeof IntersectionObserverEntry !== 'undefined' &&
+    'isVisible' in IntersectionObserverEntry.prototype
+  );
 }
 
 /** True once a click on `ref` can be trusted to be the user's. */
@@ -41,20 +44,24 @@ export function useClickGuard(ref: RefObject<HTMLElement | null>): boolean {
     // Also fires once right away; resizing the iframe re-arms the delay.
     const resize = new ResizeObserver(arm);
     resize.observe(document.documentElement);
-    const onVisibility = () => { if (document.visibilityState === 'visible') arm(); };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') arm();
+    };
     document.addEventListener('visibilitychange', onVisibility);
 
     let visibility: IntersectionObserver | undefined;
     const el = ref.current;
     if (el && supportsVisibilityTracking()) {
       visibility = new IntersectionObserver(
-        entries => {
-          const last = entries[entries.length - 1] as IntersectionObserverEntry & { isVisible?: boolean };
+        (entries) => {
+          const last = entries[entries.length - 1] as IntersectionObserverEntry & {
+            isVisible?: boolean;
+          };
           const visible = last?.isVisible === true;
           setHidden(!visible);
           if (visible) arm(); // just uncovered: wait before trusting a click
         },
-        { threshold: [1], trackVisibility: true, delay: 100 } as IntersectionObserverInit,
+        { threshold: [1], trackVisibility: true, delay: 100 } as IntersectionObserverInit
       );
       visibility.observe(el);
     }

@@ -42,6 +42,7 @@
    while the panel is open (`w3a-open`): the container stays in the page after
    it closes, and covering the window then swallowed every tap (#125). */
 body.popup-page.w3a-open #w3a-parent-container {
+  /* biome-ignore lint/complexity/noImportantStyles: overrides Web3Auth's inline style */
   position: fixed !important;
   inset: 0;
   z-index: 10;

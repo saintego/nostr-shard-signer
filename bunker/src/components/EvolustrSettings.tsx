@@ -70,33 +70,33 @@ export function EvolustrSettings({
   return (
     <section className="settings-section">
       <h4>{m.title}</h4>
-      <p className="settings-hint">{m.intro}</p>
-      <p className="evolustr-status">{protection}</p>
-      {usesLogin && <p className="settings-hint">{format(m.loginRisk, { who })}</p>}
-      {exposedOnly && <p className="settings-hint">{format(m.exposed, { who })}</p>}
+      <p className="np-hint">{m.intro}</p>
+      <p>{protection}</p>
+      {usesLogin && <p className="np-hint">{format(m.loginRisk, { who })}</p>}
+      {exposedOnly && <p className="np-hint">{format(m.exposed, { who })}</p>}
       {!holdsNsec && <p className="np-message np-warning">{m.extensionSigns}</p>}
       <div className="evolustr-actions">
         <button
           type="button"
-          className="action-btn btn-secondary"
+          className="np-button np-outlined"
           disabled={busy}
           onClick={onAddPasskey}
         >
           {status?.signerPasskey ? m.addAnotherPasskey : m.addPasskey}
         </button>
       </div>
-      {message && <p className="settings-hint">{message}</p>}
+      {message && <p className="np-hint">{message}</p>}
       {apps.length > 0 && (
         <>
-          <p className="settings-hint">{m.appsHint}</p>
+          <p className="np-hint">{m.appsHint}</p>
           {apps.map((app) => (
-            <div key={app} className="relay-row evolustr-app-row">
+            <div key={app} className="relay-row">
               <span className="relay-url" title={app}>
                 {label(app)}
               </span>
               <button
                 type="button"
-                className="action-btn btn-secondary evolustr-forget"
+                className="np-button np-outlined np-small"
                 onClick={() => onForgetApp(app)}
                 aria-label={format(m.forgetLabel, { app })}
               >

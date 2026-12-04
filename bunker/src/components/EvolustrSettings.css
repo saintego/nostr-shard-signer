@@ -1,0 +1,6 @@
+/* EvolustrSettings: layout only. */
+.evolustr-actions {
+  display: flex;
+  gap: var(--np-space-2);
+  flex-wrap: wrap;
+}

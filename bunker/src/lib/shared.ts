@@ -159,3 +159,22 @@ export function sharedClientIdFor(
     parentOrigin
   );
 }
+
+/** Which Web3Auth project a page's sign-in uses, if any. */
+export interface SignInMode {
+  /** The signer's own project: the page passed no clientId. */
+  readonly shared: boolean;
+  readonly clientId: string;
+  /** On the built-in block list: the page would get shared sign-in otherwise (#65). */
+  readonly blockedBuiltIn: boolean;
+}
+
+export function signInMode(pageClientId: string, nostrOnly: boolean, origin: string): SignInMode {
+  const sharedClientId = sharedClientIdFor(pageClientId, nostrOnly, origin);
+  if (sharedClientId) return { shared: true, clientId: sharedClientId, blockedBuiltIn: false };
+  return {
+    shared: false,
+    clientId: nostrOnly ? '' : pageClientId, // Nostr-only pages get no Web3Auth at all
+    blockedBuiltIn: wantsSharedSignIn(pageClientId, nostrOnly),
+  };
+}

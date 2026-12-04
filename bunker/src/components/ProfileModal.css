@@ -1,0 +1,44 @@
+/* ProfileModal: layout only. */
+.tab-bar .np-tab {
+  flex: 1;
+  padding: var(--np-space-2) var(--np-space-1);
+}
+.tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--np-space-3);
+}
+/* As tall as its rows, so Save stays in view. */
+.tab-content textarea.np-input {
+  min-height: 0;
+}
+.backup-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--np-space-2);
+}
+.backup-banner-actions {
+  display: flex;
+  gap: var(--np-space-2);
+}
+.backup-banner-actions .np-button {
+  flex: 1;
+}
+.save-msg {
+  font-size: var(--np-text-sm);
+  color: var(--np-color-success);
+}
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--np-space-2);
+}
+.settings-section h4 {
+  font-size: var(--np-text-md);
+  font-weight: 700;
+}
+.relay-add-row {
+  display: flex;
+  align-items: center;
+  gap: var(--np-space-2);
+}

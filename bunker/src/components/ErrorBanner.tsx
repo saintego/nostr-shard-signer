@@ -1,27 +1,43 @@
+import { useMessages } from '../lib/useMessages';
+import { errorBannerMessages } from './ErrorBannerMessages';
+
 interface Props {
-    msg: string;
-    detail: string;
-    collapsed: boolean;
-    onDismiss: () => void;
-    onExpand: () => void;
+  msg: string;
+  detail: string;
+  collapsed: boolean;
+  onDismiss: () => void;
+  onExpand: () => void;
 }
 
 export function ErrorBanner({ msg, detail, collapsed, onDismiss, onExpand }: Props) {
-    if (collapsed) {
-        return (
-            <div id="view-button" className="view active">
-                <button className="login-btn error-pill" onClick={onExpand} title={detail || msg}>
-                    ⚠️ Sign-in unavailable
-                </button>
-            </div>
-        );
-    }
+  const m = useMessages(errorBannerMessages);
+  if (collapsed) {
     return (
-        <div id="error-banner" className="active">
-            <button className="err-close" onClick={onDismiss} aria-label="Dismiss">×</button>
-            <span className="err-icon">⚠️</span>
-            <p>{msg || 'An unexpected error occurred.'}</p>
-            {detail && <small>{detail}</small>}
-        </div>
+      <div id="view-button" className="view active">
+        <button
+          type="button"
+          className="np-button np-filled np-danger login-btn"
+          onClick={onExpand}
+          title={detail || msg}
+        >
+          ⚠️ {m.unavailable}
+        </button>
+      </div>
     );
+  }
+  return (
+    <div id="error-banner" className="active">
+      <button
+        type="button"
+        className="np-icon-button err-close"
+        onClick={onDismiss}
+        aria-label={m.dismiss}
+      >
+        ×
+      </button>
+      <span className="err-icon">⚠️</span>
+      <p>{msg || m.unexpected}</p>
+      {detail && <small>{detail}</small>}
+    </div>
+  );
 }

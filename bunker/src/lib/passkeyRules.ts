@@ -42,7 +42,8 @@ export interface PasskeyRules {
 
 const isNotAllowed = (e: unknown) => (e as { name?: string })?.name === 'NotAllowedError';
 /** Safari's refusal to create a passkey in a cross-site frame. */
-const isFrameRefusal = (e: unknown) => isNotAllowed(e) && /ancestors/i.test((e as Error)?.message ?? '');
+const isFrameRefusal = (e: unknown) =>
+  isNotAllowed(e) && /ancestors/i.test((e as Error)?.message ?? '');
 
 export function passkeyRules(deps: PasskeyRulesDeps): PasskeyRules {
   const maxRetries = deps.maxRetries ?? 2;
