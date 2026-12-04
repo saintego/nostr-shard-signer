@@ -568,11 +568,14 @@ npm publish --workspace=npm
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsaintego%2Fnostr-shard-signer&project-name=nostr-signer&repository-name=nostr-signer)
 
-The button copies this repository to your GitHub account and deploys the signer only (`vercel.json`: `scripts/assemble-signer.sh`), with no portal or examples on its origin.
+There are two ways. Both deploy the signer only (`vercel.json`: `scripts/assemble-signer.sh`), with no portal or examples on its origin, and both work in a browser:
+
+- **The button (easiest)** copies this repository to your GitHub account and deploys it. The copy can't be synced with this repository; you can [switch to a fork](#update-a-signer-on-vercel) later.
+- **A fork (easy to update)**: [fork this repository](https://github.com/saintego/nostr-shard-signer/fork) on GitHub, then in Vercel choose Add New → Project, pick your fork and deploy. You update it with one button on GitHub.
 
 **Your signer's address** is `https://<project>.vercel.app/nostr-shard-signer`. The address without the path shows a 404: there is no page there. Use a custom domain of its own if you can: the origin holds your users' data, see [#60](https://github.com/saintego/nostr-shard-signer/issues/60).
 
-**Then set up the client ID.** Vercel doesn't ask for it. Create a project of your own in the [Web3Auth dashboard](https://web3auth.io) (Sapphire Mainnet, key export on); where its client ID goes depends on what the signer is for:
+**Then set up the client ID.** The button doesn't ask for it. Create a project of your own in the [Web3Auth dashboard](https://web3auth.io) (Sapphire Mainnet, key export on); where its client ID goes depends on what the signer is for:
 
 | | A. Your own signer, on any site | B. The signer of your own app |
 |---|---|---|
@@ -610,7 +613,19 @@ Load the bridge from your signer and point it there. Vercel needs no settings:
 - `VITE_POPUP_CONFIRM=always`: sensitive prompts in a window on the signer's origin for every site.
 - `VITE_SIGNER_KEY`: the name your users' Evolustr app keys are bound to (default: your signer's origin). Set it before anyone uses app keys, never change it afterwards, and give every origin of your signer the same one.
 
-**Who can obtain your users' keys:** everyone who can change what your Vercel project serves: your GitHub and Vercel accounts, and the build's dependencies. Every push to your copy redeploys it, so protect both accounts with 2FA.
+**Who can obtain your users' keys:** everyone who can change what your Vercel project serves: your GitHub and Vercel accounts, and the build's dependencies. Every push to your copy or fork redeploys it, so protect both accounts with 2FA.
+
+#### Update a signer on Vercel
+
+Your signer doesn't update itself: you decide when, and whether, to take a new version. Updates include security fixes, so ask GitHub to tell you about them: on [this repository](https://github.com/saintego/nostr-shard-signer), choose Watch → Custom → Releases. Important fixes are announced there.
+
+**To update a fork**, open it on GitHub and choose **Sync fork → Update branch**. Vercel deploys it. Your address and settings in Vercel stay, and so do your users' keys, as long as you keep the same client ID. If something breaks, go back to the previous deployment in Vercel → Deployments.
+
+**If you used the button**, switch your Vercel project to a fork once:
+
+1. [Fork this repository](https://github.com/saintego/nostr-shard-signer/fork) on GitHub.
+2. In Vercel, open Project → Settings → Git, disconnect the current repository and connect your fork.
+3. Open Deployments → Create Deployment, enter `main` and deploy.
 
 ### Users with a signer of their own ("Use my own signer")
 
