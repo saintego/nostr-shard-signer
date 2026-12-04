@@ -23,6 +23,14 @@ import { LocaleContext } from './lib/useMessages';
 import './vendor/nostr-post-ui/ui.css';
 import './theme.css';
 import './styles.css';
+// Older component styles, after the shared ones they build on.
+import './components/ConfirmView.css';
+import './components/KeyExportView.css';
+import './components/ProfileModal.css';
+import './components/ErrorBanner.css';
+import './components/Spinner.css';
+import './popupPage.css';
+import './components/EvolustrSettings.css';
 
 const parentOrigin = deriveParentOrigin();
 

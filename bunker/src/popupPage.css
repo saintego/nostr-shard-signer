@@ -1,0 +1,12 @@
+/* ── Passkey popup (top-level page, not the iframe) ── */
+body.popup-page {
+  background: var(--np-color-surface);
+  overflow: auto;
+}
+.popup-view {
+  position: static !important;
+  max-width: 420px;
+  min-height: 100vh;
+  margin: 0 auto;
+  justify-content: center;
+}

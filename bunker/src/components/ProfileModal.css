@@ -1,0 +1,85 @@
+/* ── Settings ── */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.settings-section h4 {
+  font-size: var(--np-text-sm);
+  font-weight: 700;
+  color: var(--np-color-on-surface);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.settings-hint {
+  font-size: var(--np-text-xs);
+  color: var(--np-color-outline);
+}
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--np-color-on-surface);
+  cursor: pointer;
+}
+.checkbox-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--np-color-primary);
+}
+.relay-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  background: var(--np-color-surface-container-low);
+  border: 1px solid var(--np-color-outline-variant);
+  border-radius: 6px;
+}
+.relay-url {
+  flex: 1;
+  font-size: var(--np-text-xs);
+  font-family: monospace;
+  color: var(--np-color-on-surface);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.relay-remove {
+  background: none;
+  border: none;
+  color: var(--np-color-outline);
+  cursor: pointer;
+  font-size: var(--np-text-sm);
+  flex-shrink: 0;
+}
+.relay-remove:hover {
+  color: var(--np-color-error);
+}
+.relay-add-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.relay-add-row input {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid var(--np-color-outline-variant);
+  border-radius: var(--np-radius-sm);
+  font-size: var(--np-text-sm);
+  font-family: monospace;
+  outline: none;
+}
+.relay-add-row input:focus {
+  border-color: var(--np-color-primary);
+  box-shadow: 0 0 0 2px var(--np-color-primary-container);
+}
+.relay-add-row .action-btn {
+  width: auto;
+  padding: 7px 14px;
+  font-size: 13px;
+  flex-shrink: 0;
+}

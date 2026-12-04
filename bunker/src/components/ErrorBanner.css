@@ -1,0 +1,53 @@
+/* ── Error Banner ── */
+#error-banner {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--np-color-surface);
+  border-radius: var(--np-radius-lg);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  overflow-y: auto;
+}
+#error-banner.active {
+  display: flex;
+}
+#error-banner .err-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border: none;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--np-color-on-surface-variant);
+  cursor: pointer;
+  padding: 4px 8px;
+}
+#error-banner .err-close:hover {
+  color: var(--np-color-on-surface);
+}
+.login-btn.error-pill {
+  background: var(--np-color-error);
+  justify-content: center;
+}
+.login-btn.error-pill:hover {
+  background: color-mix(in srgb, var(--np-color-error) 85%, black);
+}
+#error-banner .err-icon {
+  font-size: 32px;
+}
+#error-banner p {
+  font-size: var(--np-text-md);
+  color: var(--np-color-error);
+  font-weight: 700;
+}
+#error-banner small {
+  font-size: var(--np-text-sm);
+  color: var(--np-color-on-surface-variant);
+  line-height: 1.5;
+}

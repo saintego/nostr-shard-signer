@@ -1,0 +1,24 @@
+/* ── Evolustr app keys (Settings) ── */
+.evolustr-app-row {
+  justify-content: space-between;
+}
+.evolustr-status {
+  font-size: 13px;
+  color: var(--np-color-on-surface);
+}
+.evolustr-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.evolustr-actions .action-btn {
+  width: auto;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.evolustr-forget {
+  width: auto;
+  padding: 4px 10px;
+  font-size: var(--np-text-sm);
+  flex-shrink: 0;
+}

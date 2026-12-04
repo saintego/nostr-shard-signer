@@ -74,8 +74,15 @@ test("the base reset sits under nostr-post's layers", () => {
   expect(readFileSync(path.join(root, 'bunker/src/reset.css'), 'utf8')).toMatch(
     /@layer reset\s*\{/
   );
-  const styles = readFileSync(path.join(root, 'bunker/src/styles.css'), 'utf8');
-  expect(styles).not.toMatch(/^\s*\*\s*,?[^{]*\{[^}]*padding:\s*0/m);
+  const src = path.join(root, 'bunker/src');
+  const sheets = readdirSync(src, { recursive: true }).filter(
+    (f) => f.endsWith('.css') && !f.startsWith('vendor') && f !== 'reset.css'
+  );
+  expect(sheets).toContain('styles.css');
+  for (const f of sheets)
+    expect(readFileSync(path.join(src, f), 'utf8'), f).not.toMatch(
+      /^\s*\*\s*,?[^{]*\{[^}]*padding:\s*0/m
+    );
 });
 
 // Web3Auth's container stays in the sign-in window after its panel closes:
