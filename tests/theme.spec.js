@@ -121,6 +121,27 @@ test('an open sign-in panel: told about theme changes; the shadow fits the sheet
   await expect.poll(sizes).toEqual({ frame: before.frame, shadow: before.shadow - 120 });
 });
 
+test('a theme change while signed in asks the user nothing', async ({ page, pages }) => {
+  const signer = await openApp(page, pages); // auto: follows the system
+  await signer.getByRole('button', { name: 'Sign in' }).click();
+  await signer.getByRole('button', { name: 'Fake google' }).click();
+  await signer.getByRole('button', { name: 'Create a new account' }).click();
+  await signer.getByRole('button', { name: 'Continue' }).click();
+  const avatar = signer.getByRole('button', { name: 'Open Nostr profile' });
+  await expect(avatar).toBeVisible({ timeout: 15000 });
+  const changes = [
+    ['the system', () => page.emulateMedia({ colorScheme: 'dark' }), true],
+    ['setTheme()', () => page.evaluate(() => NostrBridge.setTheme('light')), false],
+  ];
+  for (const [by, change, dark] of changes) {
+    await change();
+    await expect.poll(async () => (await signerRoot(page)).dark).toBe(dark);
+    await page.waitForTimeout(500); // a prompt would have replaced the avatar by now
+    await expect(signer.getByText('Approve request?'), by).toHaveCount(0);
+    await expect(avatar, by).toBeVisible();
+  }
+});
+
 test.describe('the system in dark mode', () => {
   test.use({ colorScheme: 'dark' });
 

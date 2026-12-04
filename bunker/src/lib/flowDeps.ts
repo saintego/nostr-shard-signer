@@ -24,7 +24,8 @@ export const flowDeps = (
 ): FlowDeps => ({
   openList: (root, options) =>
     openGlobalList(root, patient ? { syncMs: PATIENT_SYNC_MS, ...options } : options),
-  openCopies: (owner) => openEnvelopeCopies(owner, patient ? { syncMs: PATIENT_SYNC_MS } : {}),
+  openCopies: (owner, options) =>
+    openEnvelopeCopies(owner, patient ? { syncMs: PATIENT_SYNC_MS, ...options } : options),
   query: (filter) =>
     patient
       ? queryRelays(filter, undefined, { all: true, maxMs: PATIENT_READ_MS })

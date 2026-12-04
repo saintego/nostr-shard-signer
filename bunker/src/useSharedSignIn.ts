@@ -73,8 +73,11 @@ export function useSharedSignIn({
   const targetRef = useRef<GlobalTarget>({ slot: SHARED_SLOT });
   // What this site's cache holds: its identities and the active one (#84).
   const [session, setSession] = useState<SharedSession | null>(null);
+  // For Sign out: the page may ask as soon as it hears "signed in", before a re-render (#238).
+  const hasSessionRef = useRef(false);
   const signedIn = useCallback(
     async (s: SharedSession) => {
+      hasSessionRef.current = true;
       setSession(s);
       await onSignedIn(s.km);
       if (!s.backedUp) return;
@@ -211,6 +214,7 @@ export function useSharedSignIn({
 
   /** Signed out on this site: forget what the cache held, and the page the provider (#149). */
   const forget = useCallback(() => {
+    hasSessionRef.current = false;
     setSession(null);
     postToParent({ type: 'SIGN_IN_PROVIDER', provider: null });
   }, [postToParent]);
@@ -243,7 +247,10 @@ export function useSharedSignIn({
   );
 
   /** The cache this site's session uses, for Sign out (null: no global account here). */
-  const currentSlot = useCallback(() => (session ? targetRef.current.slot : null), [session]);
+  const currentSlot = useCallback(
+    () => (hasSessionRef.current ? targetRef.current.slot : null),
+    []
+  );
 
   return {
     restore,

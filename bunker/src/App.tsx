@@ -342,9 +342,6 @@ export function App({ parentOrigin, urlParams }: AppProps) {
                 return;
             }
 
-            // Answers to EVOLUSTR_SIGN, handled by signThroughBridge.
-            if (event.data.type === 'EVOLUSTR_SIGN_RESULT') return;
-
             if (event.data.type === 'WNJ_DISCONNECT') {
                 if (privateKeyRef.current) return; // #67: the signer's own session isn't the page's to end
                 rejectAllConfirmations('Logged out'); lockEvolustr();
@@ -355,6 +352,9 @@ export function App({ parentOrigin, urlParams }: AppProps) {
                 postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null });
                 return;
             }
+
+            // Only requests have a method; THEME and EVOLUSTR_SIGN_RESULT have their own listeners.
+            if (typeof event.data.method !== 'string') return;
 
             const { id, method, params = [] } = event.data as {
                 id: string | number;
