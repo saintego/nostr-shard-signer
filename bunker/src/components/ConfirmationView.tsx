@@ -18,7 +18,8 @@ interface Props {
 export function ConfirmationView({ pending, confirmations, origin, ownPubkey, inWindow }: Props) {
   const sensitive = pending.evolustr
     ? pending.evolustr.kind === 'appKey'
-    : needsTopLevelPrompt(pending.method, pending.params);
+    : // "Don't ask again" lasts, so the page mustn't be able to cover it.
+      !!pending.remember || needsTopLevelPrompt(pending.method, pending.params);
   if (inWindow && sensitive)
     return (
       <ReviewInPopupView

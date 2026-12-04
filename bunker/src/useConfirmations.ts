@@ -1,9 +1,9 @@
 // Requests that need the user's OK: the queue, and the answers.
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import type { SetView } from './hookTypes';
-import { approveHead } from './lib/chatAccess'; // #252
 import { askInPopup, openConfirmPopup } from './lib/confirmPopup';
 import type { SignerPasskeys } from './lib/evolustr';
+import { approveHead } from './lib/remember';
 import type {
   EvolustrAnswer,
   EvolustrPrompt,
@@ -64,7 +64,7 @@ export function useConfirmations({
       method: queue[0].method,
       params: queue[0].params,
       evolustr: queue[0].evolustr,
-      chat: queue[0].chat,
+      remember: queue[0].remember,
       waiting: queue.length - 1,
       seq: promptSeqRef.current,
     });
@@ -101,8 +101,8 @@ export function useConfirmations({
   );
 
   const handleApprove = useCallback(
-    (rememberChats = false) => {
-      confQueueRef.current = approveHead(confQueueRef.current, parentOrigin, rememberChats);
+    (always = false) => {
+      confQueueRef.current = approveHead(confQueueRef.current, parentOrigin, always);
       showNextConfirmation();
     },
     [parentOrigin, showNextConfirmation]
@@ -139,15 +139,15 @@ export function useConfirmations({
           origin: parentOrigin,
           method: head.method,
           params: head.params,
-          chat: head.chat,
+          remember: head.remember,
           ...(keyInfo ? { ownPubkey: keyInfo.publicKeyHex } : {}),
         };
     askInPopup(request).then(
       (answer) => {
         if (confQueueRef.current[0] !== head) return;
         if (head.evolustr) handleEvolustrAnswer(isEvolustrAnswer(answer) ? answer : 'deny');
-        else if (answer === 'approve' || answer === 'approve-chats')
-          handleApprove(answer === 'approve-chats');
+        else if (answer === 'approve' || answer === 'approve-always')
+          handleApprove(answer === 'approve-always');
         else handleReject();
       },
       (e: Error) => setPopupError(e.message)

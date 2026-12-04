@@ -3,7 +3,8 @@
 import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getEventHash, getPublicKey } from 'nostr-tools/pure';
 import { isChatContent, isSealRequest } from '../bunker/src/lib/chatAccess.ts';
-import { bridgePage, expect, LOCAL_APP, SECURE_BUNKER, SHARED_SIGN_IN, test } from './fixtures.js';
+import { expect, SHARED_SIGN_IN, test } from './fixtures.js';
+import { signInShared } from './signInShared.ts';
 
 const userKey = Buffer.from('11'.repeat(32), 'hex');
 const USER = getPublicKey(userKey);
@@ -55,42 +56,7 @@ test.describe('in the widget', () => {
     page,
     pages,
   }) => {
-    await context.addInitScript(() =>
-      window.addEventListener('message', (e) => {
-        if (e.data?.type === 'NSS_GLOBAL_REQUEST')
-          (window as unknown as Record<string, unknown>).lastRequest = e.data;
-      })
-    );
-    pages.set('/', bridgePage);
-    await page.goto(`${LOCAL_APP}/`);
-    await page.evaluate(
-      // biome-ignore lint/suspicious/noExplicitAny: the bridge's globals
-      (bunkerOrigin) => (window as any).NostrBridge.init({ bunkerOrigin, signInUi: 'buttons' }),
-      SECURE_BUNKER
-    );
-    const signer = page.frameLocator('#nostr-signer-iframe');
-    await signer.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.locator('#nostr-signer-container')).toHaveCSS('height', '580px');
-    const signInOpened = page.waitForEvent('popup');
-    await signer.getByRole('button', { name: /^Continue with Google/ }).click();
-    const signIn = await signInOpened;
-    await expect(signIn.getByText('For localhost:4173')).toBeVisible();
-    await signIn.evaluate(
-      (grant) =>
-        window.opener.postMessage(
-          {
-            type: 'NSS_GLOBAL_RESULT',
-            grant,
-            nonce: (window as unknown as { lastRequest?: { nonce: string } }).lastRequest?.nonce,
-          },
-          location.origin
-        ),
-      {
-        storeKey: 'ab'.repeat(32),
-        identities: [{ secretKey: userKey.toString('hex'), pubkey: USER, label: null }],
-        active: USER,
-      }
-    );
+    const signer = await signInShared({ context, page, pages }, userKey);
     const ask = (peer: string, ciphertext: string) =>
       page.evaluate(
         ([p, c]) =>
@@ -98,10 +64,6 @@ test.describe('in the widget', () => {
           (window as any).nostr.nip44.decrypt(p, c).catch((e: Error) => `error: ${e.message}`),
         [peer, ciphertext]
       );
-    await expect
-      // biome-ignore lint/suspicious/noExplicitAny: window.nostr
-      .poll(() => page.evaluate(() => (window as any).nostr.getPublicKey().catch(() => null)))
-      .toBe(USER);
 
     // Two gift wraps wait at once: the first one's approval covers the second.
     const wrapped = () => {

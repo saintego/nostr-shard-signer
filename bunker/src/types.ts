@@ -1,4 +1,4 @@
-import type { ChatRequest } from './lib/chatAccess';
+import type { RememberRequest } from './lib/remember';
 
 export interface UserProfile {
   name?: string;
@@ -37,8 +37,8 @@ export interface PendingConfirmation {
   params: string[];
   /** Set for Evolustr prompts, which have their own view. */
   evolustr?: EvolustrPrompt;
-  /** Set when the request decrypts a private chat message (#252). */
-  chat?: ChatRequest;
+  /** Set when the prompt offers "don't ask again" (#252, #257). */
+  remember?: RememberRequest;
   /** How many more confirmations wait behind this one. */
   waiting?: number;
   /** Counts prompts, so each one mounts fresh (its click guard starts over, #62). */

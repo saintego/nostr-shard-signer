@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { PendingConfirmation } from '../types';
-import { describeRequest } from '../lib/approval';
+import { describeRequest, kindLabel } from '../lib/approval';
 import { approvalMessages } from '../lib/approvalMessages';
 import { format } from '../lib/i18n';
 import { useMessages } from '../lib/useMessages';
@@ -13,16 +13,17 @@ interface Props {
   origin: string;
   /** The signed-in user's pubkey: a decrypt of data they encrypted to themselves gets a warning (#63). */
   ownPubkey?: string;
-  /** `rememberChats`: the user ticked "don't ask again" for private chats (#252). */
-  onApprove: (rememberChats: boolean) => void;
+  /** `always`: the user ticked "don't ask again" (lib/remember.ts). */
+  onApprove: (always: boolean) => void;
   onReject: () => void;
 }
 
 export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReject }: Props) {
-  const { method, params, chat, waiting = 0 } = confirmation;
+  const { method, params, remember, waiting = 0 } = confirmation;
   const m = useMessages(confirmViewMessages);
   const requestText = useMessages(approvalMessages);
-  const [remember, setRemember] = useState(chat?.preselected ?? false);
+  const [always, setAlways] = useState(remember?.preselected ?? false);
+  const isChat = remember?.what === 'chats';
 
   let detail: string;
   try {
@@ -39,7 +40,7 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
   try {
     site = new URL(origin).host;
   } catch (_) {}
-  const { title, summary, warning } = chat
+  const { title, summary, warning } = isChat
     ? {
         title: format(m.chatTitle, { site }),
         summary: format(m.chatSummary, { site }),
@@ -57,14 +58,12 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
         <summary>{m.details}</summary>
         <pre id="confirm-detail">{detail}</pre>
       </details>
-      {chat && (
+      {remember && (
         <label className="np-checkbox">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
-          {m.chatRemember}
+          <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} />
+          {remember.what === 'chats'
+            ? m.chatRemember
+            : format(m.kindRemember, { what: kindLabel(remember.what, requestText) })}
         </label>
       )}
       <div className="confirm-actions">
@@ -73,7 +72,7 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
         </button>
         <GuardedButton
           className="np-button np-filled"
-          onClick={() => onApprove(!!chat && remember)}
+          onClick={() => onApprove(!!remember && always)}
         >
           {m.approve}
         </GuardedButton>

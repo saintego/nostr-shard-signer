@@ -30,12 +30,12 @@ export type AskReason =
 /** How far in the future an event's date may be (open question 3 of #73). */
 export const FUTURE_SKEW_S = 5 * 60;
 
-/** Always ask: deletes, profile, follows, relay lists, relay and Blossom auth. */
-const ALWAYS_ASK = new Set([0, 3, 5, 10002, 22242, 24242]);
+/** Always ask: deletes, profile, follows, relay lists and Blossom auth. */
+const ALWAYS_ASK = new Set([0, 3, 5, 10002, 24242]);
 /** Request to vanish (NIP-62): its own warning. */
 export const VANISH_KIND = 62;
 /** Mute list, block lists and follow sets never use the additive rule. */
-const SENSITIVE_LISTS = new Set([10000, 10006, 30000]);
+export const SENSITIVE_LISTS = new Set([10000, 10006, 30000]);
 /** Low-harm kinds where a replacement that only adds tags is silent (bookmarks). */
 const LOW_HARM = new Set([10003, 30003]);
 const ADDITIVE_TAGS = new Set(['p', 'e', 'a', 't', 'r', 'word']);

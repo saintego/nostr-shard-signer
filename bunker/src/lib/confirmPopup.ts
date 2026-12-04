@@ -11,8 +11,8 @@
 
 import type { EvolustrAnswer, EvolustrPrompt } from '../types';
 import type { BackupMethod } from './backup';
-import type { ChatRequest } from './chatAccess';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
+import type { RememberRequest } from './remember';
 
 export const CONFIRM_PARAM = 'confirm';
 
@@ -24,14 +24,14 @@ export type ConfirmPopupRequest =
       method: string;
       params: string[];
       ownPubkey?: string;
-      chat?: ChatRequest;
+      remember?: RememberRequest;
     }
   | { kind: 'evolustr'; origin: string; prompt: EvolustrPrompt }
   /** Key export; `privateKeyHex` lets the popup encrypt a backup itself. */
   | { kind: 'export'; nsecStr: string; npubStr: string; privateKeyHex: string; shared: boolean };
 
-/** `approve-chats`: approve, and don't ask again for this site's private chats (#252). */
-export type ConfirmPopupAnswer = 'approve' | 'approve-chats' | 'reject' | EvolustrAnswer | 'done';
+/** `approve-always`: approve, and don't ask again for requests like it (lib/remember.ts). */
+export type ConfirmPopupAnswer = 'approve' | 'approve-always' | 'reject' | EvolustrAnswer | 'done';
 
 /** Sent while the popup stays open (key export). */
 export type ConfirmPopupEvent = { backedUp: BackupMethod };

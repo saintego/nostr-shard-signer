@@ -59,11 +59,11 @@ export function ConfirmPopupView({
           confirmation={{
             method: request.method,
             params: request.params,
-            ...(request.chat ? { chat: request.chat } : {}),
+            ...(request.remember ? { remember: request.remember } : {}),
           }}
           origin={request.origin}
           {...(request.ownPubkey ? { ownPubkey: request.ownPubkey } : {})}
-          onApprove={(rememberChats) => answer(rememberChats ? 'approve-chats' : 'approve')}
+          onApprove={(always) => answer(always ? 'approve-always' : 'approve')}
           onReject={() => answer('reject')}
         />
       );

@@ -33,8 +33,15 @@ test('regular allowlisted kinds sign; others ask', () => {
   expect(trustDecision(evt(4), ctx())).toEqual({ action: 'ask', reason: 'not-allowlisted' });
 });
 
-test('always ask: profile, follows, deletes, relay lists, relay and Blossom auth, NIP-98 elsewhere', () => {
-  for (const k of [0, 3, 5, 10002, 22242, 24242])
+test('relay logins ask until the user allows them (#257)', () => {
+  expect(trustDecision(evt(22242), ctx()).action).toBe('ask');
+  expect(trustDecision(evt(22242), ctx({ autoApproveKinds: new Set([22242]) })).action).toBe(
+    'sign'
+  );
+});
+
+test('always ask: profile, follows, deletes, relay lists, Blossom auth, NIP-98 elsewhere', () => {
+  for (const k of [0, 3, 5, 10002, 24242])
     expect(trustDecision(evt(k), ctx({ autoApproveKinds: new Set([k]) })).action).toBe('ask');
   expect(trustDecision(evt(27235), ctx({ autoApproveKinds: new Set([27235]) })).action).toBe('ask');
   expect(

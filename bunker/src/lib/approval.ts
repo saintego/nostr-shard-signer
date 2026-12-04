@@ -108,6 +108,13 @@ export function requiresConfirmation(
   return true; // unknown method — always prompt
 }
 
+/** What "don't ask again" and Settings call events of a kind. */
+export function kindLabel(kind: number, m: typeof approvalMessages.en): string {
+  const group = KIND_GROUPS.find((g) => g.kinds.includes(kind));
+  if (group) return m[group.label];
+  return kind === 22242 ? m.groupRelayLogins : format(m.groupOther, { kind });
+}
+
 // ── Persistence ──────────────────────────────────────────────────────────────
 // Stored per host site. Browsers that partition third-party storage already
 // keep the iframe's localStorage per site; the key makes it so everywhere.
@@ -331,6 +338,11 @@ const DESCRIBE_KIND: Record<number, (evt: DescribedEvent, m: Messages) => Reques
   },
   // NIP-62 request to vanish (#73 D13, scenario 24).
   62: (evt, m) => ({ title: m.vanish, summary: reason(evt, m), warning: m.vanishWarning }),
+  // NIP-42: proves to a relay who the user is.
+  22242: ({ tags }, m) => ({
+    title: format(m.relayLogin, { host: hostOf(tagValue(tags, 'relay')) ?? m.aRelay }),
+    summary: m.relayLoginSummary,
+  }),
   27235: ({ tags }, m) => {
     const url = tagValue(tags, 'u');
     return {
