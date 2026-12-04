@@ -462,6 +462,7 @@ nostr-shard-signer/
 ├── vercel.json              # Self-hosting on Vercel: the signer only (scripts/assemble-signer.sh)
 ├── registrar/
 │   ├── registrar-worker.js  # Cloudflare Worker — NIP-33 registry API
+│   ├── *.js                 # Its modules: registration, sync, relays, Web3Auth allowlist, …
 │   ├── wrangler.toml        # Worker configuration
 │   └── package.json
 └── .github/
@@ -670,7 +671,7 @@ signerOrigin: "https://signer.example.com",
 
 #### g. The signer's domain
 
-After the first deploy, open the Cloudflare Pages project `shardsigner` → **Custom domains** and add the signer's hostname (a domain used only for the signer and its own static pages, #92). Then list `https://<that hostname>` in the Web3Auth allowlists: the shared project's (only that), the portal's and every own `clientId`'s, and set `DEFAULT_SIGNER_ORIGIN` in `registrar/registrar-worker.js` (or `SIGNER_ORIGIN`) and `DEFAULT_BUNKER_ORIGIN` in `nostr-bridge.js` and `npm/index.js`.
+After the first deploy, open the Cloudflare Pages project `shardsigner` → **Custom domains** and add the signer's hostname (a domain used only for the signer and its own static pages, #92). Then list `https://<that hostname>` in the Web3Auth allowlists: the shared project's (only that), the portal's and every own `clientId`'s, and set `DEFAULT_SIGNER_ORIGIN` in `registrar/web3authAllowlist.js` (or `SIGNER_ORIGIN`) and `DEFAULT_BUNKER_ORIGIN` in `nostr-bridge.js` and `npm/index.js`.
 
 ### 2. Automated deploy (push to `main`)
 
@@ -1016,7 +1017,7 @@ curl -s https://nostr-shard-registrar.nostr-shard-signer.workers.dev/health     
 
 - [ ] Pass `bunkerOrigin` (your signer's origin) to `NostrBridge.init()` — otherwise the hosted signer is used
 - [ ] Add SRI hashes to CDN `<script>` tags in `signer.html`
-- [ ] Restrict `Access-Control-Allow-Origin` in `registrar-worker.js` to your admin origins
+- [ ] Restrict `Access-Control-Allow-Origin` in `registrar/responses.js` to your admin origins
 - [ ] Configure `REGISTRY_RELAYS` in `signer.html` to relays you control or trust
 - [ ] Set up Cloudflare Rate Limiting rules on the registrar endpoints
 - [ ] Configure your Web3Auth dashboard verifiers to match your `clientId`
