@@ -568,27 +568,47 @@ npm publish --workspace=npm
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsaintego%2Fnostr-shard-signer&project-name=nostr-signer&repository-name=nostr-signer)
 
-For a signer of your own, for your sites with their own Web3Auth `clientId` and for extension and bunker users. The button copies this repository to your GitHub account and deploys the signer only (`vercel.json`: `scripts/assemble-signer.sh`), with no portal or examples on its origin.
+The button copies this repository to your GitHub account and deploys the signer only (`vercel.json`: `scripts/assemble-signer.sh`), with no portal or examples on its origin.
 
-1. **Deploy** with the button. Your signer is then at `https://<project>.vercel.app/nostr-shard-signer` (use a custom domain of its own if you can: the origin holds your users' data, see [#60](https://github.com/saintego/nostr-shard-signer/issues/60)).
-2. **In your Web3Auth project**, add `https://<project>.vercel.app` to the Allowlist URLs.
-3. **In your app**, load the bridge from your signer and point it there:
+**Your signer's address** is `https://<project>.vercel.app/nostr-shard-signer`. The address without the path shows a 404: there is no page there. Use a custom domain of its own if you can: the origin holds your users' data, see [#60](https://github.com/saintego/nostr-shard-signer/issues/60).
 
-   ```html
-   <script src="https://<project>.vercel.app/nostr-shard-signer/nostr-bridge.js"></script>
-   <script type="module">
-     await NostrBridge.init({ clientId: "YOUR_WEB3AUTH_CLIENT_ID", bunkerOrigin: "https://<project>.vercel.app/nostr-shard-signer" });
-   </script>
-   ```
+**Then set up the client ID.** Vercel doesn't ask for it. Create a project of your own in the [Web3Auth dashboard](https://web3auth.io) (Sapphire Mainnet, key export on); where its client ID goes depends on what the signer is for:
+
+| | A. Your own signer, on any site | B. The signer of your own app |
+|---|---|---|
+| **For** | You, through ["Use my own signer"](#users-with-a-signer-of-their-own-use-my-own-signer) on sites that use the bridge | Your app's users |
+| **Client ID goes in** | Vercel: `VITE_SHARED_CLIENT_ID` | Your page: `NostrBridge.init({ clientId })` |
+| **Web3Auth Allowlist URLs** | Only `https://<project>.vercel.app` | `https://<project>.vercel.app` and your app's origin |
+
+**A. Your own signer, on any site**
+
+1. In Vercel, open Project → Settings → Environment Variables and add `VITE_SHARED_CLIENT_ID` with your client ID.
+2. Redeploy: the signer reads it only while it's built.
+3. On a site, choose "Use my own signer" and enter `https://<project>.vercel.app/nostr-shard-signer`.
+
+Anyone can use such a signer, on your Web3Auth quota: see [Watching the shared project](https://github.com/saintego/nostr-shard-signer#watching-the-shared-project).
+
+**B. The signer of your own app**
+
+Load the bridge from your signer and point it there. Vercel needs no settings:
+
+```html
+<script src="https://<project>.vercel.app/nostr-shard-signer/nostr-bridge.js"></script>
+<script type="module">
+  await NostrBridge.init({
+    clientId: "YOUR_WEB3AUTH_CLIENT_ID",
+    bunkerOrigin: "https://<project>.vercel.app/nostr-shard-signer",
+  });
+</script>
+```
+
+**Sign in opens "How do you want to connect to Nostr?"** instead of Google, Apple and X: the signer has no client ID. Check the step above, and for A that you redeployed. The hosted signer's client ID doesn't work in your copy.
 
 **Optional settings** (Vercel → Project → Settings → Environment Variables, then redeploy):
 - `VITE_ROOT_PUBKEY_HEX`: a registry root key, if you run your own registrar (below). Without it, your signer accepts the origins in your Web3Auth allowlist only.
 - `VITE_REGISTRY_RELAYS`: that registry's relays, comma-separated.
 - `VITE_POPUP_CONFIRM=always`: sensitive prompts in a window on the signer's origin for every site.
-- `VITE_SHARED_CLIENT_ID`: your own Web3Auth project for shared sign-in (below).
 - `VITE_SIGNER_KEY`: the name your users' Evolustr app keys are bound to (default: your signer's origin). Set it before anyone uses app keys, never change it afterwards, and give every origin of your signer the same one.
-
-**Shared sign-in** (Google/Apple/X with no `clientId`) is off in your copy until you set `VITE_SHARED_CLIENT_ID` to a Web3Auth project of your own (Sapphire Mainnet, key export on, its allowlist listing only your signer's origin), with the safeguards in [Watching the shared project](#watching-the-shared-project). The hosted signer's project (`SHARED_CLIENT_ID` in `bunker/src/lib/shared.ts`) applies only on the hosted signer's own origins.
 
 **Who can obtain your users' keys:** everyone who can change what your Vercel project serves: your GitHub and Vercel accounts, and the build's dependencies. Every push to your copy redeploys it, so protect both accounts with 2FA.
 
