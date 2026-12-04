@@ -5,7 +5,6 @@ import type { Provider } from './lib/popupLogin';
 import type { ViewName, UserProfile, KeyInfo, PendingConfirmation, EvolustrPrompt, EvolustrAnswer } from './types';
 import { validateEmbedding, isLocalhostOrigin, isNestedFrame } from './lib/origin';
 import { openConfirmPopup, askInPopup } from './lib/confirmPopup';
-import { needsTopLevelPrompt } from './lib/approval';
 import { bytesToHex } from './lib/hex';
 import { ReviewInPopupView } from './components/ReviewInPopupView';
 import { checkAuthorization } from './lib/registry';
@@ -27,8 +26,9 @@ import { publishProfile, DEFAULT_PUBLISH_RELAYS, DEFAULT_REGISTRY_RELAYS } from 
 import { profileRelays, readProfile } from './lib/profileRead';
 import { useProfileOffer } from './useProfileOffer';
 import { processRpc } from './lib/crypto';
-import { decideRequest, refusalMessage } from './lib/trustCheck'; // the trust rule (#85)
-import { loadAutoApproveKinds, saveAutoApproveKinds } from './lib/approval';
+import { decideRequest, isMarkedUsedElsewhere, refusalMessage } from './lib/trustCheck'; // the trust rule (#85)
+import { loadAutoApproveKinds, needsTopLevelPrompt, saveAutoApproveKinds } from './lib/approval';
+import { approveHead, chatRequest } from './lib/chatAccess'; // #252
 import { countSignedEvent, shouldAskForBackup, snoozeBackupPrompt, encryptKeyBackup, recordBackup, syncBackupMarker } from './lib/backup';
 import type { BackupMethod } from './lib/backup';
 import { npubEncode } from 'nostr-tools/nip19';
@@ -245,7 +245,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         }
         promptSeqRef.current += 1;
         setPopupError('');
-        setPendingConf({ method: queue[0].method, params: queue[0].params, evolustr: queue[0].evolustr, waiting: queue.length - 1, seq: promptSeqRef.current });
+        setPendingConf({ method: queue[0].method, params: queue[0].params, evolustr: queue[0].evolustr, chat: queue[0].chat, waiting: queue.length - 1, seq: promptSeqRef.current });
         setView('confirm');
     }, []);
 
@@ -378,7 +378,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
             }
 
             // The trust rule (#73 D13, #85): sign, ask, or refuse.
-            const { decision, record } = await decideRequest(method, params, { autoApproveKinds, pubkey: ki.publicKeyHex, secretKey: pk, relays: publishRelays });
+            const { decision, record } = await decideRequest(method, params, { autoApproveKinds, pubkey: ki.publicKeyHex, secretKey: pk, relays: publishRelays, origin: parentOrigin });
             if (decision.action === 'refuse') return postToParent({ id, result: null, error: refusalMessage(decision.reason) });
             if (decision.action === 'sign') {
                 try {
@@ -403,7 +403,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
             postToParent({ type: 'CONFIRM_PENDING', requestId: id });
             try {
                 await new Promise<void>((resolve, reject) => {
-                    confQueueRef.current.push({ method, params, resolve: () => resolve(), reject });
+                    confQueueRef.current.push({ method, params, chat: chatRequest(method, params, pk, ki.publicKeyHex, popupPrompts || isMarkedUsedElsewhere(ki.publicKeyHex)), resolve: () => resolve(), reject });
                     if (confQueueRef.current.length === 1) showNextConfirmation();
                     else setPendingConf(p => (p ? { ...p, waiting: confQueueRef.current.length - 1 } : p));
                 });
@@ -415,7 +415,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
                 postToParent({ id, result: null, error: (e as Error).message });
             }
         };
-    }, [parentOrigin, keyInfo, autoApproveKinds, postToParent, publishRelays, view, showNextConfirmation, rejectAllConfirmations, noteSignedEvent, lockEvolustr, waitForEvolustr]);
+    }, [parentOrigin, keyInfo, autoApproveKinds, postToParent, publishRelays, popupPrompts, view, showNextConfirmation, rejectAllConfirmations, noteSignedEvent, lockEvolustr, waitForEvolustr]);
 
     useEffect(() => {
         const listener = (event: MessageEvent) => handleMessageRef.current(event);
@@ -884,10 +884,10 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         postToParent({ type: 'RESIZE', state: 'modal', height, card });
     }, [postToParent]);
 
-    const handleApprove = useCallback(() => {
-        confQueueRef.current.shift()?.resolve();
+    const handleApprove = useCallback((rememberChats = false) => {
+        confQueueRef.current = approveHead(confQueueRef.current, parentOrigin, rememberChats);
         showNextConfirmation();
-    }, [showNextConfirmation]);
+    }, [parentOrigin, showNextConfirmation]);
 
     const handleReject = useCallback(() => {
         confQueueRef.current.shift()?.reject(new Error('User rejected'));
@@ -911,11 +911,11 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         setPopupError('');
         const request = head.evolustr
             ? { kind: 'evolustr' as const, origin: parentOrigin, prompt: head.evolustr }
-            : { kind: 'rpc' as const, origin: parentOrigin, method: head.method, params: head.params, ...(keyInfo ? { ownPubkey: keyInfo.publicKeyHex } : {}) };
+            : { kind: 'rpc' as const, origin: parentOrigin, method: head.method, params: head.params, chat: head.chat, ...(keyInfo ? { ownPubkey: keyInfo.publicKeyHex } : {}) };
         askInPopup(request).then(answer => {
             if (confQueueRef.current[0] !== head) return;
-            if (head.evolustr) handleEvolustrAnswer(answer === 'closed' || answer === 'approve' || answer === 'reject' || answer === 'done' ? 'deny' : answer);
-            else if (answer === 'approve') handleApprove();
+            if (head.evolustr) handleEvolustrAnswer(answer === 'closed' || answer === 'approve' || answer === 'approve-chats' || answer === 'reject' || answer === 'done' ? 'deny' : answer);
+            else if (answer === 'approve' || answer === 'approve-chats') handleApprove(answer === 'approve-chats');
             else handleReject();
         }, (e: Error) => setPopupError(e.message));
     }, [parentOrigin, keyInfo, handleApprove, handleReject, handleEvolustrAnswer]);
