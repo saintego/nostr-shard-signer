@@ -42,8 +42,8 @@ test("the removed registrarUrl option warns and isn't passed to the signer", asy
 test.describe('an old bridge that still sends registrarUrl', () => {
   test.use({
     bridgePatch: {
-      from: "url.searchParams.set('protocol', String(PROTOCOL_VERSION));",
-      to: "url.searchParams.set('protocol', String(PROTOCOL_VERSION)); url.searchParams.set('registrarUrl', 'http://app.test/r');",
+      from: 'return url.toString();',
+      to: "url.searchParams.set('registrarUrl', 'http://app.test/r'); return url.toString();",
     },
   });
 
