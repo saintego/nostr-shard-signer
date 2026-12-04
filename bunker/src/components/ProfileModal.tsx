@@ -8,6 +8,8 @@ import { ChatAccessSetting } from './ChatAccessSetting';
 import { SUPPORT_URL } from '../lib/shared';
 import { TrustSetting } from './TrustSetting';
 import { AccountTab } from './AccountTab';
+import { BoldText } from './BoldText';
+import { format } from '../lib/i18n';
 
 type TabId = 'account' | 'profile' | 'keys' | 'settings';
 
@@ -106,9 +108,9 @@ export function ProfileModal({
     if (saveMsgTimer.current !== null) clearTimeout(saveMsgTimer.current);
     try {
       await onSaveProfile({ name, picture, about, lud16 });
-      setSaveMsg('Saved ✓');
+      setSaveMsg(m.saved);
     } catch (e) {
-      setSaveMsg(`Error: ${(e as Error).message}`);
+      setSaveMsg(format(m.saveFailed, { reason: (e as Error).message }));
     } finally {
       setSaving(false);
       saveMsgTimer.current = setTimeout(() => setSaveMsg(''), 2500);
@@ -156,25 +158,25 @@ export function ProfileModal({
   return (
     <div id="view-profile" className="view active modal-view">
       <div className="modal-header">
-        <h3>My Nostr Identity</h3>
-        <button type="button" className="close-btn" onClick={onClose} aria-label="Close">
+        <h3>{m.title}</h3>
+        <button type="button" className="close-btn" onClick={onClose} aria-label={m.close}>
           ✕
         </button>
       </div>
 
       {backupAsk && !isWnjMode && (
         <div className="backup-banner">
-          <p>Back up your Nostr key, so you never lose this account.</p>
+          <p>{m.backupAsk}</p>
           <div className="backup-banner-actions">
             <button
               type="button"
               className="action-btn btn-primary"
               onClick={onBackUp ?? onExportKey}
             >
-              Back up now
+              {m.backupNow}
             </button>
             <button type="button" className="action-btn btn-secondary" onClick={onBackupLater}>
-              Later
+              {m.later}
             </button>
           </div>
         </div>
@@ -185,14 +187,14 @@ export function ProfileModal({
         <div className="tab-content">
           <p className="np-hint wnj-via">{m.viaExtension}</p>
           <div className="key-section">
-            <span className="key-label">Public key (npub)</span>
+            <span className="key-label">{m.npub}</span>
             <div className="key-row">
               <code className="key-display">{keyInfo.npubStr}</code>
               <button
                 type="button"
                 className="copy-btn"
                 onClick={() => copyText(keyInfo.npubStr, setNpubCopied)}
-                aria-label="Copy npub"
+                aria-label={m.copyNpub}
               >
                 {npubCopied ? '✓' : '⧉'}
               </button>
@@ -200,28 +202,28 @@ export function ProfileModal({
           </div>
           {profile.name && (
             <div className="field-row">
-              <label htmlFor="wnj-name">Display name</label>
+              <label htmlFor="wnj-name">{m.displayName}</label>
               <input id="wnj-name" type="text" value={profile.name} disabled />
             </div>
           )}
           {profile.about && (
             <div className="field-row">
-              <label htmlFor="wnj-about">About</label>
+              <label htmlFor="wnj-about">{m.about}</label>
               <textarea id="wnj-about" rows={3} value={profile.about} disabled />
             </div>
           )}
           {profile.lud16 && (
             <div className="field-row">
-              <label htmlFor="wnj-lud16">Lightning address</label>
+              <label htmlFor="wnj-lud16">{m.lightning}</label>
               <input id="wnj-lud16" type="email" value={profile.lud16} disabled />
             </div>
           )}
-          <p className="settings-hint">Signing is handled by your connected extension or bunker.</p>
+          <p className="settings-hint">{m.signedElsewhere}</p>
           {evolustrSection}
           <OpenInTab onOpenTab={onOpenTab} />
           <div className="modal-actions">
             <button type="button" className="action-btn btn-danger" onClick={onLogout}>
-              Log out
+              {m.logOut}
             </button>
           </div>
         </div>
@@ -265,7 +267,7 @@ export function ProfileModal({
             <div className="tab-content">
               {profileLoading && <p className="np-loading">{m.loadingProfile}</p>}
               <div className="field-row">
-                <label htmlFor="pm-name">Display name</label>
+                <label htmlFor="pm-name">{m.displayName}</label>
                 <input
                   id="pm-name"
                   type="text"
@@ -275,7 +277,7 @@ export function ProfileModal({
                 />
               </div>
               <div className="field-row">
-                <label htmlFor="pm-picture">Avatar URL</label>
+                <label htmlFor="pm-picture">{m.avatarUrl}</label>
                 <input
                   id="pm-picture"
                   type="url"
@@ -285,17 +287,17 @@ export function ProfileModal({
                 />
               </div>
               <div className="field-row">
-                <label htmlFor="pm-about">About</label>
+                <label htmlFor="pm-about">{m.about}</label>
                 <textarea
                   id="pm-about"
                   rows={3}
                   value={about}
                   onChange={(e) => edit(setAbout)(e.target.value)}
-                  placeholder="A short bio"
+                  placeholder={m.aboutExample}
                 />
               </div>
               <div className="field-row">
-                <label htmlFor="pm-lud16">Lightning address</label>
+                <label htmlFor="pm-lud16">{m.lightning}</label>
                 <input
                   id="pm-lud16"
                   type="email"
@@ -312,7 +314,7 @@ export function ProfileModal({
                   onClick={handleSaveProfile}
                   disabled={saving || profileLoading}
                 >
-                  {saving ? 'Saving…' : 'Save to relays'}
+                  {saving ? m.saving : m.save}
                 </button>
               </div>
             </div>
@@ -322,35 +324,31 @@ export function ProfileModal({
           {activeTab === 'keys' && (
             <div className="tab-content">
               <div className="export-warning">
-                ⚠️&ensp;Your secret key grants <strong>full control</strong> of your Nostr identity.
-                Copying it doesn't take it away from{' '}
-                {shared ? 'the shared sign-in you used' : 'this app'}: whoever runs it can still
-                obtain it.
+                ⚠️&ensp;
+                <BoldText text={shared ? m.keyWarningShared : m.keyWarningApp} />
               </div>
               {shared && (
                 <p className="settings-hint">
-                  You signed in through the shared sign-in of Nostr Shard Signer, so this key is the
-                  same on every site that uses it. It is free while donations cover its costs and
-                  may be limited or turned off, so keep a backup.
+                  {m.sharedKey}
                   {SUPPORT_URL && (
                     <>
                       {' '}
                       <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
-                        Support it
+                        {m.support}
                       </a>
                     </>
                   )}
                 </p>
               )}
               <div className="key-section">
-                <span className="key-label">Public key (npub)</span>
+                <span className="key-label">{m.npub}</span>
                 <div className="key-row">
                   <code className="key-display">{keyInfo.npubStr}</code>
                   <button
                     type="button"
                     className="copy-btn"
                     onClick={() => copyText(keyInfo.npubStr, setNpubCopied)}
-                    aria-label="Copy npub"
+                    aria-label={m.copyNpub}
                   >
                     {npubCopied ? '✓' : '⧉'}
                   </button>
@@ -361,7 +359,7 @@ export function ProfileModal({
                 <p className="settings-hint">{m.keyInWindow}</p>
               ) : (
                 <div className="key-section">
-                  <span className="key-label">Secret key (nsec)</span>
+                  <span className="key-label">{m.nsec}</span>
                   <div className="key-row">
                     <code className="key-display">
                       {nsecVisible ? keyInfo.nsecStr : '•'.repeat(32)}
@@ -370,7 +368,7 @@ export function ProfileModal({
                       type="button"
                       className="copy-btn"
                       onClick={() => setNsecVisible((v) => !v)}
-                      aria-label={nsecVisible ? 'Hide' : 'Reveal'}
+                      aria-label={nsecVisible ? m.hide : m.reveal}
                     >
                       {nsecVisible ? '🙈' : '👁️'}
                     </button>
@@ -379,7 +377,7 @@ export function ProfileModal({
                         type="button"
                         className="copy-btn"
                         onClick={() => copyText(keyInfo.nsecStr, setNsecCopied)}
-                        aria-label="Copy nsec"
+                        aria-label={m.copyNsec}
                       >
                         {nsecCopied ? '✓' : '⧉'}
                       </button>
@@ -390,7 +388,7 @@ export function ProfileModal({
 
               <div className="modal-actions">
                 <button type="button" className="action-btn btn-secondary" onClick={onExportKey}>
-                  Export key
+                  {m.exportKey}
                 </button>
               </div>
             </div>
@@ -400,12 +398,8 @@ export function ProfileModal({
           {activeTab === 'settings' && (
             <div className="tab-content">
               <section className="settings-section">
-                <h4>Approve without asking</h4>
-                <p className="settings-hint">
-                  {site} can sign these as you without a confirmation prompt. Uncheck any you want
-                  to approve one by one. Profile, follow and relay list changes, deletions, changes
-                  to your app data keys and reading other private data always ask.
-                </p>
+                <h4>{m.approveTitle}</h4>
+                <p className="settings-hint">{format(m.approveHint, { site })}</p>
                 {KIND_GROUPS.map(({ kinds, label }) => (
                   <label key={kinds.join()} className="checkbox-row">
                     <input
@@ -427,8 +421,8 @@ export function ProfileModal({
               />
 
               <section className="settings-section">
-                <h4>Publish relays</h4>
-                <p className="settings-hint">Used when saving your profile.</p>
+                <h4>{m.relaysTitle}</h4>
+                <p className="settings-hint">{m.relaysHint}</p>
                 {publishRelays.map((r) => (
                   <div key={r} className="relay-row">
                     <span className="relay-url">{r}</span>
@@ -436,7 +430,7 @@ export function ProfileModal({
                       type="button"
                       className="relay-remove"
                       onClick={() => removeRelay(r)}
-                      aria-label={`Remove ${r}`}
+                      aria-label={format(m.removeRelay, { relay: r })}
                     >
                       ✕
                     </button>
@@ -451,7 +445,7 @@ export function ProfileModal({
                     placeholder="wss://relay.example.com"
                   />
                   <button type="button" className="action-btn btn-secondary" onClick={addRelay}>
-                    Add
+                    {m.add}
                   </button>
                 </div>
               </section>

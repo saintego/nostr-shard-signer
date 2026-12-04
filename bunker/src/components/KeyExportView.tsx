@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import type { BackupMethod } from '../lib/backup';
+import { format } from '../lib/i18n';
+import { useMessages } from '../lib/useMessages';
+import { BoldText } from './BoldText';
 import { GuardedButton } from './GuardedButton';
+import { keyExportMessages } from './KeyExportMessages';
 
 interface Props {
   nsecStr: string;
@@ -24,6 +28,7 @@ export function KeyExportView({
   onBack,
   shared = false,
 }: Props) {
+  const m = useMessages(keyExportMessages);
   const [nsecVisible, setNsecVisible] = useState(false);
   const [nsecCopied, setNsecCopied] = useState(false);
   const [npubCopied, setNpubCopied] = useState(false);
@@ -70,11 +75,11 @@ export function KeyExportView({
 
   const createBackup = () => {
     if (password.length < MIN_PASSWORD) {
-      setBackupError(`Use at least ${MIN_PASSWORD} characters.`);
+      setBackupError(format(m.tooShort, { count: MIN_PASSWORD }));
       return;
     }
     if (password !== password2) {
-      setBackupError("The passwords don't match.");
+      setBackupError(m.mismatch);
       return;
     }
     setBackupError('');
@@ -107,18 +112,16 @@ export function KeyExportView({
   return (
     <div id="view-export" className="view active">
       <div className="modal-header">
-        <button type="button" className="back-btn" onClick={onBack} aria-label="Back">
+        <button type="button" className="back-btn" onClick={onBack} aria-label={m.back}>
           ←
         </button>
-        <h3>Back up your key</h3>
+        <h3>{m.title}</h3>
       </div>
 
-      <p className="backup-intro">
-        Keep this Nostr account yours, even without this app or the account you signed in with.
-      </p>
+      <p className="backup-intro">{m.intro}</p>
 
       <div className="key-section">
-        <span className="key-label">Encrypted backup (recommended)</span>
+        <span className="key-label">{m.encrypted}</span>
         {ncryptsec ? (
           <>
             <div className="key-row">
@@ -129,32 +132,29 @@ export function KeyExportView({
                 onClick={async () => {
                   if (await copyText(ncryptsec, setNcryptsecCopied)) onBackedUp('ncryptsec');
                 }}
-                aria-label="Copy encrypted backup"
+                aria-label={m.copyEncrypted}
               >
                 {ncryptsecCopied ? '✓' : '⧉'}
               </button>
             </div>
             <button type="button" className="action-btn btn-secondary" onClick={downloadBackup}>
-              Download backup file
+              {m.download}
             </button>
-            <p className="settings-hint">
-              Save it with your passwords. To use it, import it with this password into a Nostr
-              signer that supports encrypted keys (NIP-49).
-            </p>
+            <p className="settings-hint">{m.saveHint}</p>
           </>
         ) : (
           <>
             <input
               type="password"
               autoComplete="new-password"
-              placeholder="Password"
+              placeholder={m.password}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
             <input
               type="password"
               autoComplete="new-password"
-              placeholder="Repeat password"
+              placeholder={m.repeat}
               value={password2}
               onChange={(e) => setPassword2(e.target.value)}
               onKeyDown={(e) => {
@@ -168,30 +168,28 @@ export function KeyExportView({
               onClick={createBackup}
               disabled={encrypting}
             >
-              {encrypting ? 'Encrypting…' : 'Create encrypted backup'}
+              {encrypting ? m.encrypting : m.create}
             </button>
           </>
         )}
       </div>
 
       <div className="export-warning">
-        ⚠️&ensp;Your secret key grants <strong>full control</strong> of your Nostr identity. Never
-        share it with anyone. Store it somewhere safe.
-        <br />A backup doesn't take the key away from{' '}
-        {shared ? 'the shared sign-in you used' : 'this app'}:{' '}
-        <strong>whoever runs it can still obtain it</strong>, and Nostr keys can't be changed. For
-        an identity nobody else can obtain, create a new key in a signer of your own.
+        ⚠️&ensp;
+        <BoldText text={m.warning} />
+        <br />
+        <BoldText text={shared ? m.warningShared : m.warningApp} />
       </div>
 
       <div className="key-section">
-        <span className="key-label">Public key (npub)</span>
+        <span className="key-label">{m.npub}</span>
         <div className="key-row">
           <code className="key-display">{npubStr}</code>
           <button
             type="button"
             className="copy-btn"
             onClick={() => copyText(npubStr, setNpubCopied)}
-            aria-label="Copy npub"
+            aria-label={m.copyNpub}
           >
             {npubCopied ? '✓' : '⧉'}
           </button>
@@ -199,7 +197,7 @@ export function KeyExportView({
       </div>
 
       <div className="key-section">
-        <span className="key-label">Secret key (nsec) — hidden after 10 s</span>
+        <span className="key-label">{m.nsec}</span>
         <div className="key-row">
           <code className="key-display">
             {nsecVisible ? nsecStr : '•'.repeat(Math.min(nsecStr.length, 40))}
@@ -207,7 +205,7 @@ export function KeyExportView({
           <GuardedButton
             className="copy-btn"
             onClick={toggleNsec}
-            aria-label={nsecVisible ? 'Hide nsec' : 'Reveal nsec'}
+            aria-label={nsecVisible ? m.hideNsec : m.revealNsec}
           >
             {nsecVisible ? '🙈' : '👁️'}
           </GuardedButton>
@@ -217,7 +215,7 @@ export function KeyExportView({
               onClick={async () => {
                 if (await copyText(nsecStr, setNsecCopied)) onBackedUp('nsec');
               }}
-              aria-label="Copy nsec"
+              aria-label={m.copyNsec}
             >
               {nsecCopied ? '✓' : '⧉'}
             </GuardedButton>

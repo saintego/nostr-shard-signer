@@ -1,3 +1,5 @@
+import { useMessages } from '../lib/useMessages';
+import { passkeyPopupMessages } from './PasskeyPopupMessages';
 import { type ReactNode, useEffect, useState } from 'react';
 import { servePasskeyPopup, type PopupRequest } from '../lib/passkeyPopup';
 
@@ -6,6 +8,7 @@ import { servePasskeyPopup, type PopupRequest } from '../lib/passkeyPopup';
  * allow passkeys inside the iframe (src/lib/passkeyPopup.ts).
  */
 export function PasskeyPopupView() {
+  const m = useMessages(passkeyPopupMessages);
   const [request, setRequest] = useState<PopupRequest | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
 
@@ -13,24 +16,18 @@ export function PasskeyPopupView() {
 
   let content: ReactNode;
   if (request === null) {
-    content = (
-      <p className="confirm-summary">Open this window from the signer to use your passkey.</p>
-    );
+    content = <p className="confirm-summary">{m.openFromSigner}</p>;
   } else if (request === undefined) {
-    content = <p className="confirm-summary">Waiting for the signer…</p>;
+    content = <p className="confirm-summary">{m.waiting}</p>;
   } else {
     const create = request.op === 'create';
     content = (
       <>
-        <h3>{create ? 'Create a passkey' : 'Use your passkey'}</h3>
-        <p className="confirm-summary">
-          {create
-            ? 'Your device will ask you to create a passkey for this signer. It protects the keys of your app data.'
-            : 'Your device will ask for your passkey to unlock the keys of your app data.'}
-        </p>
+        <h3>{create ? m.createTitle : m.useTitle}</h3>
+        <p className="confirm-summary">{create ? m.createExplain : m.useExplain}</p>
         <div className="confirm-actions">
           <button type="button" className="action-btn btn-secondary" onClick={() => window.close()}>
-            Cancel
+            {m.cancel}
           </button>
           <button
             type="button"
@@ -41,7 +38,7 @@ export function PasskeyPopupView() {
               void request.perform();
             }}
           >
-            Continue
+            {m.continue}
           </button>
         </div>
       </>

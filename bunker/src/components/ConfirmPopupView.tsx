@@ -6,6 +6,8 @@ import { hexToBytes } from '../lib/hex';
 import { ConfirmView } from './ConfirmView';
 import { EvolustrPromptView } from './EvolustrPromptView';
 import { KeyExportView } from './KeyExportView';
+import { confirmPopupMessages } from './ConfirmPopupMessages';
+import { useMessages } from '../lib/useMessages';
 
 /**
  * The top-level window the signer iframe opens for sensitive prompts in shared
@@ -20,6 +22,7 @@ export function ConfirmPopupView({
   keepOpen?: boolean;
   idle?: string;
 } = {}) {
+  const m = useMessages(confirmPopupMessages);
   const [served, setServed] = useState<ServedRequest | null | undefined>(undefined);
 
   // keepOpen: the signer's tab (#90), which serves one request after another.
@@ -45,11 +48,9 @@ export function ConfirmPopupView({
 
   let content: ReactNode;
   if (served === null) {
-    content = (
-      <p className="confirm-summary">Open this window from the signer to review a request.</p>
-    );
+    content = <p className="confirm-summary">{m.openFromSigner}</p>;
   } else if (served === undefined) {
-    content = <p className="confirm-summary">{idle ?? 'Waiting for the signer…'}</p>;
+    content = <p className="confirm-summary">{idle ?? m.waiting}</p>;
   } else {
     const { request, answer, event } = served;
     if (request.kind === 'rpc') {

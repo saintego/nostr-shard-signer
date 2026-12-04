@@ -1,3 +1,6 @@
+import { useMessages } from '../lib/useMessages';
+import { errorBannerMessages } from './ErrorBannerMessages';
+
 interface Props {
   msg: string;
   detail: string;
@@ -7,6 +10,7 @@ interface Props {
 }
 
 export function ErrorBanner({ msg, detail, collapsed, onDismiss, onExpand }: Props) {
+  const m = useMessages(errorBannerMessages);
   if (collapsed) {
     return (
       <div id="view-button" className="view active">
@@ -16,18 +20,18 @@ export function ErrorBanner({ msg, detail, collapsed, onDismiss, onExpand }: Pro
           onClick={onExpand}
           title={detail || msg}
         >
-          ⚠️ Sign-in unavailable
+          ⚠️ {m.unavailable}
         </button>
       </div>
     );
   }
   return (
     <div id="error-banner" className="active">
-      <button type="button" className="err-close" onClick={onDismiss} aria-label="Dismiss">
+      <button type="button" className="err-close" onClick={onDismiss} aria-label={m.dismiss}>
         ×
       </button>
       <span className="err-icon">⚠️</span>
-      <p>{msg || 'An unexpected error occurred.'}</p>
+      <p>{msg || m.unexpected}</p>
       {detail && <small>{detail}</small>}
     </div>
   );
