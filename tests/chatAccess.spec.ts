@@ -2,7 +2,7 @@
 // identity, and never without the user's choice.
 import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getEventHash, getPublicKey } from 'nostr-tools/pure';
-import { isChatContent, isSealRequest } from '../bunker/src/lib/chatAccess.ts';
+import { isChatContent, isMarmotDeviceRequest, isSealRequest } from '../bunker/src/lib/chatAccess.ts';
 import { bridgePage, expect, LOCAL_APP, SECURE_BUNKER, SHARED_SIGN_IN, test } from './fixtures.js';
 
 const userKey = Buffer.from('11'.repeat(32), 'hex');
@@ -45,6 +45,17 @@ test('only a seal without tags is a seal', () => {
   expect(ask({ kind: 13, tags: [], content: 'x' })).toBe(true);
   expect(ask({ kind: 13, tags: [['p', FRIEND]], content: 'x' })).toBe(false);
   expect(ask({ kind: 1, tags: [], content: 'x' })).toBe(false);
+});
+
+test('only Marmot\'s own device proof and key package set up a device', () => {
+  const ask = (event: object) => isMarmotDeviceRequest('sign_event', [JSON.stringify(event)]);
+  const content = 'Authorize this MLS leaf key for my Marmot account';
+  const tags = [['d', 'marmot.account-identity-proof.v2']];
+  expect(ask({ kind: 450, tags, content })).toBe(true);
+  expect(ask({ kind: 30443, tags: [['d', 'x']], content: '' })).toBe(true);
+  expect(ask({ kind: 450, tags, content: 'something else' })).toBe(false);
+  expect(ask({ kind: 450, tags: [], content })).toBe(false);
+  expect(ask({ kind: 1, tags, content })).toBe(false);
 });
 
 test.describe('in the widget', () => {
@@ -131,6 +142,18 @@ test.describe('in the widget', () => {
       () => (window as any).nostr.signEvent({ kind: 13, created_at: 1, tags: [], content: 'x' })
     );
     expect(seal).toMatchObject({ kind: 13, pubkey: USER });
+
+    // Setting up a device for Marmot chats, too (#257).
+    const proof = await page.evaluate(() =>
+      // biome-ignore lint/suspicious/noExplicitAny: window.nostr
+      (window as any).nostr.signEvent({
+        kind: 450,
+        created_at: 1,
+        tags: [['d', 'marmot.account-identity-proof.v2']],
+        content: 'Authorize this MLS leaf key for my Marmot account',
+      })
+    );
+    expect(proof).toMatchObject({ kind: 450, pubkey: USER });
 
     // Data the user encrypted to themselves still asks, with its warning (#63).
     const own = ask(USER, encrypt(userKey, USER, 'the key to another app'));

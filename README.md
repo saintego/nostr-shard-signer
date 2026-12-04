@@ -884,14 +884,14 @@ Approval settings are stored per host site. Confirmations are queued and shown o
 | Kind 0 (profile), 3 (follows), 10002 (relays), 5 (deletion), 27235 for other hosts                       | Always a confirmation modal               |
 | Kind 30078 with a `d` tag starting `evolustr:` (Evolustr data keys)                                      | Always a confirmation modal               |
 | Other kinds (zaps, DMs, unknown kinds), `nip04_encrypt`, any other decrypt                               | Confirmation modal                        |
-| Private chats (NIP-17): `nip44_decrypt` of a seal or the message inside one, and signing a seal (kind 13)  | Confirmation modal; the user can tick "Don't ask again" for the site |
+| Private chats (NIP-17): `nip44_decrypt` of a seal or the message inside one, and signing a seal (kind 13). Marmot: a device's key (kinds 450 and 30443) | Confirmation modal; the user can tick "Don't ask again" for the site |
 | `get_public_key`, `nip44_encrypt`                                                                        | No confirmation                           |
 | Kind 22242 (relay auth), 24242 (Blossom auth), 62 (request to vanish, with its own warning)              | Always a confirmation modal               |
 | Any event dated more than 5 minutes in the future                                                        | Refused                                   |
 | Kind 5 aimed (`a` tag) at an Evolustr vault or at another key's address (the signer's own records)       | Refused                                   |
 | An event whose `pubkey` is another identity than the active one                                          | Refused                                   |
 
-**Private chats** ([#252](https://github.com/saintego/nostr-shard-signer/issues/252)): the permission is per site and identity, and Settings turns it off. The signer checks the decrypted text before the page gets it, so reading covers chat messages only; data the user encrypted to themselves, such as app keys, always asks. "Don't ask again" starts ticked only for an account used on one site.
+**Private chats** ([#252](https://github.com/saintego/nostr-shard-signer/issues/252)): the permission is per site and identity, and Settings turns it off. The signer checks the decrypted text before the page gets it, so reading covers chat messages only; data the user encrypted to themselves, such as app keys, always asks. It also lets the site set itself up as a device for Marmot chats: turning the permission off later doesn't take it out of the Marmot chats it's in. "Don't ask again" starts ticked only for an account used on one site.
 
 **Replaceable and addressable data** (lists, bookmarks, app data, kinds 10000–19999 and 30000–39999) is signed without asking only when the site may replace what's there ([#61](https://github.com/saintego/nostr-shard-signer/issues/61)):
 

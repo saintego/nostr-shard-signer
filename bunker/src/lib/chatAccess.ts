@@ -48,7 +48,38 @@ export function isSealRequest(method: string, params: string[]): boolean {
   }
 }
 
-/** The prompt's chat part, if the request reads or sends a private chat message; `strict`: "don't ask again" starts unticked. */
+/** What Marmot has an account sign for a device's chat key (its account-identity-proof-v2). */
+const MARMOT_DEVICE = {
+  kind: 450,
+  d: 'marmot.account-identity-proof.v2',
+  content: 'Authorize this MLS leaf key for my Marmot account',
+};
+const MARMOT_KEY_PACKAGE = 30443;
+
+/**
+ * Whether the request sets up this site as one of the user's Marmot devices (#257): the proof for
+ * its key, or the key package others add it to chats with. Without them it can't read those chats.
+ */
+export function isMarmotDeviceRequest(method: string, params: string[]): boolean {
+  if (method !== 'sign_event') return false;
+  try {
+    const event = JSON.parse(params[0] ?? '') as Partial<UnsignedEvent>;
+    if (event.kind === MARMOT_KEY_PACKAGE) return true;
+    return (
+      event.kind === MARMOT_DEVICE.kind &&
+      event.content === MARMOT_DEVICE.content &&
+      !!event.tags?.some((t) => t[0] === 'd' && t[1] === MARMOT_DEVICE.d)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the request signs something private chats need. */
+export const isChatSigning = (method: string, params: string[]): boolean =>
+  isSealRequest(method, params) || isMarmotDeviceRequest(method, params);
+
+/** The prompt's chat part, if the request is part of private chats; `strict`: "don't ask again" starts unticked. */
 export const chatRequest = (
   method: string,
   params: string[],
@@ -56,7 +87,7 @@ export const chatRequest = (
   pubkey: string,
   strict: boolean
 ): ChatRequest | undefined =>
-  isSealRequest(method, params) || isChatDecrypt(method, params, secretKey)
+  isChatSigning(method, params) || isChatDecrypt(method, params, secretKey)
     ? { pubkey, preselected: !strict }
     : undefined;
 
