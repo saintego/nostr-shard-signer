@@ -26,12 +26,12 @@ export function PasskeyPopupView() {
         <h3>{create ? m.createTitle : m.useTitle}</h3>
         <p className="confirm-summary">{create ? m.createExplain : m.useExplain}</p>
         <div className="confirm-actions">
-          <button type="button" className="action-btn btn-secondary" onClick={() => window.close()}>
+          <button type="button" className="np-button np-outlined" onClick={() => window.close()}>
             {m.cancel}
           </button>
           <button
             type="button"
-            className="action-btn btn-primary"
+            className="np-button np-filled"
             disabled={busy}
             onClick={() => {
               setBusy(true);

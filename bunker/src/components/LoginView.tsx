@@ -35,7 +35,7 @@ export function LoginView({
         <div className="login-split">
           <button
             type="button"
-            className="login-btn login-provider"
+            className="np-button np-filled login-btn login-provider"
             onClick={onProvider}
             title={m.signedOutHint}
           >
@@ -43,7 +43,7 @@ export function LoginView({
           </button>
           <button
             type="button"
-            className="login-btn login-secondary login-other"
+            className="np-button np-tonal login-btn login-other"
             onClick={onConnect}
             title={m.otherWays}
             aria-label={m.otherWays}
@@ -57,7 +57,7 @@ export function LoginView({
   const signIn = (
     <button
       type="button"
-      className="login-btn"
+      className="np-button np-filled login-btn"
       onClick={onConnect}
       title={notice || (again ? m.signedOutHint : undefined)}
     >
@@ -68,7 +68,7 @@ export function LoginView({
     <div id="view-button" className="view active">
       {onSignUp ? (
         <div className="login-split">
-          <button type="button" className="login-btn login-secondary" onClick={onSignUp}>
+          <button type="button" className="np-button np-tonal login-btn" onClick={onSignUp}>
             {m.signUp}
           </button>
           {signIn}

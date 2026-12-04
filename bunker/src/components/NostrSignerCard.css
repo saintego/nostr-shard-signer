@@ -9,8 +9,8 @@
   z-index: 100000; /* above Web3Auth's modal section (99998) */
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 32px 16px;
+  gap: var(--np-space-2);
+  padding: var(--np-space-1) var(--np-space-8) var(--np-space-4);
   background: var(--np-color-surface);
 }
 .nostr-signer-panel.compact .nostr-signer-caption,
@@ -32,9 +32,9 @@ body.w3a-shifted #w3a-parent-container {
   justify-content: space-between;
   width: 100%;
   height: 48px;
-  padding: 0 20px;
+  padding: 0 var(--np-space-5);
   border: 1px solid var(--np-color-outline-variant);
-  border-radius: 9999px;
+  border-radius: var(--np-radius-full);
   background: var(--np-color-surface);
   font-size: var(--np-text-lg);
   color: var(--np-color-on-surface);
@@ -79,7 +79,7 @@ body.w3a-shifted #w3a-parent-container {
 .nostr-signer-or {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--np-space-2);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: var(--np-text-sm);
   font-weight: 400;

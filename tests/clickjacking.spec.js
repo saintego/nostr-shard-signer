@@ -67,7 +67,7 @@ test.describe('prompts', () => {
     page,
   }) => {
     test.skip(POPUP_PROMPTS, 'this build shows the app-key prompt in a popup');
-    const approve = signer(page).locator('#view-confirm .btn-primary').first();
+    const approve = signer(page).locator('#view-confirm .np-filled').first();
     await expect(approve).toBeVisible();
     await expect(approve).toBeDisabled();
     await expect(approve).toBeEnabled({ timeout: 3000 });
@@ -80,7 +80,7 @@ test.describe('prompts', () => {
   });
 
   test('resizing the iframe starts the delay again', async ({ page }) => {
-    const button = signer(page).locator('#view-confirm .btn-primary').first();
+    const button = signer(page).locator('#view-confirm .np-filled').first();
     await expect(button).toBeEnabled({ timeout: 3000 });
     await page
       .locator('#nostr-signer-iframe')

@@ -1,68 +1,43 @@
-/* ── Confirmation view ── */
+/* Prompts (ConfirmView, EvolustrPromptView, ReviewInPopupView): layout only. */
 #view-confirm {
-  gap: 14px;
-  justify-content: center;
+  /* "safe": a prompt taller than the card starts at its top, not above it. */
+  justify-content: safe center;
 }
 #view-confirm h3 {
-  font-size: 15px;
+  font-size: var(--np-text-lg);
   font-weight: 700;
-  color: var(--np-color-on-surface);
-  width: 100%;
 }
 #confirm-detail {
   font-size: var(--np-text-xs);
   background: var(--np-color-surface-container-low);
   border: 1px solid var(--np-color-outline-variant);
   border-radius: var(--np-radius-sm);
-  padding: 10px;
-  width: 100%;
+  padding: var(--np-space-2);
   max-height: 220px;
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-all;
-  color: var(--np-color-on-surface);
-  font-family: "SFMono-Regular", Consolas, monospace;
-}
-.confirm-site {
-  font-size: var(--np-text-sm);
-  color: var(--np-color-on-surface-variant);
-  width: 100%;
+  font-family: var(--np-font-family-mono);
 }
 .confirm-summary {
-  font-size: 13px;
-  color: var(--np-color-on-surface);
-  width: 100%;
   overflow-wrap: anywhere;
 }
-.confirm-warning {
-  font-size: var(--np-text-sm);
-  color: var(--np-color-on-warning-container);
-  background: var(--np-color-warning-container);
-  border: 1px solid color-mix(in srgb, var(--np-color-warning) 40%, var(--np-color-surface));
-  border-radius: var(--np-radius-sm);
-  padding: 8px 10px;
-  width: 100%;
-}
 .confirm-details {
-  width: 100%;
   font-size: var(--np-text-sm);
   color: var(--np-color-on-surface-variant);
 }
 .confirm-details summary {
   cursor: pointer;
-  margin-bottom: 6px;
+  margin-bottom: var(--np-space-1);
 }
 .confirm-waiting {
-  font-size: var(--np-text-sm);
-  color: var(--np-color-on-surface-variant);
-  width: 100%;
   text-align: center;
 }
 .confirm-actions {
   display: flex;
-  gap: 10px;
-  width: 100%;
+  flex-wrap: wrap;
+  gap: var(--np-space-2);
 }
-.confirm-actions button {
+.confirm-actions .np-button {
   flex: 1;
 }

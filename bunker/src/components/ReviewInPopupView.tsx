@@ -25,20 +25,20 @@ export function ReviewInPopupView({ origin, waiting = 0, onReview, onReject, err
   } catch (_) {}
   return (
     <div id="view-confirm" className="view active">
-      <p className="confirm-site">{format(m.asks, { site })}</p>
+      <p className="np-hint">{format(m.asks, { site })}</p>
       <h3>{m.review}</h3>
       <p className="confirm-summary">{m.explain}</p>
-      {error && <p className="confirm-warning">⚠️&ensp;{error}</p>}
+      {error && <p className="np-message np-warning">⚠️&ensp;{error}</p>}
       <div className="confirm-actions">
-        <button type="button" className="action-btn btn-secondary" onClick={onReject}>
+        <button type="button" className="np-button np-outlined" onClick={onReject}>
           {m.reject}
         </button>
-        <GuardedButton className="action-btn btn-primary" id="review-request" onClick={onReview}>
+        <GuardedButton className="np-button np-filled" id="review-request" onClick={onReview}>
           {m.review}
         </GuardedButton>
       </div>
       {waiting > 0 && (
-        <p className="confirm-waiting">
+        <p className="np-hint confirm-waiting">
           {waiting === 1 ? m.waitingOne : format(m.waitingMany, { count: waiting })}
         </p>
       )}

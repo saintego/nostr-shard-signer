@@ -25,7 +25,6 @@ import './theme.css';
 import './styles.css';
 // Older component styles, after the shared ones they build on.
 import './components/ConfirmView.css';
-import './components/KeyExportView.css';
 import './components/ProfileModal.css';
 import './components/ErrorBanner.css';
 import './components/Spinner.css';

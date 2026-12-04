@@ -112,23 +112,23 @@ export function KeyExportView({
   return (
     <div id="view-export" className="view active">
       <div className="modal-header">
-        <button type="button" className="back-btn" onClick={onBack} aria-label={m.back}>
+        <button type="button" className="np-icon-button" onClick={onBack} aria-label={m.back}>
           ←
         </button>
         <h3>{m.title}</h3>
       </div>
 
-      <p className="backup-intro">{m.intro}</p>
+      <p>{m.intro}</p>
 
-      <div className="key-section">
-        <span className="key-label">{m.encrypted}</span>
+      <div className="np-field">
+        <span className="np-label">{m.encrypted}</span>
         {ncryptsec ? (
           <>
             <div className="key-row">
               <code className="key-display">{ncryptsec}</code>
               <button
                 type="button"
-                className="copy-btn"
+                className="np-icon-button"
                 onClick={async () => {
                   if (await copyText(ncryptsec, setNcryptsecCopied)) onBackedUp('ncryptsec');
                 }}
@@ -137,14 +137,15 @@ export function KeyExportView({
                 {ncryptsecCopied ? '✓' : '⧉'}
               </button>
             </div>
-            <button type="button" className="action-btn btn-secondary" onClick={downloadBackup}>
+            <button type="button" className="np-button np-outlined" onClick={downloadBackup}>
               {m.download}
             </button>
-            <p className="settings-hint">{m.saveHint}</p>
+            <p className="np-hint">{m.saveHint}</p>
           </>
         ) : (
           <>
             <input
+              className="np-input"
               type="password"
               autoComplete="new-password"
               placeholder={m.password}
@@ -152,6 +153,7 @@ export function KeyExportView({
               onChange={(e) => setPassword(e.target.value)}
             />
             <input
+              className="np-input"
               type="password"
               autoComplete="new-password"
               placeholder={m.repeat}
@@ -161,10 +163,10 @@ export function KeyExportView({
                 if (e.key === 'Enter') createBackup();
               }}
             />
-            {backupError && <p className="backup-error">{backupError}</p>}
+            {backupError && <p className="np-field-error">{backupError}</p>}
             <button
               type="button"
-              className="action-btn btn-primary"
+              className="np-button np-filled"
               onClick={createBackup}
               disabled={encrypting}
             >
@@ -174,20 +176,20 @@ export function KeyExportView({
         )}
       </div>
 
-      <div className="export-warning">
+      <div className="np-message np-warning">
         ⚠️&ensp;
         <BoldText text={m.warning} />
         <br />
         <BoldText text={shared ? m.warningShared : m.warningApp} />
       </div>
 
-      <div className="key-section">
-        <span className="key-label">{m.npub}</span>
+      <div className="np-field">
+        <span className="np-label">{m.npub}</span>
         <div className="key-row">
           <code className="key-display">{npubStr}</code>
           <button
             type="button"
-            className="copy-btn"
+            className="np-icon-button"
             onClick={() => copyText(npubStr, setNpubCopied)}
             aria-label={m.copyNpub}
           >
@@ -196,14 +198,14 @@ export function KeyExportView({
         </div>
       </div>
 
-      <div className="key-section">
-        <span className="key-label">{m.nsec}</span>
+      <div className="np-field">
+        <span className="np-label">{m.nsec}</span>
         <div className="key-row">
           <code className="key-display">
             {nsecVisible ? nsecStr : '•'.repeat(Math.min(nsecStr.length, 40))}
           </code>
           <GuardedButton
-            className="copy-btn"
+            className="np-icon-button"
             onClick={toggleNsec}
             aria-label={nsecVisible ? m.hideNsec : m.revealNsec}
           >
@@ -211,7 +213,7 @@ export function KeyExportView({
           </GuardedButton>
           {nsecVisible && (
             <GuardedButton
-              className="copy-btn"
+              className="np-icon-button"
               onClick={async () => {
                 if (await copyText(nsecStr, setNsecCopied)) onBackedUp('nsec');
               }}

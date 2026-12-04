@@ -28,7 +28,7 @@ const appLabel = (appId: string, nsiteLabel: string) =>
 export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Props) {
   const m = useMessages(evolustrPromptMessages);
   const site = hostOf(origin);
-  const siteAsks = <p className="confirm-site">{format(m.siteAsks, { site })}</p>;
+  const siteAsks = <p className="np-hint">{format(m.siteAsks, { site })}</p>;
   let body: ReactNode;
 
   if (prompt.kind === 'gesture') {
@@ -43,14 +43,10 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
         <h3>{text[0]}</h3>
         <p className="confirm-summary">{text[1]}</p>
         <div className="confirm-actions">
-          <button
-            type="button"
-            className="action-btn btn-secondary"
-            onClick={() => onAnswer('deny')}
-          >
+          <button type="button" className="np-button np-outlined" onClick={() => onAnswer('deny')}>
             {m.cancelButton}
           </button>
-          <GuardedButton className="action-btn btn-primary" onClick={() => onAnswer('allow')}>
+          <GuardedButton className="np-button np-filled" onClick={() => onAnswer('allow')}>
             {text[2]}
           </GuardedButton>
         </div>
@@ -63,14 +59,10 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
         <h3>{m.enrollTitle}</h3>
         <p className="confirm-summary">{m.enrollSummary}</p>
         <div className="confirm-actions">
-          <button
-            type="button"
-            className="action-btn btn-secondary"
-            onClick={() => onAnswer('deny')}
-          >
+          <button type="button" className="np-button np-outlined" onClick={() => onAnswer('deny')}>
             {m.cancelButton}
           </button>
-          <GuardedButton className="action-btn btn-primary" onClick={() => onAnswer('allow')}>
+          <GuardedButton className="np-button np-filled" onClick={() => onAnswer('allow')}>
             {m.continueButton}
           </GuardedButton>
         </div>
@@ -86,18 +78,15 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
         {prompt.setup === 'choose' && (
           <>
             <p className="confirm-summary">{m.chooseQuestion}</p>
-            <p className="confirm-warning">
+            <p className="np-message np-warning">
               ⚠️&ensp;{format(m.chooseWarning, { who: prompt.shared ? m.whoShared : m.whoSite })}
             </p>
             <div className="confirm-actions">
-              <GuardedButton
-                className="action-btn btn-secondary"
-                onClick={() => onAnswer('allow-sk')}
-              >
+              <GuardedButton className="np-button np-outlined" onClick={() => onAnswer('allow-sk')}>
                 {m.withLogin}
               </GuardedButton>
               <GuardedButton
-                className="action-btn btn-primary"
+                className="np-button np-filled"
                 onClick={() => onAnswer('allow-passkey')}
               >
                 {m.withPasskey}
@@ -106,7 +95,7 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
             <p className="confirm-summary">{m.chooseNote}</p>
             <button
               type="button"
-              className="action-btn btn-secondary"
+              className="np-button np-outlined"
               onClick={() => onAnswer('deny')}
             >
               {m.dontAllow}
@@ -119,13 +108,13 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
             <div className="confirm-actions">
               <button
                 type="button"
-                className="action-btn btn-secondary"
+                className="np-button np-outlined"
                 onClick={() => onAnswer('deny')}
               >
                 {m.dontAllow}
               </button>
               <GuardedButton
-                className="action-btn btn-primary"
+                className="np-button np-filled"
                 onClick={() => onAnswer('allow-passkey')}
               >
                 {m.createPasskeyButton}
@@ -137,12 +126,12 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
           <div className="confirm-actions">
             <button
               type="button"
-              className="action-btn btn-secondary"
+              className="np-button np-outlined"
               onClick={() => onAnswer('deny')}
             >
               {m.dontAllow}
             </button>
-            <GuardedButton className="action-btn btn-primary" onClick={() => onAnswer('allow')}>
+            <GuardedButton className="np-button np-filled" onClick={() => onAnswer('allow')}>
               {m.allow}
             </GuardedButton>
           </div>
@@ -155,7 +144,7 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
     <div id="view-confirm" className="view active">
       {body}
       {waiting > 0 && (
-        <p className="confirm-waiting">
+        <p className="np-hint confirm-waiting">
           {format(waiting === 1 ? m.waitingOne : m.waitingMany, { count: waiting })}
         </p>
       )}

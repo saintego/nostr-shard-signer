@@ -9,13 +9,6 @@
   padding-left: var(--np-space-2);
   padding-right: var(--np-space-2);
 }
-.login-btn.login-secondary {
-  background: var(--np-color-surface-container-high);
-  color: var(--np-color-primary);
-}
-.login-btn.login-secondary:hover {
-  background: var(--np-color-surface-container-highest);
-}
 /* A remembered provider (#149): its button takes the room, "⋯" (other ways) stays narrow. */
 .login-split .login-btn.login-provider {
   flex: 1;

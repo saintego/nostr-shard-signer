@@ -47,16 +47,16 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
 
   return (
     <div id="view-confirm" className="view active">
-      <p className="confirm-site">{format(m.asks, { site })}</p>
+      <p className="np-hint">{format(m.asks, { site })}</p>
       <h3>{title}</h3>
       {summary && <p className="confirm-summary">{summary}</p>}
-      {warning && <p className="confirm-warning">⚠️&ensp;{warning}</p>}
+      {warning && <p className="np-message np-warning">⚠️&ensp;{warning}</p>}
       <details className="confirm-details">
         <summary>{m.details}</summary>
         <pre id="confirm-detail">{detail}</pre>
       </details>
       {chat && (
-        <label className="checkbox-row">
+        <label className="np-checkbox">
           <input
             type="checkbox"
             checked={remember}
@@ -66,18 +66,18 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
         </label>
       )}
       <div className="confirm-actions">
-        <button type="button" className="action-btn btn-secondary" onClick={onReject}>
+        <button type="button" className="np-button np-outlined" onClick={onReject}>
           {m.reject}
         </button>
         <GuardedButton
-          className="action-btn btn-primary"
+          className="np-button np-filled"
           onClick={() => onApprove(!!chat && remember)}
         >
           {m.approve}
         </GuardedButton>
       </div>
       {waiting > 0 && (
-        <p className="confirm-waiting">
+        <p className="np-hint confirm-waiting">
           {waiting === 1 ? m.waitingOne : format(m.waitingMany, { count: String(waiting) })}
         </p>
       )}

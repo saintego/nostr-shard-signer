@@ -16,7 +16,7 @@ export function ErrorBanner({ msg, detail, collapsed, onDismiss, onExpand }: Pro
       <div id="view-button" className="view active">
         <button
           type="button"
-          className="login-btn error-pill"
+          className="np-button np-filled np-danger login-btn"
           onClick={onExpand}
           title={detail || msg}
         >
@@ -27,7 +27,12 @@ export function ErrorBanner({ msg, detail, collapsed, onDismiss, onExpand }: Pro
   }
   return (
     <div id="error-banner" className="active">
-      <button type="button" className="err-close" onClick={onDismiss} aria-label={m.dismiss}>
+      <button
+        type="button"
+        className="np-icon-button err-close"
+        onClick={onDismiss}
+        aria-label={m.dismiss}
+      >
         ×
       </button>
       <span className="err-icon">⚠️</span>

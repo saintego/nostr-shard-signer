@@ -26,7 +26,7 @@ export function TrustSetting({ pubkey, site }: Props) {
   return (
     <section className="settings-section">
       <h4>{m.title}</h4>
-      <p className="settings-hint">{format(trusted ? m.trusted : m.ask, { site })}</p>
+      <p className="np-hint">{format(trusted ? m.trusted : m.ask, { site })}</p>
       {trusted ? (
         <button
           type="button"
@@ -44,7 +44,7 @@ export function TrustSetting({ pubkey, site }: Props) {
           >
             {format(m.trust, { site })}
           </GuardedButton>
-          <p className="settings-hint">{m.trustHint}</p>
+          <p className="np-hint">{m.trustHint}</p>
         </>
       )}
     </section>

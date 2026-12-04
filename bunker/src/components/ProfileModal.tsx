@@ -8,6 +8,7 @@ import { ChatAccessSetting } from './ChatAccessSetting';
 import { SUPPORT_URL } from '../lib/shared';
 import { TrustSetting } from './TrustSetting';
 import { AccountTab } from './AccountTab';
+import { PublishRelaysSetting } from './PublishRelaysSetting';
 import { BoldText } from './BoldText';
 import { format } from '../lib/i18n';
 
@@ -130,9 +131,7 @@ export function ProfileModal({
     } catch (_) {}
   };
 
-  // --- Settings tab state ---
-  const [relayInput, setRelayInput] = useState('');
-
+  // --- Settings tab ---
   const toggleKinds = (kinds: number[], on: boolean) => {
     const next = new Set(autoApproveKinds);
     for (const k of kinds) on ? next.add(k) : next.delete(k);
@@ -144,38 +143,23 @@ export function ProfileModal({
     site = new URL(origin).host;
   } catch (_) {}
 
-  const addRelay = () => {
-    const url = relayInput.trim();
-    if (!url || publishRelays.includes(url)) return;
-    onRelaysChange([...publishRelays, url]);
-    setRelayInput('');
-  };
-
-  const removeRelay = (relay: string) => {
-    onRelaysChange(publishRelays.filter((r) => r !== relay));
-  };
-
   return (
     <div id="view-profile" className="view active modal-view">
       <div className="modal-header">
         <h3>{m.title}</h3>
-        <button type="button" className="close-btn" onClick={onClose} aria-label={m.close}>
+        <button type="button" className="np-icon-button" onClick={onClose} aria-label={m.close}>
           ✕
         </button>
       </div>
 
       {backupAsk && !isWnjMode && (
-        <div className="backup-banner">
+        <div className="np-message np-warning backup-banner">
           <p>{m.backupAsk}</p>
           <div className="backup-banner-actions">
-            <button
-              type="button"
-              className="action-btn btn-primary"
-              onClick={onBackUp ?? onExportKey}
-            >
+            <button type="button" className="np-button np-filled" onClick={onBackUp ?? onExportKey}>
               {m.backupNow}
             </button>
-            <button type="button" className="action-btn btn-secondary" onClick={onBackupLater}>
+            <button type="button" className="np-button np-outlined" onClick={onBackupLater}>
               {m.later}
             </button>
           </div>
@@ -186,13 +170,13 @@ export function ProfileModal({
       {isWnjMode ? (
         <div className="tab-content">
           <p className="np-hint wnj-via">{m.viaExtension}</p>
-          <div className="key-section">
-            <span className="key-label">{m.npub}</span>
+          <div className="np-field">
+            <span className="np-label">{m.npub}</span>
             <div className="key-row">
               <code className="key-display">{keyInfo.npubStr}</code>
               <button
                 type="button"
-                className="copy-btn"
+                className="np-icon-button"
                 onClick={() => copyText(keyInfo.npubStr, setNpubCopied)}
                 aria-label={m.copyNpub}
               >
@@ -201,42 +185,60 @@ export function ProfileModal({
             </div>
           </div>
           {profile.name && (
-            <div className="field-row">
-              <label htmlFor="wnj-name">{m.displayName}</label>
-              <input id="wnj-name" type="text" value={profile.name} disabled />
+            <div className="np-field">
+              <label className="np-label" htmlFor="wnj-name">
+                {m.displayName}
+              </label>
+              <input className="np-input" id="wnj-name" type="text" value={profile.name} disabled />
             </div>
           )}
           {profile.about && (
-            <div className="field-row">
-              <label htmlFor="wnj-about">{m.about}</label>
-              <textarea id="wnj-about" rows={3} value={profile.about} disabled />
+            <div className="np-field">
+              <label className="np-label" htmlFor="wnj-about">
+                {m.about}
+              </label>
+              <textarea
+                className="np-input"
+                id="wnj-about"
+                rows={3}
+                value={profile.about}
+                disabled
+              />
             </div>
           )}
           {profile.lud16 && (
-            <div className="field-row">
-              <label htmlFor="wnj-lud16">{m.lightning}</label>
-              <input id="wnj-lud16" type="email" value={profile.lud16} disabled />
+            <div className="np-field">
+              <label className="np-label" htmlFor="wnj-lud16">
+                {m.lightning}
+              </label>
+              <input
+                className="np-input"
+                id="wnj-lud16"
+                type="email"
+                value={profile.lud16}
+                disabled
+              />
             </div>
           )}
-          <p className="settings-hint">{m.signedElsewhere}</p>
+          <p className="np-hint">{m.signedElsewhere}</p>
           {evolustrSection}
           <OpenInTab onOpenTab={onOpenTab} />
           <div className="modal-actions">
-            <button type="button" className="action-btn btn-danger" onClick={onLogout}>
+            <button type="button" className="np-button np-outlined np-danger" onClick={onLogout}>
               {m.logOut}
             </button>
           </div>
         </div>
       ) : (
         <>
-          <div className="tab-bar" role="tablist">
+          <div className="np-tabs tab-bar" role="tablist">
             {(['account', 'profile', 'keys', 'settings'] as TabId[]).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab}
-                className={`tab-btn${activeTab === tab ? ' active' : ''}`}
+                className="np-tab"
                 onClick={() => setActiveTab(tab)}
               >
                 {
@@ -266,9 +268,12 @@ export function ProfileModal({
           {activeTab === 'profile' && (
             <div className="tab-content">
               {profileLoading && <p className="np-loading">{m.loadingProfile}</p>}
-              <div className="field-row">
-                <label htmlFor="pm-name">{m.displayName}</label>
+              <div className="np-field">
+                <label className="np-label" htmlFor="pm-name">
+                  {m.displayName}
+                </label>
                 <input
+                  className="np-input"
                   id="pm-name"
                   type="text"
                   value={name}
@@ -276,9 +281,12 @@ export function ProfileModal({
                   placeholder="Satoshi"
                 />
               </div>
-              <div className="field-row">
-                <label htmlFor="pm-picture">{m.avatarUrl}</label>
+              <div className="np-field">
+                <label className="np-label" htmlFor="pm-picture">
+                  {m.avatarUrl}
+                </label>
                 <input
+                  className="np-input"
                   id="pm-picture"
                   type="url"
                   value={picture}
@@ -286,19 +294,25 @@ export function ProfileModal({
                   placeholder="https://…"
                 />
               </div>
-              <div className="field-row">
-                <label htmlFor="pm-about">{m.about}</label>
+              <div className="np-field">
+                <label className="np-label" htmlFor="pm-about">
+                  {m.about}
+                </label>
                 <textarea
+                  className="np-input"
                   id="pm-about"
-                  rows={3}
+                  rows={2}
                   value={about}
                   onChange={(e) => edit(setAbout)(e.target.value)}
                   placeholder={m.aboutExample}
                 />
               </div>
-              <div className="field-row">
-                <label htmlFor="pm-lud16">{m.lightning}</label>
+              <div className="np-field">
+                <label className="np-label" htmlFor="pm-lud16">
+                  {m.lightning}
+                </label>
                 <input
+                  className="np-input"
                   id="pm-lud16"
                   type="email"
                   value={lud16}
@@ -310,7 +324,7 @@ export function ProfileModal({
                 {saveMsg && <span className="save-msg">{saveMsg}</span>}
                 <button
                   type="button"
-                  className="action-btn btn-primary"
+                  className="np-button np-filled"
                   onClick={handleSaveProfile}
                   disabled={saving || profileLoading}
                 >
@@ -323,12 +337,12 @@ export function ProfileModal({
           {/* ── Keys tab ── */}
           {activeTab === 'keys' && (
             <div className="tab-content">
-              <div className="export-warning">
+              <div className="np-message np-warning">
                 ⚠️&ensp;
                 <BoldText text={shared ? m.keyWarningShared : m.keyWarningApp} />
               </div>
               {shared && (
-                <p className="settings-hint">
+                <p className="np-hint">
                   {m.sharedKey}
                   {SUPPORT_URL && (
                     <>
@@ -340,13 +354,13 @@ export function ProfileModal({
                   )}
                 </p>
               )}
-              <div className="key-section">
-                <span className="key-label">{m.npub}</span>
+              <div className="np-field">
+                <span className="np-label">{m.npub}</span>
                 <div className="key-row">
                   <code className="key-display">{keyInfo.npubStr}</code>
                   <button
                     type="button"
-                    className="copy-btn"
+                    className="np-icon-button"
                     onClick={() => copyText(keyInfo.npubStr, setNpubCopied)}
                     aria-label={m.copyNpub}
                   >
@@ -356,17 +370,17 @@ export function ProfileModal({
               </div>
 
               {keyInWindow ? (
-                <p className="settings-hint">{m.keyInWindow}</p>
+                <p className="np-hint">{m.keyInWindow}</p>
               ) : (
-                <div className="key-section">
-                  <span className="key-label">{m.nsec}</span>
+                <div className="np-field">
+                  <span className="np-label">{m.nsec}</span>
                   <div className="key-row">
                     <code className="key-display">
                       {nsecVisible ? keyInfo.nsecStr : '•'.repeat(32)}
                     </code>
                     <button
                       type="button"
-                      className="copy-btn"
+                      className="np-icon-button"
                       onClick={() => setNsecVisible((v) => !v)}
                       aria-label={nsecVisible ? m.hide : m.reveal}
                     >
@@ -375,7 +389,7 @@ export function ProfileModal({
                     {nsecVisible && (
                       <button
                         type="button"
-                        className="copy-btn"
+                        className="np-icon-button"
                         onClick={() => copyText(keyInfo.nsecStr, setNsecCopied)}
                         aria-label={m.copyNsec}
                       >
@@ -387,7 +401,7 @@ export function ProfileModal({
               )}
 
               <div className="modal-actions">
-                <button type="button" className="action-btn btn-secondary" onClick={onExportKey}>
+                <button type="button" className="np-button np-outlined" onClick={onExportKey}>
                   {m.exportKey}
                 </button>
               </div>
@@ -399,9 +413,9 @@ export function ProfileModal({
             <div className="tab-content">
               <section className="settings-section">
                 <h4>{m.approveTitle}</h4>
-                <p className="settings-hint">{format(m.approveHint, { site })}</p>
+                <p className="np-hint">{format(m.approveHint, { site })}</p>
                 {KIND_GROUPS.map(({ kinds, label }) => (
-                  <label key={kinds.join()} className="checkbox-row">
+                  <label key={kinds.join()} className="np-checkbox">
                     <input
                       type="checkbox"
                       checked={kinds.every((k) => autoApproveKinds.has(k))}
@@ -420,35 +434,7 @@ export function ProfileModal({
                 site={site}
               />
 
-              <section className="settings-section">
-                <h4>{m.relaysTitle}</h4>
-                <p className="settings-hint">{m.relaysHint}</p>
-                {publishRelays.map((r) => (
-                  <div key={r} className="relay-row">
-                    <span className="relay-url">{r}</span>
-                    <button
-                      type="button"
-                      className="relay-remove"
-                      onClick={() => removeRelay(r)}
-                      aria-label={format(m.removeRelay, { relay: r })}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
-                <div className="relay-add-row">
-                  <input
-                    type="url"
-                    value={relayInput}
-                    onChange={(e) => setRelayInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && addRelay()}
-                    placeholder="wss://relay.example.com"
-                  />
-                  <button type="button" className="action-btn btn-secondary" onClick={addRelay}>
-                    {m.add}
-                  </button>
-                </div>
-              </section>
+              <PublishRelaysSetting relays={publishRelays} onChange={onRelaysChange} />
 
               {evolustrSection}
             </div>
@@ -464,7 +450,7 @@ function OpenInTab({ onOpenTab }: { onOpenTab?: () => void }) {
   const m = useMessages(profileModalMessages);
   if (!onOpenTab) return null;
   return (
-    <p className="settings-hint">
+    <p className="np-hint">
       {m.openInTabHint}{' '}
       <button type="button" className="np-button np-text np-small" onClick={onOpenTab}>
         {m.openInTab}
