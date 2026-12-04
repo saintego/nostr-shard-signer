@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react';
-import { KIND_GROUPS } from '../lib/approval';
-import { approvalMessages } from '../lib/approvalMessages';
-import { format } from '../lib/i18n';
-import { useMessages } from '../lib/useMessages';
 import type { KeyInfo } from '../types';
+import { AutoApproveSetting } from './AutoApproveSetting';
 import { ChatAccessSetting } from './ChatAccessSetting';
-import { profileModalMessages } from './ProfileModalMessages';
 import { PublishRelaysSetting } from './PublishRelaysSetting';
 import { TrustSetting } from './TrustSetting';
 
@@ -39,30 +35,17 @@ export function SettingsTab({
   onAutoApproveChange,
   evolustrSection,
 }: Props) {
-  const m = useMessages(profileModalMessages);
-  const kindText = useMessages(approvalMessages);
   const site = hostOf(origin);
-  const toggleKinds = (kinds: number[], on: boolean) => {
-    const next = new Set(autoApproveKinds);
-    for (const k of kinds) on ? next.add(k) : next.delete(k);
-    onAutoApproveChange(next);
-  };
   return (
     <div className="tab-content">
-      <section className="settings-section">
-        <h4>{m.approveTitle}</h4>
-        <p className="np-hint">{format(m.approveHint, { site })}</p>
-        {KIND_GROUPS.map(({ kinds, label }) => (
-          <label key={kinds.join()} className="np-checkbox">
-            <input
-              type="checkbox"
-              checked={kinds.every((k) => autoApproveKinds.has(k))}
-              onChange={(e) => toggleKinds(kinds, e.target.checked)}
-            />
-            {kindText[label]}
-          </label>
-        ))}
-      </section>
+      <AutoApproveSetting
+        key={`kinds-${keyInfo.publicKeyHex}`}
+        origin={origin}
+        pubkey={keyInfo.publicKeyHex}
+        site={site}
+        autoApproveKinds={autoApproveKinds}
+        onChange={onAutoApproveChange}
+      />
 
       <TrustSetting key={keyInfo.publicKeyHex} pubkey={keyInfo.publicKeyHex} site={site} />
       <ChatAccessSetting

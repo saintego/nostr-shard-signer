@@ -8,16 +8,11 @@
 
 import * as nip44 from 'nostr-tools/nip44';
 import { type Event, getEventHash, type UnsignedEvent, verifyEvent } from 'nostr-tools/pure';
+import type { RememberRequest } from './remember';
 
 const SEAL = 13;
 /** Messages inside a seal: chat and file messages (NIP-17), reactions, Marmot group invitations. */
 const CHAT_KINDS: ReadonlySet<number> = new Set([7, 14, 15, 444]);
-
-/** A prompt for a chat decrypt: whose chats, and whether "don't ask again" starts ticked. */
-export interface ChatRequest {
-  readonly pubkey: string;
-  readonly preselected: boolean;
-}
 
 /** Whether decrypted text is a signed seal, or a message inside one written by `peer`. */
 export function isChatContent(plaintext: string, peer: string): boolean {
@@ -55,9 +50,9 @@ export const chatRequest = (
   secretKey: Uint8Array,
   pubkey: string,
   strict: boolean
-): ChatRequest | undefined =>
+): RememberRequest | undefined =>
   isSealRequest(method, params) || isChatDecrypt(method, params, secretKey)
-    ? { pubkey, preselected: !strict }
+    ? { pubkey, what: 'chats', preselected: !strict }
     : undefined;
 
 /** Whether the request decrypts chat content. Only NIP-44: NIP-04 text can't be told apart. */
@@ -92,29 +87,4 @@ export function setChatsAllowed(origin: string, pubkey: string, allowed: boolean
   } catch {
     // storage blocked: the next message asks again
   }
-}
-
-interface Waiting {
-  readonly chat?: ChatRequest;
-  readonly resolve: () => void;
-}
-
-/**
- * Approves the request at the head of the queue. With `remember`, the site may
- * read this identity's chats from now on, and its chat requests already waiting
- * go through too. Returns what is still waiting.
- */
-export function approveHead<T extends Waiting>(
-  queue: readonly T[],
-  origin: string,
-  remember: boolean
-): T[] {
-  const [head, ...rest] = queue;
-  head?.resolve();
-  const pubkey = head?.chat?.pubkey;
-  if (!remember || !pubkey) return rest;
-  setChatsAllowed(origin, pubkey, true);
-  const isTheirs = (item: T) => item.chat?.pubkey === pubkey;
-  for (const item of rest.filter(isTheirs)) item.resolve();
-  return rest.filter((item) => !isTheirs(item));
 }

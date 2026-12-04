@@ -4,12 +4,14 @@ import type { PostToParent, SecretKeyRef } from './hookTypes';
 import { chatRequest } from './lib/chatAccess'; // #252
 import { processRpc } from './lib/crypto';
 import { answerEvolustr, isEvolustrMethod } from './lib/evolustr';
+import { kindRequest, loadRememberedKinds } from './lib/remember'; // #257
 import {
   type Decision,
   decideRequest,
   isMarkedUsedElsewhere,
   refusalMessage,
 } from './lib/trustCheck'; // the trust rule (#85)
+import type { AskReason } from './lib/trustRule';
 import { acceptedWnjPubkey } from './lib/wnjSession';
 import type { KeyInfo } from './types';
 import type { useConfirmations } from './useConfirmations';
@@ -83,20 +85,29 @@ export function useSignerMessages({
     };
 
     /** Queues the confirmation and waits for the user's answer. */
-    const ask = async ({ id, method, params }: PageRequest, user: SignedIn) => {
+    const ask = async ({ id, method, params }: PageRequest, user: SignedIn, reason: AskReason) => {
       if (confirmations.isFull())
         throw new Error('Too many confirmations are waiting for the user');
       // The bridge stops its RPC timeout on this: the user may take a while to decide.
       postToParent({ type: 'CONFIRM_PENDING', requestId: id });
-      const inWindow = popupPrompts || isMarkedUsedElsewhere(user.pubkey);
-      const chat = chatRequest(method, params, user.secretKey, user.pubkey, inWindow);
-      await confirmations.enqueue({ method, params, chat });
+      const { secretKey, pubkey } = user;
+      const usedElsewhere = isMarkedUsedElsewhere(pubkey);
+      const strict = popupPrompts || usedElsewhere;
+      const remember =
+        chatRequest(method, params, secretKey, pubkey, strict) ??
+        (method === 'sign_event'
+          ? kindRequest(params, reason, { pubkey, usedElsewhere, strict })
+          : undefined);
+      await confirmations.enqueue({ method, params, remember });
     };
 
     // The trust rule (#73 D13, #85): sign, ask, or refuse.
     const answerRequest = async (request: PageRequest, user: SignedIn) => {
       const { decision, record } = await decideRequest(request.method, request.params, {
-        autoApproveKinds,
+        autoApproveKinds: new Set([
+          ...autoApproveKinds,
+          ...loadRememberedKinds(parentOrigin, user.pubkey),
+        ]),
         pubkey: user.pubkey,
         secretKey: user.secretKey,
         relays: publishRelays,
@@ -105,7 +116,7 @@ export function useSignerMessages({
       // Always reply to the parent, even if the user rejects.
       try {
         if (decision.action === 'refuse') throw new Error(refusalMessage(decision.reason));
-        if (decision.action === 'ask') await ask(request, user);
+        if (decision.action === 'ask') await ask(request, user, decision.reason);
         await run(request, user, record);
       } catch (e) {
         postToParent({ id: request.id, result: null, error: (e as Error).message });

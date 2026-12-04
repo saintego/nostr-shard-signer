@@ -929,18 +929,21 @@ Approval settings are stored per host site. Confirmations are queued and shown o
 | -------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | Kinds 1, 7, 1111, 30818, 10003, 30003, 31922, 31923, 30078                                               | Auto-approved by default (user can untick) |
 | Kind 27235 (NIP-98) for `https://nostr.build` and its subdomains                                         | Auto-approved by default (user can untick) |
-| Kinds 6, 42                                                                                              | Confirmation modal (user can tick)        |
+| Kinds 6, 42                                                                                              | Confirmation modal (user can tick, or "Don't ask again") |
 | Kind 0 (profile), 3 (follows), 10002 (relays), 5 (deletion), 27235 for other hosts                       | Always a confirmation modal               |
 | Kind 30078 with a `d` tag starting `evolustr:` (Evolustr data keys)                                      | Always a confirmation modal               |
-| Other kinds (zaps, DMs, unknown kinds), `nip04_encrypt`, any other decrypt                               | Confirmation modal                        |
+| Other kinds, and 22242 (relay login)                                                                     | Confirmation modal; the user can tick "Don't ask again" for the kind |
+| Zap requests (9734), group moderation (9000–9020), `nip04_encrypt`, any other decrypt                    | Confirmation modal                        |
 | Private chats (NIP-17): `nip44_decrypt` of a seal or the message inside one, and signing a seal (kind 13)  | Confirmation modal; the user can tick "Don't ask again" for the site |
 | `get_public_key`, `nip44_encrypt`                                                                        | No confirmation                           |
-| Kind 22242 (relay auth), 24242 (Blossom auth), 62 (request to vanish, with its own warning)              | Always a confirmation modal               |
+| Kind 24242 (Blossom auth), 62 (request to vanish, with its own warning)                                  | Always a confirmation modal               |
 | Any event dated more than 5 minutes in the future                                                        | Refused                                   |
 | Kind 5 aimed (`a` tag) at an Evolustr vault or at another key's address (the signer's own records)       | Refused                                   |
 | An event whose `pubkey` is another identity than the active one                                          | Refused                                   |
 
 **Private chats** ([#252](https://github.com/saintego/nostr-shard-signer/issues/252)): the permission is per site and identity, and Settings turns it off. The signer checks the decrypted text before the page gets it, so reading covers chat messages only; data the user encrypted to themselves, such as app keys, always asks. "Don't ask again" starts ticked only for an account used on one site.
+
+**"Don't ask again" for a kind** ([#257](https://github.com/saintego/nostr-shard-signer/issues/257)): also per site and identity, listed in Settings, where it can be turned off. It starts ticked only for an account used on one site. It adds the kind to those the site may sign without asking, so the rules below for replaceable data still apply. With relay logins allowed, the site can log in to any relay as the user and read what that relay shows only to them.
 
 **Replaceable and addressable data** (lists, bookmarks, app data, kinds 10000–19999 and 30000–39999) is signed without asking only when the site may replace what's there ([#61](https://github.com/saintego/nostr-shard-signer/issues/61)):
 
