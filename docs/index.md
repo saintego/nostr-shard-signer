@@ -31,4 +31,8 @@ features:
 
 Or, in a bundled app: `npm install nostr-shard-signer`, then `await loadNostrBridge()` from `"nostr-shard-signer"`.
 
+::: warning Alpha
+Shard Signer is alpha software with no security audit: not for high-value keys. Read [the risks](/reference/security.html) first: Web3Auth can recover sign-in keys, the npub depends on the `clientId`, and the account list on Evolu's public relay can be wiped.
+:::
+
 Then use `window.nostr` as with any NIP-07 extension. [Getting started](/guide/getting-started.html) has the details and a complete example; [llms.txt](/llms.txt) is the same for AI coding agents.

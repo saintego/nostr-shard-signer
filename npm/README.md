@@ -4,7 +4,7 @@
 
 This package is the loader and TypeScript types for [nostr-bridge.js](https://github.com/saintego/nostr-shard-signer). It doesn't bundle the bridge: `loadNostrBridge()` loads `nostr-bridge.js` from the signer it talks to, so the bridge and the signer always come from the same deployment.
 
-> Alpha software with no security audit; not for high-value keys.
+> Alpha software with no security audit; not for high-value keys. Read the [risks](https://docs.shardsigner.com/reference/security.html) first (Web3Auth, `clientId`, data on Evolu's public relay).
 
 ```bash
 npm install nostr-shard-signer
