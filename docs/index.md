@@ -9,6 +9,9 @@ hero:
       text: Get started
       link: /guide/getting-started.html
     - theme: alt
+      text: Try it
+      link: https://saintego.github.io/nostr-shard-signer/examples/minimal.html
+    - theme: alt
       text: For users
       link: /users/what-is-it.html
     - theme: alt
