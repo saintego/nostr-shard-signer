@@ -5,24 +5,20 @@ import { finalizeEvent } from 'nostr-tools/pure';
 import type { EvolustrStatus } from './components/EvolustrSettings';
 import type { PostToParent, SecretKeyRef } from './hookTypes';
 import {
-  type ConfirmRequest,
   type Custody,
   createHostSigner,
   type EvolustrSigner,
-  loadAllowedApps,
   loadCustody,
   type SignerPasskeys,
   saveCustody,
   signerPasskeys,
   signThroughBridge,
 } from './lib/evolustr';
+import { confirmWithUser, selfCaller } from './lib/evolustrConfirm';
 import { explainRelayError } from './lib/evolustrRelays';
 import type { GestureReason } from './lib/passkeyRules';
 import type { EvolustrAnswer, EvolustrPrompt, KeyInfo, ViewName } from './types';
 import { useSyncedApps } from './useSyncedApps';
-
-/** The signer itself, as the caller for status checks from the settings. */
-const selfCaller = { identity: 'verified' as const, origin: location.origin };
 
 interface Deps {
   readonly keyInfo: KeyInfo | null;
@@ -108,65 +104,7 @@ export function useEvolustr({
     const passkeys = signerPasskeys('Nostr Shard Signer', askGesture);
     passkeysRef.current = passkeys;
 
-    let evolustr: EvolustrSigner;
-    const setCustody = (c: Custody) => {
-      custodyRef.current = c;
-      if (oauth) saveCustody(pubkey, c);
-    };
-    const enroll = async () => {
-      enrollConsentRef.current = true;
-      try {
-        const r = await evolustr.enrollPasskey();
-        if (!r.ok) throw new Error(r.error.message);
-      } finally {
-        enrollConsentRef.current = false;
-      }
-    };
-
-    const confirm = async (req: ConfirmRequest): Promise<boolean> => {
-      if (req.kind === 'enrollPasskey') {
-        if (enrollConsentRef.current) return true;
-        return (await askEvolustr({ kind: 'enrollPasskey' })) === 'allow';
-      }
-      if (req.kind === 'rotateMaster') return false; // "Replace my key" isn't offered here yet
-      // What does allowing this app also need? Read the signer vault first (no prompt, nothing published).
-      const caps = await evolustr.capabilities(selfCaller);
-      if (caps.ok && oauth) {
-        // The vault on the relays says how, also over this site's memory (#66).
-        if (caps.value.nsecProtected) setCustody('sk');
-        else if (caps.value.signerPasskey) setCustody('passkey');
-      }
-      const ready = caps.ok && (caps.value.ready || caps.value.signerPasskey);
-      const needsSetup = !ready && !(oauth && custodyRef.current === 'sk');
-      const setup = !needsSetup
-        ? 'none'
-        : oauth && custodyRef.current === null
-          ? 'choose'
-          : 'passkey';
-      const apps = loadAllowedApps(pubkey);
-      if (setup === 'none' && apps.includes(req.appId)) return true;
-
-      const answer = await askEvolustr({ kind: 'appKey', appId: req.appId, setup, shared });
-      if (answer === 'deny') return false;
-      if (answer === 'allow-sk') setCustody('sk');
-      if (answer === 'allow-passkey') {
-        const before = custodyRef.current;
-        setCustody('passkey');
-        try {
-          await enroll();
-        } catch (e) {
-          if (before !== 'passkey' && oauth) {
-            custodyRef.current = before;
-            if (before) saveCustody(pubkey, before);
-          }
-          throw e;
-        }
-      }
-      void allowedAppsRef.current.allow(req.appId); // and syncs, M being unlocked now (#88)
-      return true;
-    };
-
-    evolustr = createHostSigner({
+    const evolustr: EvolustrSigner = createHostSigner({
       pubkey,
       relays: publishRelaysKey.split(' ').filter(Boolean),
       getSecretKey: oauth ? () => privateKeyRef.current : null,
@@ -179,7 +117,17 @@ export function useEvolustr({
         : signThroughBridge(postToParent, pubkey),
       custody: () => custodyRef.current,
       passkeys: passkeys.passkeys,
-      confirm,
+      confirm: confirmWithUser({
+        pubkey,
+        holdsNsec: oauth,
+        shared,
+        custodyRef,
+        enrollConsentRef,
+        signer: () => evolustr,
+        ask: askEvolustr,
+        // Also syncs, M being unlocked now (#88).
+        onAllowed: (appId) => void allowedAppsRef.current.allow(appId),
+      }),
       requestGesture: askGesture,
     });
     evolustrRef.current = evolustr;

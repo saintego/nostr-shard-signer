@@ -1,22 +1,16 @@
 import type { Web3Auth } from '@web3auth/modal';
 import { npubEncode } from 'nostr-tools/nip19';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AvatarView } from './components/AvatarView';
-import { ConfirmationView } from './components/ConfirmationView';
 import { ErrorBanner } from './components/ErrorBanner';
-import { EvolustrSettings } from './components/EvolustrSettings';
-import { KeyExportView } from './components/KeyExportView';
 import { LoadingOverlay } from './components/LoadingOverlay';
-import { LoginView } from './components/LoginView';
-import { NostrSignerCard } from './components/NostrSignerCard';
-import { ProfileModal } from './components/ProfileModal';
+import { SignedInView } from './components/SignedInView';
+import { SignInView } from './components/SignInView';
 import { shouldAskForBackup, syncBackupMarker } from './lib/backup';
 import type { SignerPasskeys } from './lib/evolustr';
 import { publishProfile } from './lib/nostr';
 import type { Provider } from './lib/popupLogin';
 import { profileRelays, readProfile } from './lib/profileRead';
-import { safariNoticeDue } from './lib/safariNotice';
-import { sharedClientIdFor, wantsSharedSignIn } from './lib/shared';
+import { signInMode } from './lib/shared';
 import { signOutOnThisSite } from './lib/sharedSignIn';
 import type { GlobalLogin } from './lib/siteAccount';
 import type { KeyMaterial } from './lib/web3auth';
@@ -36,8 +30,6 @@ import { useSiteAccount } from './useSiteAccount'; // own-clientId sites (#83)
 import { useViewSize } from './useViewSize';
 import { useWeb3AuthLogin } from './useWeb3AuthLogin';
 
-const DEFAULT_AVATAR = 'https://robohash.org/nostr?set=set4&size=48x48';
-
 interface AppProps {
   parentOrigin: string;
   urlParams: {
@@ -56,13 +48,11 @@ interface AppProps {
 
 export function App({ parentOrigin, urlParams }: AppProps) {
   const { nostrSigner, protocol, poweredBy, nostrOnly } = urlParams;
-  // Shared mode: no clientId from the page, so the signer's own project is
-  // used (src/lib/shared.ts). Nostr-only pages get no Web3Auth at all.
-  const sharedClientId = sharedClientIdFor(urlParams.clientId, nostrOnly, parentOrigin);
-  // On the built-in block list: the page would get shared sign-in otherwise (#65).
-  const blockedBuiltIn = !sharedClientId && wantsSharedSignIn(urlParams.clientId, nostrOnly);
-  const shared = !!sharedClientId;
-  const clientId = shared ? sharedClientId : nostrOnly ? '' : urlParams.clientId;
+  const { shared, clientId, blockedBuiltIn } = signInMode(
+    urlParams.clientId,
+    nostrOnly,
+    parentOrigin
+  );
   // Sensitive prompts in a popup the page can't cover (#62): in shared mode any
   // site may embed the signer; self-hosters can turn it on everywhere.
   const popupPrompts = shared || import.meta.env.VITE_POPUP_CONFIRM === 'always';
@@ -192,7 +182,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     tabConnected: signerTab.connected,
     setView,
   });
-  const { pendingConf, rejectAllConfirmations } = confirmations;
+  const { rejectAllConfirmations } = confirmations;
   const evolustr = useEvolustr({
     keyInfo,
     wnjPubkey,
@@ -257,8 +247,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     onLogout: () => bridgeActionsRef.current.logout(),
   });
 
-  const sheetShown = sharedSignIn.sheet !== null || ownSignerFlow.sheet !== null;
-  useViewSize(view, errors.errorCollapsed, sheetShown, postToParent);
+  const sheet = ownSignerFlow.sheet ?? sharedSignIn.sheet;
+  useViewSize(view, errors.errorCollapsed, sheet !== null, postToParent);
 
   useBootstrap({
     parentOrigin,
@@ -365,106 +355,44 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       />
     );
   }
-  if (ownSignerFlow.sheet) return ownSignerFlow.sheet;
-  if (sharedSignIn.sheet) return sharedSignIn.sheet;
-  const shortcut = shared ? sharedSignIn.shortcut : undefined; // "Continue with Google" (#149)
-  if (view === 'login')
+  if (sheet) return sheet;
+  if (view === 'login' || view === 'connecting')
     return (
-      <LoginView
-        onConnect={() => handleConnect('sign-in')}
-        onSignUp={!shared && clientId ? () => handleConnect('sign-up') : undefined}
-        notice={errors.setupError}
-        again={urlParams.returning}
-        onProvider={shortcut ? () => sharedSignIn.startWith(shortcut) : undefined}
-        provider={shortcut}
-      />
-    );
-  // Web3Auth's modal is open and draws its own UI over the iframe; under that
-  // sheet, offer the parent page's Nostr signer (if any) and link the library
-  // (unless the host page turned the link off).
-  if (view === 'connecting') {
-    return (
-      <NostrSignerCard
-        kind={nostrSigner}
+      <SignInView
+        connecting={view === 'connecting'}
+        shared={shared}
+        clientId={clientId}
+        nostrSigner={nostrSigner}
         poweredBy={poweredBy}
-        onClick={handleNostrSigner}
+        returning={urlParams.returning}
+        setupError={errors.setupError}
+        sharedSignIn={sharedSignIn}
+        ownSignerLink={ownSignerFlow.link}
+        onConnect={handleConnect}
+        onNostrSigner={handleNostrSigner}
         onHeight={handleSignerCardHeight}
-        ownSigner={ownSignerFlow.link}
       />
     );
-  }
-
-  if (view === 'confirm' && pendingConf)
-    return (
-      <ConfirmationView
-        pending={pendingConf}
-        confirmations={confirmations}
-        origin={parentOrigin}
-        ownPubkey={keyInfo?.publicKeyHex}
-        inWindow={popupPrompts || signerTab.connected}
-      />
-    );
-
-  if (view === 'export' && keyInfo) {
-    return (
-      <KeyExportView
-        nsecStr={keyInfo.nsecStr}
-        npubStr={keyInfo.npubStr}
-        onEncrypt={backup.handleEncryptBackup}
-        onBackedUp={backup.handleBackedUp}
-        onBack={() => setView('profile')}
-        shared={shared}
-      />
-    );
-  }
-
-  if (view === 'profile' && keyInfo) {
-    return (
-      <ProfileModal
-        keyInfo={keyInfo}
-        profile={userProfile}
-        profileLoading={profileLoading}
-        publishRelays={publishRelays}
-        autoApproveKinds={settings.autoApproveKinds}
-        origin={parentOrigin}
-        isWnjMode={!!wnjPubkey}
-        shared={shared}
-        keyInWindow={popupPrompts}
-        backupAsk={backup.backupAsk}
-        onBackupLater={backup.handleBackupLater}
-        onSaveProfile={handleSaveProfile}
-        onExportKey={backup.handleExportKey}
-        onBackUp={shared ? sharedSignIn.backUp : undefined}
-        onLogout={handleLogout}
-        onRelaysChange={settings.handleRelaysChange}
-        onAutoApproveChange={settings.handleAutoApproveChange}
-        onClose={() => setView('avatar')}
-        onOpenTab={signerTab.open}
-        identitySection={sharedSignIn.switcher ?? siteAccount.bringOver}
-        evolustrSection={
-          <EvolustrSettings
-            status={evolustr.status}
-            apps={evolustr.apps}
-            holdsNsec={!wnjPubkey}
-            custody={evolustr.custody}
-            shared={shared}
-            busy={evolustr.busy}
-            message={evolustr.message}
-            onForgetApp={evolustr.handleForgetApp}
-            onAddPasskey={evolustr.handleEvolustrPasskey}
-          />
-        }
-      />
-    );
-  }
-
-  // Default: avatar view
-  const avatarUrl = userProfile.picture || DEFAULT_AVATAR;
   return (
-    <AvatarView
-      avatarUrl={avatarUrl}
-      attention={backup.backupAsk || (!wnjPubkey && safariNoticeDue())}
-      onClick={() => setView('profile')}
+    <SignedInView
+      view={view}
+      setView={setView}
+      origin={parentOrigin}
+      keyInfo={keyInfo}
+      holdsKey={!wnjPubkey}
+      profile={userProfile}
+      profileLoading={profileLoading}
+      shared={shared}
+      popupPrompts={popupPrompts}
+      confirmations={confirmations}
+      settings={settings}
+      backup={backup}
+      evolustr={evolustr}
+      signerTab={signerTab}
+      identitySection={sharedSignIn.switcher ?? siteAccount.bringOver}
+      onBackUp={shared ? sharedSignIn.backUp : undefined}
+      onSaveProfile={handleSaveProfile}
+      onLogout={handleLogout}
     />
   );
 }

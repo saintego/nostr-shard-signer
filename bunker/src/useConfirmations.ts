@@ -25,6 +25,10 @@ interface Deps {
   readonly setView: SetView;
 }
 
+const EVOLUSTR_ANSWERS: readonly string[] = ['allow', 'allow-sk', 'allow-passkey', 'deny'];
+const isEvolustrAnswer = (answer: string): answer is EvolustrAnswer =>
+  EVOLUSTR_ANSWERS.includes(answer);
+
 export function useConfirmations({
   parentOrigin,
   keyInfo,
@@ -141,16 +145,7 @@ export function useConfirmations({
     askInPopup(request).then(
       (answer) => {
         if (confQueueRef.current[0] !== head) return;
-        if (head.evolustr)
-          handleEvolustrAnswer(
-            answer === 'closed' ||
-              answer === 'approve' ||
-              answer === 'approve-chats' ||
-              answer === 'reject' ||
-              answer === 'done'
-              ? 'deny'
-              : answer
-          );
+        if (head.evolustr) handleEvolustrAnswer(isEvolustrAnswer(answer) ? answer : 'deny');
         else if (answer === 'approve' || answer === 'approve-chats')
           handleApprove(answer === 'approve-chats');
         else handleReject();

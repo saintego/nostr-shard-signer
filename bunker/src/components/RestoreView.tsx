@@ -31,6 +31,17 @@ import './Restore.css';
 export function RestoreView() {
   const m = useMessages(restoreMessages);
   const refusal = restoreRefusal(window);
+  if (!refusal) return <RestorePage />;
+  return (
+    <main className="global-popup np-app">
+      <h1 className="np-title">{m.title}</h1>
+      <p className="np-message np-error">{refusal === 'framed' ? m.framed : m.opened}</p>
+    </main>
+  );
+}
+
+function RestorePage() {
+  const m = useMessages(restoreMessages);
   const [masterKey, setMasterKey] = useState('');
   const [password, setPassword] = useState('');
   const [file, setFile] = useState<BackupFile | null>(null);
@@ -50,15 +61,6 @@ export function RestoreView() {
     window.addEventListener('pagehide', wipe);
     return () => window.removeEventListener('pagehide', wipe);
   }, [unlocked]);
-
-  if (refusal) {
-    return (
-      <main className="global-popup np-app">
-        <h1 className="np-title">{m.title}</h1>
-        <p className="np-message np-error">{refusal === 'framed' ? m.framed : m.opened}</p>
-      </main>
-    );
-  }
 
   const run = async (step: () => Promise<void>) => {
     setBusy(true);

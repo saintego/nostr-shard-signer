@@ -124,7 +124,6 @@ export function getProvider(web3auth: Web3Auth) {
   return web3auth.connection?.ethereumProvider ?? null;
 }
 
-/** Extract and validate the raw secp256k1 private key from the Web3Auth session. */
 /**
  * Web3Auth's "Key export is not enabled" (C17, #91): the project's owner turned
  * key export off, so no Nostr key can come from it. A clear message instead.
@@ -140,6 +139,20 @@ export function keyExportError(e: unknown): Error {
   return err;
 }
 
+/** The sign-in account's name and picture, if Web3Auth gives them. */
+export async function signInProfile(
+  web3auth: Web3Auth
+): Promise<{ name?: string; picture?: string } | undefined> {
+  try {
+    const info = await web3auth.getUserInfo();
+    return { name: info.name || undefined, picture: info.profileImage || undefined };
+  } catch (e) {
+    console.warn('[signer] getUserInfo failed', e);
+    return undefined;
+  }
+}
+
+/** Extract and validate the raw secp256k1 private key from the Web3Auth session. */
 export async function extractKey(web3auth: Web3Auth): Promise<KeyMaterial> {
   const provider = getProvider(web3auth);
   if (!provider) throw new Error('No provider after login');

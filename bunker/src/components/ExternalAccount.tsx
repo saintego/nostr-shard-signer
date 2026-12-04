@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react';
+import { useMessages } from '../lib/useMessages';
+import type { KeyInfo, UserProfile } from '../types';
+import { NpubField } from './NpubField';
+import { OpenInTab } from './OpenInTab';
+import { profileModalMessages } from './ProfileModalMessages';
+
+interface Props {
+  readonly keyInfo: KeyInfo;
+  readonly profile: UserProfile;
+  readonly evolustrSection?: ReactNode;
+  readonly onOpenTab?: () => void;
+  readonly onLogout: () => void;
+}
+
+/** The profile panel with an extension or bunker: read-only, as that one signs. */
+export function ExternalAccount({ keyInfo, profile, evolustrSection, onOpenTab, onLogout }: Props) {
+  const m = useMessages(profileModalMessages);
+  return (
+    <div className="tab-content">
+      <p className="np-hint wnj-via">{m.viaExtension}</p>
+      <NpubField npub={keyInfo.npubStr} />
+      {profile.name && (
+        <div className="np-field">
+          <label className="np-label" htmlFor="wnj-name">
+            {m.displayName}
+          </label>
+          <input className="np-input" id="wnj-name" type="text" value={profile.name} disabled />
+        </div>
+      )}
+      {profile.about && (
+        <div className="np-field">
+          <label className="np-label" htmlFor="wnj-about">
+            {m.about}
+          </label>
+          <textarea className="np-input" id="wnj-about" rows={3} value={profile.about} disabled />
+        </div>
+      )}
+      {profile.lud16 && (
+        <div className="np-field">
+          <label className="np-label" htmlFor="wnj-lud16">
+            {m.lightning}
+          </label>
+          <input className="np-input" id="wnj-lud16" type="email" value={profile.lud16} disabled />
+        </div>
+      )}
+      <p className="np-hint">{m.signedElsewhere}</p>
+      {evolustrSection}
+      <OpenInTab onOpenTab={onOpenTab} />
+      <div className="modal-actions">
+        <button type="button" className="np-button np-outlined np-danger" onClick={onLogout}>
+          {m.logOut}
+        </button>
+      </div>
+    </div>
+  );
+}

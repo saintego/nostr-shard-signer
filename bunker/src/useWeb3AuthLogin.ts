@@ -5,7 +5,7 @@ import type { PostToParent, SetView, ShowError } from './hookTypes';
 import type { Intent } from './lib/siteAccount';
 import { setupErrorMessages } from './lib/setupErrorMessages';
 import { useMessages } from './lib/useMessages';
-import { extractKey } from './lib/web3auth';
+import { extractKey, signInProfile } from './lib/web3auth';
 import type { useSharedSignIn } from './useSharedSignIn';
 import type { useSiteAccount } from './useSiteAccount';
 
@@ -19,6 +19,45 @@ interface Deps {
   readonly postToParent: PostToParent;
   readonly setView: SetView;
   readonly showError: ShowError;
+}
+
+/**
+ * Closing the social-login popup rejects connect() with 5114 but Web3Auth
+ * keeps its modal open on the login options: keep waiting on it (at modal
+ * size) until the user connects or closes the modal.
+ */
+async function connectUntilClosed(w3a: Web3Auth): Promise<void> {
+  for (;;) {
+    try {
+      await w3a.connect();
+      return;
+    } catch (e) {
+      if ((e as { code?: number }).code !== 5114) throw e;
+    }
+  }
+}
+
+type SignInDeps = Pick<Deps, 'authFinalRef' | 'web3authRef' | 'siteAccount' | 'setView'>;
+
+async function signInWith(w3a: Web3Auth, intent: Intent, deps: SignInDeps): Promise<void> {
+  await connectUntilClosed(w3a);
+  // Web3Auth's modal is gone; a spinner on a card while the key and
+  // profile load, at the widget's current size (#212: no shrinking to
+  // the button and growing again; 'working' skips the view RESIZE).
+  deps.setView('working');
+  // Keep the key inside Web3Auth until the registry check is final.
+  if (!(await deps.authFinalRef.current) || deps.web3authRef.current !== w3a) return;
+  const km = await extractKey(w3a);
+  await deps.siteAccount.afterSiteLogin(km, await signInProfile(w3a), intent);
+}
+
+/** A failed login, as showError's arguments; null when the user closed it. */
+function loginError(
+  { name, message = '' }: Error,
+  m: typeof setupErrorMessages.en
+): Parameters<ShowError> | null {
+  if (/cancel|close|dismiss/i.test(message)) return null;
+  return [m.loginFailed, message, name === 'KEY_EXPORT_OFF' ? name : 'LOGIN_FAILED'];
 }
 
 export function useWeb3AuthLogin({
@@ -46,43 +85,14 @@ export function useWeb3AuthLogin({
       postToParent({ type: 'RESIZE', state: 'modal' });
       setView('connecting');
       try {
-        // Closing the social-login popup rejects connect() with 5114 but
-        // Web3Auth keeps its modal open on the login options; keep waiting
-        // on it (at modal size) until the user connects or closes the modal.
-        for (;;) {
-          try {
-            await w3a.connect();
-            break;
-          } catch (e) {
-            if ((e as { code?: number }).code !== 5114) throw e;
-          }
-        }
-        // Web3Auth's modal is gone; a spinner on a card while the key and
-        // profile load, at the widget's current size (#212: no shrinking to
-        // the button and growing again; 'working' skips the view RESIZE).
-        setView('working');
-        // Keep the key inside Web3Auth until the registry check is final.
-        if (!(await authFinalRef.current) || web3authRef.current !== w3a) return;
-        const km = await extractKey(w3a);
-        let w3aProfile: { name?: string; picture?: string } | undefined;
-        try {
-          const info = await w3a.getUserInfo();
-          w3aProfile = { name: info.name || undefined, picture: info.profileImage || undefined };
-        } catch (_) {}
-        await siteAccount.afterSiteLogin(km, w3aProfile, intent);
+        await signInWith(w3a, intent, { authFinalRef, web3authRef, siteAccount, setView });
       } catch (e) {
         // Revoked while the modal was open: the revocation already set the view.
         if (web3authRef.current !== w3a) return;
         // Restore button size (user cancelled or error)
         setView('login');
-        const msg = (e as Error).message ?? '';
-        if (!/cancel|close|dismiss/i.test(msg)) {
-          showError(
-            m.loginFailed,
-            msg,
-            (e as Error).name === 'KEY_EXPORT_OFF' ? 'KEY_EXPORT_OFF' : 'LOGIN_FAILED'
-          );
-        }
+        const error = loginError(e as Error, m);
+        if (error) showError(...error);
       }
     },
     [

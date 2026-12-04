@@ -53,6 +53,12 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
   const [fit, setFit] = useState<Fit>('full');
 
   useEffect(() => {
+    const requestHeight = (wanted: number, card: number) => {
+      if (wanted <= askedRef.current && card === cardRef.current) return;
+      askedRef.current = Math.max(wanted, askedRef.current);
+      cardRef.current = card;
+      onHeight(askedRef.current, card);
+    };
     // Web3Auth re-creates its sheet between pages, so poll rather than observe
     // one element.
     const timer = setInterval(() => {
@@ -61,28 +67,23 @@ export function NostrSignerCard({ kind, poweredBy, onClick, onHeight, ownSigner 
       if (!sheet || !panel) return;
       const sheetH = sheet.getBoundingClientRect().height;
       if (!sheetH) return;
-      if (fit === 'full') fullHeightRef.current = panel.offsetHeight;
+      const panelH = panel.offsetHeight;
+      if (fit === 'full') fullHeightRef.current = panelH;
+      const shift = fit === 'none' ? 0 : panelH - OVERLAP;
 
-      const wanted = Math.ceil(sheetH + fullHeightRef.current - OVERLAP);
-      const card = Math.ceil(sheetH + (fit === 'none' ? 0 : panel.offsetHeight - OVERLAP));
-      if (wanted > askedRef.current || card !== cardRef.current) {
-        askedRef.current = Math.max(wanted, askedRef.current);
-        cardRef.current = card;
-        onHeight(askedRef.current, card);
-      }
+      requestHeight(Math.ceil(sheetH + fullHeightRef.current - OVERLAP), Math.ceil(sheetH + shift));
 
       const frame = checkFrame(frameRef.current, window.innerHeight, askedRef.current);
       frameRef.current = frame;
-      const next = nextFit(fit, {
-        panelHeight: panel.offsetHeight,
-        fullHeight: fullHeightRef.current,
-        room: window.innerHeight - sheetH + OVERLAP,
-        hasSigner: !!kind,
-        settled: frame.settled,
-      });
-      if (next !== fit) setFit(next);
-
-      const shift = fit === 'none' ? 0 : panel.offsetHeight - OVERLAP;
+      setFit(
+        nextFit(fit, {
+          panelHeight: panelH,
+          fullHeight: fullHeightRef.current,
+          room: window.innerHeight - sheetH + OVERLAP,
+          hasSigner: !!kind,
+          settled: frame.settled,
+        })
+      );
       document.documentElement.style.setProperty('--w3a-shift', `${shift}px`);
     }, 150);
     return () => clearInterval(timer);
