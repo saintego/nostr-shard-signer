@@ -25,21 +25,20 @@ function bridgeScriptUrl(bunkerOrigin) {
         ')'
     );
   }
-  return url.origin + url.pathname.replace(/\/$/, '') + '/nostr-bridge.js';
+  return `${url.origin + url.pathname.replace(/\/$/, '')}/nostr-bridge.js`;
 }
 
 function loadScript(src) {
-  return new Promise(function (resolve, reject) {
+  return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = src;
-    s.onload = function () {
+    s.onload = () => {
       if (window.NostrBridge) resolve(window.NostrBridge);
-      else
-        reject(new Error('nostr-shard-signer: ' + src + ' loaded but did not define NostrBridge'));
+      else reject(new Error(`nostr-shard-signer: ${src} loaded but did not define NostrBridge`));
     };
-    s.onerror = function () {
+    s.onerror = () => {
       s.remove();
-      reject(new Error('nostr-shard-signer: could not load ' + src));
+      reject(new Error(`nostr-shard-signer: could not load ${src}`));
     };
     document.head.appendChild(s);
   });
@@ -60,7 +59,7 @@ export async function loadNostrBridge(config) {
   if (!loading) {
     const src = bridgeScriptUrl((config && config.bunkerOrigin) || DEFAULT_BUNKER_ORIGIN);
     loading = loadScript(src).then(
-      function (bridge) {
+      (bridge) => {
         // Bridges older than apiVersion speak version 1.
         const version = bridge.apiVersion === undefined ? 1 : bridge.apiVersion;
         if (version !== API_VERSION)
@@ -75,7 +74,7 @@ export async function loadNostrBridge(config) {
           );
         return bridge;
       },
-      function (err) {
+      (err) => {
         loading = null; // let a later call retry
         throw err;
       }

@@ -93,8 +93,8 @@ test.describe('in the widget', () => {
     );
     const ask = (peer: string, ciphertext: string) =>
       page.evaluate(
-        // biome-ignore lint/suspicious/noExplicitAny: window.nostr
         ([p, c]) =>
+          // biome-ignore lint/suspicious/noExplicitAny: window.nostr
           (window as any).nostr.nip44.decrypt(p, c).catch((e: Error) => `error: ${e.message}`),
         [peer, ciphertext]
       );

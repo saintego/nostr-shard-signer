@@ -261,7 +261,7 @@ body {
   gap: 4px;
   width: 100%;
 }
-.key-section label {
+.key-section .key-label {
   font-size: var(--np-text-xs);
   font-weight: 700;
   color: var(--np-color-on-surface-variant);

@@ -25,7 +25,7 @@ const D_TAG = 'nostr-shard-signer:shared-blocked';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function fail(message) {
-  console.error('publish-blocklist: ' + message);
+  console.error(`publish-blocklist: ${message}`);
   process.exit(1);
 }
 

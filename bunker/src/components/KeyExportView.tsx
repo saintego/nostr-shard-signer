@@ -95,7 +95,7 @@ export function KeyExportView({
 
   // Needs allow-downloads on the iframe sandbox; Copy works without it.
   const downloadBackup = () => {
-    const url = URL.createObjectURL(new Blob([ncryptsec + '\n'], { type: 'text/plain' }));
+    const url = URL.createObjectURL(new Blob([`${ncryptsec}\n`], { type: 'text/plain' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = `nostr-key-${npubStr.slice(0, 12)}.ncryptsec.txt`;
@@ -107,7 +107,7 @@ export function KeyExportView({
   return (
     <div id="view-export" className="view active">
       <div className="modal-header">
-        <button className="back-btn" onClick={onBack} aria-label="Back">
+        <button type="button" className="back-btn" onClick={onBack} aria-label="Back">
           ←
         </button>
         <h3>Back up your key</h3>
@@ -118,12 +118,13 @@ export function KeyExportView({
       </p>
 
       <div className="key-section">
-        <label>Encrypted backup (recommended)</label>
+        <span className="key-label">Encrypted backup (recommended)</span>
         {ncryptsec ? (
           <>
             <div className="key-row">
               <code className="key-display">{ncryptsec}</code>
               <button
+                type="button"
                 className="copy-btn"
                 onClick={async () => {
                   if (await copyText(ncryptsec, setNcryptsecCopied)) onBackedUp('ncryptsec');
@@ -133,7 +134,7 @@ export function KeyExportView({
                 {ncryptsecCopied ? '✓' : '⧉'}
               </button>
             </div>
-            <button className="action-btn btn-secondary" onClick={downloadBackup}>
+            <button type="button" className="action-btn btn-secondary" onClick={downloadBackup}>
               Download backup file
             </button>
             <p className="settings-hint">
@@ -161,7 +162,12 @@ export function KeyExportView({
               }}
             />
             {backupError && <p className="backup-error">{backupError}</p>}
-            <button className="action-btn btn-primary" onClick={createBackup} disabled={encrypting}>
+            <button
+              type="button"
+              className="action-btn btn-primary"
+              onClick={createBackup}
+              disabled={encrypting}
+            >
               {encrypting ? 'Encrypting…' : 'Create encrypted backup'}
             </button>
           </>
@@ -178,10 +184,11 @@ export function KeyExportView({
       </div>
 
       <div className="key-section">
-        <label>Public key (npub)</label>
+        <span className="key-label">Public key (npub)</span>
         <div className="key-row">
           <code className="key-display">{npubStr}</code>
           <button
+            type="button"
             className="copy-btn"
             onClick={() => copyText(npubStr, setNpubCopied)}
             aria-label="Copy npub"
@@ -192,7 +199,7 @@ export function KeyExportView({
       </div>
 
       <div className="key-section">
-        <label>Secret key (nsec) — hidden after 10 s</label>
+        <span className="key-label">Secret key (nsec) — hidden after 10 s</span>
         <div className="key-row">
           <code className="key-display">
             {nsecVisible ? nsecStr : '•'.repeat(Math.min(nsecStr.length, 40))}

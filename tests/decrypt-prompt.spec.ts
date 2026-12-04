@@ -54,7 +54,7 @@ window.ask = (request) => new Promise((resolve) => {
 test.describe('the prompt', () => {
   test.beforeEach(async ({ page, pages }) => {
     pages.set('signer:/opener.html', opener);
-    await page.goto(BUNKER + '/opener.html');
+    await page.goto(`${BUNKER}/opener.html`);
   });
 
   const ask = async (page, params) => {

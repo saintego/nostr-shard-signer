@@ -17,7 +17,7 @@ const hkdf = (ikm, label) =>
 const secret = (ikm, label) => {
   for (let l = label; ; l += '/retry') {
     const k = hkdf(ikm, l);
-    const n = BigInt('0x' + hex(k));
+    const n = BigInt(`0x${hex(k)}`);
     if (n > 0n && n < N) return k;
   }
 };
@@ -43,37 +43,37 @@ const SITE_LOGIN_KEY = '5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a
 
 const vectors = LOGIN_KEYS.map((loginHex) => {
   const login = Buffer.from(loginHex, 'hex');
-  const root = secret(login, P + 'root');
+  const root = secret(login, `${P}root`);
   return {
     globalLoginKey: loginHex,
     root: withPub(root),
     identities: [0, 1, 2, 1000].map((i) => ({
       index: i,
-      ...withPub(secret(root, P + 'identity/' + i)),
+      ...withPub(secret(root, `${P}identity/${i}`)),
     })),
     sites: ORIGINS.map(([input, canonical]) => ({
       input,
       canonical,
-      markerKey: withPub(secret(root, P + 'site-marker/' + canonical)),
-      storeKey: hex(hkdf(root, P + 'site-store/' + canonical)),
+      markerKey: withPub(secret(root, `${P}site-marker/${canonical}`)),
+      storeKey: hex(hkdf(root, `${P}site-store/${canonical}`)),
       markerAddress: {
         siteLoginKey: SITE_LOGIN_KEY,
-        d: hex(hkdf(Buffer.from(SITE_LOGIN_KEY, 'hex'), P + 'marker-address/' + canonical)),
+        d: hex(hkdf(Buffer.from(SITE_LOGIN_KEY, 'hex'), `${P}marker-address/${canonical}`)),
       },
     })),
-    globalStoreKey: hex(hkdf(root, P + 'global-store')),
+    globalStoreKey: hex(hkdf(root, `${P}global-store`)),
     // D25: keys of a linked sign-in, from that login's key (the global login key stands in here).
     linked: {
-      envelopeKey: hex(hkdf(login, P + 'envelope')),
-      envelopeOwner: hex(hkdf(login, P + 'envelope-owner')),
-      pointerKey: withPub(secret(login, P + 'pointer')),
-      pointerD: hex(hkdf(login, P + 'pointer-d')),
+      envelopeKey: hex(hkdf(login, `${P}envelope`)),
+      envelopeOwner: hex(hkdf(login, `${P}envelope-owner`)),
+      pointerKey: withPub(secret(login, `${P}pointer`)),
+      pointerD: hex(hkdf(login, `${P}pointer-d`)),
     },
-    counterKey: withPub(secret(root, P + 'counter')),
-    configKey: withPub(secret(root, P + 'config')),
-    backupKey: hex(hkdf(root, P + 'backup')),
+    counterKey: withPub(secret(root, `${P}counter`)),
+    configKey: withPub(secret(root, `${P}config`)),
+    backupKey: hex(hkdf(root, `${P}backup`)),
     // D20: from the Evolustr master secret M; the login key stands in for M here.
-    settingsKeyFromM: { m: loginHex, key: hex(hkdf(login, P + 'settings')) },
+    settingsKeyFromM: { m: loginHex, key: hex(hkdf(login, `${P}settings`)) },
   };
 });
 

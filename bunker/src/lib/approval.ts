@@ -59,7 +59,7 @@ function isMediaUploadAuth(evt: { tags?: unknown }): boolean {
   try {
     const url = new URL(u[1]);
     if (url.protocol !== 'https:') return false;
-    return MEDIA_UPLOAD_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith('.' + h));
+    return MEDIA_UPLOAD_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
   } catch (_) {
     return false;
   }
@@ -176,7 +176,7 @@ function tagValue(tags: string[][], name: string): string | undefined {
 
 function preview(text: string, max = 140): string {
   const t = text.replace(/\s+/g, ' ').trim();
-  return t.length > max ? t.slice(0, max) + '…' : t;
+  return t.length > max ? `${t.slice(0, max)}…` : t;
 }
 
 function hostOf(url: string | undefined): string | undefined {

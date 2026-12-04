@@ -7,6 +7,7 @@ interface Props {
 
 export function AvatarView({ avatarUrl, attention = false, onClick }: Props) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a view container, sized as one; keys are handled below
     <div
       id="view-avatar"
       className="view active"

@@ -53,12 +53,12 @@ function memoryRelay(delayMs = 0) {
 // Two origins served from the repo, laid out like the GitHub Pages site:
 // the signer (with nostr-bridge.js next to it) and the app embedding it.
 export const SIGNER_ORIGIN = 'http://signer.test';
-export const BUNKER = SIGNER_ORIGIN + '/nostr-shard-signer';
+export const BUNKER = `${SIGNER_ORIGIN}/nostr-shard-signer`;
 // The same signer over https: a secure context without browser flags, for
 // pages that need WebCrypto at top level (/restore). The headless shell CI
 // uses ignores --unsafely-treat-insecure-origin-as-secure.
 export const SECURE_SIGNER_ORIGIN = 'https://signer.test';
-export const SECURE_BUNKER = SECURE_SIGNER_ORIGIN + '/nostr-shard-signer';
+export const SECURE_BUNKER = `${SECURE_SIGNER_ORIGIN}/nostr-shard-signer`;
 // A user's own copy of the signer, on another origin (#72): the same build.
 export const OWN_SIGNER_ORIGIN = 'https://own-signer.test';
 export const APP = 'http://app.test';
@@ -95,6 +95,7 @@ function fakeExtension(pubkey) {
 
 export const test = base.extend({
   // Pages for the app origin: tests register them with pages.set(path, html).
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright needs a destructured first argument
   pages: async ({}, use) => use(new Map()),
   // Optional { from, to } text replacement in nostr-bridge.js, to simulate
   // another bridge version.
@@ -116,8 +117,8 @@ export const test = base.extend({
       ) {
         const p = url.pathname.replace(/^\/nostr-shard-signer/, '');
         // Test pages on the signer's origin: pages.set("signer:/path", html).
-        if (pages.has('signer:' + p))
-          return route.fulfill({ contentType: 'text/html', body: pages.get('signer:' + p) });
+        if (pages.has(`signer:${p}`))
+          return route.fulfill({ contentType: 'text/html', body: pages.get(`signer:${p}`) });
         if (p === '/signer.html') return route.fulfill({ path: path.join(dist, 'index.html') });
         if (p === '/restore/') return route.fulfill({ path: path.join(dist, 'restore.html') });
         if (p.startsWith('/assets/')) return route.fulfill({ path: path.join(dist, p) });
@@ -134,10 +135,10 @@ export const test = base.extend({
           });
         }
       }
-      if (url.origin === FRAMER && pages.has('framer:' + url.pathname))
+      if (url.origin === FRAMER && pages.has(`framer:${url.pathname}`))
         return route.fulfill({
           contentType: 'text/html',
-          body: pages.get('framer:' + url.pathname),
+          body: pages.get(`framer:${url.pathname}`),
         });
       if (url.origin === APP || url.origin === LOCAL_APP) {
         if (pages.has(url.pathname))

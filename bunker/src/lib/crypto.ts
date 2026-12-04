@@ -1,4 +1,4 @@
-import { finalizeEvent, nip04, nip44 } from 'nostr-tools';
+import { type EventTemplate, finalizeEvent, nip04, nip44 } from 'nostr-tools';
 import { bytesToHex } from './hex';
 
 export async function processRpc(
@@ -12,8 +12,7 @@ export async function processRpc(
       return publicKeyHex;
 
     case 'sign_event': {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const template = JSON.parse(params[0]) as any;
+      const template = JSON.parse(params[0]) as EventTemplate & { pubkey?: string };
       // Each request is bound to the identity active when it arrived (#73 D14):
       // an event for another identity is refused, an empty pubkey is fine.
       if (template?.pubkey && template.pubkey !== publicKeyHex)

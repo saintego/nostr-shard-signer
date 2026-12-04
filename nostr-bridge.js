@@ -92,7 +92,7 @@
  *  - Disconnect detection (Alby/WNJ): probed on tab focus regain via visibilitychange.
  */
 
-(function (global) {
+((global) => {
   'use strict';
 
   // Only available while the script's top level runs; read by autoInit().
@@ -195,9 +195,9 @@
   let authStateTimer = null; // cleared when AUTH_STATE arrives
   let authState = 'unknown'; // "unknown" | "loggedIn" | "loggedOut"
   let currentPubkey = null;
-  let pendingQueue = []; // items waiting for AUTH_STATE to arrive
-  let authKnownWaiters = []; // getPublicKey calls waiting for the first auth state (#236)
-  let pendingRequests = {}; // id -> { resolve, reject, timer }
+  const pendingQueue = []; // items waiting for AUTH_STATE to arrive
+  const authKnownWaiters = []; // getPublicKey calls waiting for the first auth state (#236)
+  const pendingRequests = {}; // id -> { resolve, reject, timer }
   let reqCounter = 0;
   let resolvedOrigin = null; // pinned after first valid message from iframe
   let initialized = false;
@@ -205,7 +205,6 @@
   let wnjHostEl = null; // WNJ's shadow-host element, captured after CDN load
   let activeMode = MODE_IFRAME; // MODE_IFRAME | MODE_WNJ
   let sessionRestoreProtect = false; // true for one AUTH_STATE cycle after session restore
-  let wnjDisconnectFn = null; // set inside init() when WNJ is loaded; callable from onMessage
   let signerError = null; // set when signer.html reports a setup error before AUTH_STATE
   let signerHello = false; // the signer answered SIGNER_HELLO
   let ownSignerSignedIn = false; // the user's own signer reported a sign-in on this page (#72)
@@ -213,17 +212,17 @@
   let nativeWatchInstalled = false; // visibilitychange disconnect probe added
   let initPromise = null; // first init() call's promise; later calls return it
   let resolveReady; // resolves NostrBridge.ready once init() completes
-  const readyPromise = new Promise(function (resolve) {
+  const readyPromise = new Promise((resolve) => {
     resolveReady = resolve;
   });
   let resolveIframeLoaded; // resolves once the signer iframe fires "load"
-  const iframeLoaded = new Promise(function (resolve) {
+  const iframeLoaded = new Promise((resolve) => {
     resolveIframeLoaded = resolve;
   });
   // The iframe's app has reported its own state (AUTH_STATE / AUTH_SUCCESS): it
   // is listening and done restoring. Before that a LOGOUT is lost (#121).
   let resolveIframeAnswered;
-  const iframeAnswered = new Promise(function (resolve) {
+  const iframeAnswered = new Promise((resolve) => {
     resolveIframeAnswered = resolve;
   });
   let signerSession = null; // pubkey the signer iframe reports signed in (any mode)
@@ -261,7 +260,7 @@
   }
   function rememberedProvider() {
     try {
-      var p = localStorage.getItem(PROVIDER_KEY);
+      const p = localStorage.getItem(PROVIDER_KEY);
       return KNOWN_PROVIDERS.indexOf(p) !== -1 ? p : null;
     } catch (_) {
       return null;
@@ -316,7 +315,7 @@
   }
   function loadSession() {
     try {
-      var s = localStorage.getItem(SESSION_KEY);
+      const s = localStorage.getItem(SESSION_KEY);
       return s ? JSON.parse(s) : null;
     } catch (_) {
       return null;
@@ -354,7 +353,7 @@
   function applySize(state, height, card) {
     if (!containerEl) return;
     containerEl.classList.toggle('nss-card', !!card);
-    if (card) containerEl.style.setProperty('--nss-card', card + 'px');
+    if (card) containerEl.style.setProperty('--nss-card', `${card}px`);
     const layout = config.layout === 'in-place' ? 'in-place' : 'floating';
     const lmap = SIZE_MAP[layout];
     let dims;
@@ -374,8 +373,8 @@
       bar.style.display = shown ? 'flex' : 'none';
       if (shown && typeof dims.h === 'number') dims = { w: dims.w, h: dims.h + OWN_SIGNER_BAR_H };
     }
-    containerEl.style.width = typeof dims.w === 'number' ? dims.w + 'px' : dims.w;
-    containerEl.style.height = typeof dims.h === 'number' ? dims.h + 'px' : dims.h;
+    containerEl.style.width = typeof dims.w === 'number' ? `${dims.w}px` : dims.w;
+    containerEl.style.height = typeof dims.h === 'number' ? `${dims.h}px` : dims.h;
   }
 
   // ── DOM helpers ──────────────────────────────────────────────────────────────
@@ -385,8 +384,8 @@
     style.id = 'nostr-bridge-styles';
     const isFloating = config.layout !== 'in-place';
     style.textContent = [
-      '#' + CONTAINER_ID + ' {',
-      '  position: ' + (isFloating ? 'fixed' : 'relative') + ';',
+      `#${CONTAINER_ID} {`,
+      `  position: ${isFloating ? 'fixed' : 'relative'};`,
       isFloating ? '  bottom: calc(24px + env(safe-area-inset-bottom, 0px)); right: 24px;' : '',
       isFloating ? '  max-width: calc(100vw - 32px);' : '', // clamp on narrow screens
       isFloating ? '  max-height: calc(100vh - 32px);' : '', // ...and short ones
@@ -403,26 +402,26 @@
       // frame: the signer's click protection then counts it as not visible.
       isFloating
         ? [
-            '#' + CONTAINER_ID + '::before {',
+            `#${CONTAINER_ID}::before {`,
             "  content: ''; position: absolute; left: 0; right: 0; bottom: 0; z-index: -1;",
             '  height: 100%; max-height: 100%; pointer-events: none;',
             '  border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.18);',
             '}',
             // Web3Auth's sheet has rounder top corners.
-            '#' + CONTAINER_ID + '.nss-card::before {',
+            `#${CONTAINER_ID}.nss-card::before {`,
             '  height: var(--nss-card); border-radius: 30px 30px 12px 12px;',
             '  transition: height 0.15s linear;',
             '}',
-            '#' + IFRAME_ID + ' { border-radius: 12px; }',
+            `#${IFRAME_ID} { border-radius: 12px; }`,
             // The bar of the user's own signer tops the whole frame.
             '#' +
               CONTAINER_ID +
               '.nss-own { overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.18); }',
-            '#' + CONTAINER_ID + '.nss-own::before { content: none; }',
-            '#' + CONTAINER_ID + '.nss-own #' + IFRAME_ID + ' { border-radius: 0; }',
+            `#${CONTAINER_ID}.nss-own::before { content: none; }`,
+            `#${CONTAINER_ID}.nss-own #${IFRAME_ID} { border-radius: 0; }`,
           ].join('\n')
         : '',
-      '#' + IFRAME_ID + ' {',
+      `#${IFRAME_ID} {`,
       '  width: 100%; height: 100%;',
       '  border: none; background: transparent; display: block;',
       // The frame's color-scheme must match its document's, which is always
@@ -433,10 +432,10 @@
       '}',
       // The user's own signer (#72): a bar above the frame, from the bridge
       // itself, so it shows even if that signer is old, broken or hostile.
-      '#' + CONTAINER_ID + '.nss-own { display: flex; flex-direction: column; }',
-      '#' + CONTAINER_ID + '.nss-own #' + IFRAME_ID + ' { flex: 1; height: auto; min-height: 0; }',
-      '#' + OWN_SIGNER_BAR_ID + ' {',
-      '  flex: none; height: ' + OWN_SIGNER_BAR_H + 'px; box-sizing: border-box;',
+      `#${CONTAINER_ID}.nss-own { display: flex; flex-direction: column; }`,
+      `#${CONTAINER_ID}.nss-own #${IFRAME_ID} { flex: 1; height: auto; min-height: 0; }`,
+      `#${OWN_SIGNER_BAR_ID} {`,
+      `  flex: none; height: ${OWN_SIGNER_BAR_H}px; box-sizing: border-box;`,
       '  display: flex; align-items: center; gap: 6px; padding: 0 10px;',
       '  font: 12px/1 system-ui, -apple-system, sans-serif;',
       '  background: #fff4d6; color: #5c4400;',
@@ -444,7 +443,7 @@
       '#' +
         OWN_SIGNER_BAR_ID +
         ' span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-      '#' + OWN_SIGNER_BAR_ID + ' button {',
+      `#${OWN_SIGNER_BAR_ID} button {`,
       '  flex: none; padding: 0; border: none; background: none; font: inherit; font-weight: 600;',
       '  color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap;',
       '}',
@@ -484,7 +483,7 @@
   function setTheme(theme) {
     if (THEMES.indexOf(theme) === -1)
       throw new Error(
-        'nostr-bridge: theme must be "auto", "light" or "dark" (got ' + JSON.stringify(theme) + ')'
+        `nostr-bridge: theme must be "auto", "light" or "dark" (got ${JSON.stringify(theme)})`
       );
     if (!initialized) {
       pendingTheme = theme;
@@ -496,7 +495,7 @@
 
   function buildIframeSrc() {
     const base = config.bunkerOrigin.replace(/\/$/, '');
-    const url = new URL(base + '/signer.html');
+    const url = new URL(`${base}/signer.html`);
     if (config.clientId) url.searchParams.set('clientId', config.clientId);
     url.searchParams.set('layout', config.layout || 'floating');
     url.searchParams.set('buttonSize', config.buttonSize || 'standard');
@@ -570,7 +569,7 @@
     iframeEl.setAttribute('referrerpolicy', 'origin');
 
     // Guard RPC dispatch until the iframe document has finished loading
-    iframeEl.addEventListener('load', function () {
+    iframeEl.addEventListener('load', () => {
       iframeReady = true;
       resolveIframeLoaded();
       applyTheme(); // it may have changed since the frame's address was built (#244)
@@ -582,8 +581,8 @@
       const bar = document.createElement('div');
       bar.id = OWN_SIGNER_BAR_ID;
       const label = document.createElement('span');
-      label.textContent = 'Signer: ' + new URL(config.bunkerOrigin).host;
-      label.title = 'Chosen on this device: ' + config.bunkerOrigin;
+      label.textContent = `Signer: ${new URL(config.bunkerOrigin).host}`;
+      label.title = `Chosen on this device: ${config.bunkerOrigin}`;
       const back = document.createElement('button');
       back.type = 'button';
       back.textContent = "Use site's";
@@ -656,7 +655,7 @@
         detail: { loggedIn: loggedIn, pubkey: pubkey },
       })
     );
-    authListeners.forEach(function (cb) {
+    authListeners.forEach((cb) => {
       callAuthListener(cb, lastAuth);
     });
   }
@@ -848,7 +847,7 @@
     if (data.type === 'OPEN_NOSTR_SIGNER') {
       // User picked "Nostr signer or bunker" in the signer's sign-in chooser.
       if (wnjNostr && activeMode !== MODE_WNJ) {
-        wnjGetPublicKey().catch(function () {
+        wnjGetPublicKey().catch(() => {
           /* user cancelled */
         });
       }
@@ -863,7 +862,7 @@
           code +
           ': ' +
           message +
-          (hint ? '\n→ ' + hint : '') +
+          (hint ? `\n→ ${hint}` : '') +
           '\nDocs: ' +
           DOCS_URL
       );
@@ -874,7 +873,7 @@
         code !== 'KEY_EXPORT_OFF' &&
         code !== 'SHARED_SIGN_IN_PAUSED'
       ) {
-        signerError = 'nostr-bridge: signer error ' + code + ': ' + message;
+        signerError = `nostr-bridge: signer error ${code}: ${message}`;
         // Setup failed before the iframe reported AUTH_STATE: fail queued calls
         // now with the real cause instead of after the AUTH_STATE timeout. Not
         // when window.nostr.js is loaded — users can still sign in through it.
@@ -937,9 +936,7 @@
       const code = typeof data.code === 'string' ? data.code : 'SIGNER_WARNING';
       const message = typeof data.message === 'string' ? data.message : '';
       const hint = SIGNER_WARNING_HINTS[code] || '';
-      console.warn(
-        'nostr-bridge: signer warning ' + code + ': ' + message + (hint ? '\n→ ' + hint : '')
-      );
+      console.warn(`nostr-bridge: signer warning ${code}: ${message}${hint ? `\n→ ${hint}` : ''}`);
       return;
     }
     if (data.type === 'RESIZE') {
@@ -952,11 +949,11 @@
       // the host app still shows the user as logged in (from savedSession).
       // The 10-second safety timer is responsible for the final transition.
       if (sessionRestoreProtect && data.state === 'button') return;
-      var height =
+      const height =
         typeof data.height === 'number' && data.height >= 200 && data.height <= 1200
           ? Math.round(data.height)
           : undefined;
-      var card =
+      const card =
         height && typeof data.card === 'number' && data.card >= 100 && data.card <= height
           ? Math.round(data.card)
           : undefined;
@@ -998,7 +995,7 @@
 
   // ── Queue management ─────────────────────────────────────────────────────────
   function flushQueue() {
-    authKnownWaiters.splice(0).forEach(function (resume) {
+    authKnownWaiters.splice(0).forEach((resume) => {
       resume();
     });
     const queue = pendingQueue.splice(0);
@@ -1019,24 +1016,22 @@
     signerSession = pubkey;
     if (!pubkey || pubkey !== currentPubkey) return;
     const waiters = signerSessionWaiters.splice(0);
-    waiters.forEach(function (w) {
+    waiters.forEach((w) => {
       w.resolve();
     });
   }
 
   function whenSignerHasSession() {
-    return new Promise(function (resolve, reject) {
+    return new Promise((resolve, reject) => {
       if (authState === 'loggedOut') return reject(notLoggedInError());
       if (signerSession && signerSession === currentPubkey) return resolve();
       const waiter = {
-        resolve: function () {
+        resolve: () => {
           clearTimeout(waiter.timer);
           resolve();
         },
-        timer: setTimeout(function () {
-          signerSessionWaiters = signerSessionWaiters.filter(function (w) {
-            return w !== waiter;
-          });
+        timer: setTimeout(() => {
+          signerSessionWaiters = signerSessionWaiters.filter((w) => w !== waiter);
           reject(
             authState === 'loggedIn'
               ? new Error('nostr-bridge: the signer iframe did not get the session in time')
@@ -1053,12 +1048,8 @@
       whenSignerHasSession()
         // The iframe can report its session before its "load" event fires, and
         // postToIframe refuses until then.
-        .then(function () {
-          return iframeLoaded;
-        })
-        .then(function () {
-          return dispatchRpc(method, []);
-        })
+        .then(() => iframeLoaded)
+        .then(() => dispatchRpc(method, []))
     );
   }
 
@@ -1069,7 +1060,7 @@
   // Nothing else is signed this way.
   function signForSigner(data) {
     const requestId = data.requestId;
-    const reply = function (msg) {
+    const reply = (msg) => {
       const cw = iframeWindow();
       if (cw)
         cw.postMessage(
@@ -1079,11 +1070,7 @@
     };
     const ev = data.event;
     const dTag =
-      ev && Array.isArray(ev.tags)
-        ? ev.tags.find(function (t) {
-            return Array.isArray(t) && t[0] === 'd';
-          })
-        : null;
+      ev && Array.isArray(ev.tags) ? ev.tags.find((t) => Array.isArray(t) && t[0] === 'd') : null;
     if (
       typeof requestId !== 'string' ||
       !ev ||
@@ -1100,19 +1087,19 @@
       return;
     }
     Promise.resolve()
-      .then(function () {
-        return wnjNostr.signEvent({
+      .then(() =>
+        wnjNostr.signEvent({
           kind: ev.kind,
           created_at: ev.created_at,
           tags: ev.tags,
           content: ev.content,
-        });
-      })
+        })
+      )
       .then(
-        function (signed) {
+        (signed) => {
           reply({ event: signed });
         },
-        function (err) {
+        (err) => {
           reply({ error: (err && err.message) || 'Signing was refused' });
         }
       );
@@ -1122,7 +1109,7 @@
   // Evolustr methods may wait for the user to click inside the signer (a
   // passkey, a prompt), so they get no timeout.
   function dispatchRpc(method, params) {
-    return new Promise(function (resolve, reject) {
+    return new Promise((resolve, reject) => {
       if (authState === 'unknown') {
         // Queue: AUTH_STATE has not arrived yet
         pendingQueue.push({ method, params, resolve, reject });
@@ -1134,11 +1121,11 @@
       }
 
       // Collision-resistant ID: monotonic counter + random suffix
-      const id = 'req_' + reqCounter++ + '_' + Math.random().toString(36).slice(2, 8);
+      const id = `req_${reqCounter++}_${Math.random().toString(36).slice(2, 8)}`;
       const timer =
         method.indexOf('evolustr_') === 0
           ? null
-          : setTimeout(function () {
+          : setTimeout(() => {
               delete pendingRequests[id];
               reject(
                 new Error(
@@ -1179,7 +1166,7 @@
     // iframe container (8999). Because we never hide anything on click, a
     // cancelled WNJ flow (promise that never resolves) leaves the iframe widget
     // fully visible and clickable.
-    return wnjNostr.getPublicKey().then(function (pubkey) {
+    return wnjNostr.getPublicKey().then((pubkey) => {
       if (!pubkey) {
         // Some WNJ builds resolve with null/undefined on cancel.
         throw new Error('nostr-bridge: WNJ returned no pubkey (user cancelled)');
@@ -1214,23 +1201,23 @@
         // asking on load), wait for it (#236): asking window.nostr.js now
         // would open its panel on a reload while signed out.
         if (authState === 'unknown' && wnjNostr) {
-          return new Promise(function (resume) {
+          return new Promise((resume) => {
             authKnownWaiters.push(resume);
-          }).then(function () {
-            return authState === 'unknown' ? dispatchRpc('get_public_key', []) : api.getPublicKey();
-          });
+          }).then(() =>
+            authState === 'unknown' ? dispatchRpc('get_public_key', []) : api.getPublicKey()
+          );
         }
         // Try window.nostr.js first; fall back to iframe on rejection.
         // Skip WNJ after an explicit logout so callers reach the iframe login.
         if (wnjNostr && authState !== 'loggedOut') {
-          return wnjGetPublicKey().catch(function () {
-            return dispatchRpc('get_public_key', []).then(function (result) {
+          return wnjGetPublicKey().catch(() =>
+            dispatchRpc('get_public_key', []).then((result) => {
               currentPubkey = result;
               return result;
-            });
-          });
+            })
+          );
         }
-        return dispatchRpc('get_public_key', []).then(function (result) {
+        return dispatchRpc('get_public_key', []).then((result) => {
           currentPubkey = result;
           return result;
         });
@@ -1238,9 +1225,9 @@
 
       signEvent(event) {
         if (activeMode === MODE_WNJ && wnjNostr) return wnjNostr.signEvent(event);
-        return dispatchRpc('sign_event', [JSON.stringify(event)]).then(function (result) {
-          return JSON.parse(result);
-        });
+        return dispatchRpc('sign_event', [JSON.stringify(event)]).then((result) =>
+          JSON.parse(result)
+        );
       },
 
       nip04: {
@@ -1281,7 +1268,7 @@
           return dispatchEvolustr('evolustr_get_wrap_key');
         },
         enrollPasskey() {
-          return dispatchEvolustr('evolustr_enroll_passkey').then(function () {});
+          return dispatchEvolustr('evolustr_enroll_passkey').then(() => {});
         },
       },
     };
@@ -1297,7 +1284,7 @@
   const WNJ_INTEGRITY = 'sha384-H2hej8dTR0r9VJj8VzmRwTasDnMUXXu5nJm7DSCNfMjgs23ZRgIJK3KCs5gOZ8OF';
 
   function loadWindowNostrJs() {
-    return new Promise(function (resolve) {
+    return new Promise((resolve) => {
       global.wnjParams = {
         startHidden: true, // portal login-btn is the single entry; WNJ opens programmatically
         accent: 'purple',
@@ -1357,23 +1344,23 @@
     if (nativeWatchInstalled) return;
     nativeWatchInstalled = true;
     let probeInFlight = false;
-    global.document.addEventListener('visibilitychange', function () {
+    global.document.addEventListener('visibilitychange', () => {
       if (global.document.visibilityState !== 'visible') return;
       if (activeMode !== MODE_WNJ || probeInFlight) return;
       probeInFlight = true;
-      const probeTimer = setTimeout(function () {
+      const probeTimer = setTimeout(() => {
         probeInFlight = false;
         _nativeExtensionDisconnect();
       }, EXTENSION_TIMEOUT_MS);
       try {
         nativeNostrRef
           .getPublicKey()
-          .then(function (pk) {
+          .then((pk) => {
             clearTimeout(probeTimer);
             probeInFlight = false;
             if (!pk || pk !== currentPubkey) _nativeExtensionDisconnect();
           })
-          .catch(function () {
+          .catch(() => {
             clearTimeout(probeTimer);
             probeInFlight = false;
             _nativeExtensionDisconnect();
@@ -1393,20 +1380,20 @@
   // waiting for the user to approve its prompt answers later: onLate gets that
   // pubkey.
   function probeNativeExtension(existingNostr, onLate) {
-    return new Promise(function (resolve) {
+    return new Promise((resolve) => {
       if (!existingNostr || typeof existingNostr.getPublicKey !== 'function') {
         resolve(null);
         return;
       }
       let timedOut = false;
-      const timer = setTimeout(function () {
+      const timer = setTimeout(() => {
         timedOut = true;
         resolve(null);
       }, EXTENSION_TIMEOUT_MS);
       try {
         existingNostr
           .getPublicKey()
-          .then(function (pubkey) {
+          .then((pubkey) => {
             clearTimeout(timer);
             const pk = typeof pubkey === 'string' && pubkey.length > 0 ? pubkey : null;
             if (timedOut) {
@@ -1417,7 +1404,7 @@
             // second getPublicKey() round-trip.
             resolve(pk);
           })
-          .catch(function () {
+          .catch(() => {
             clearTimeout(timer);
             resolve(null);
           });
@@ -1436,16 +1423,16 @@
       if (userConfig && (userConfig.clientId || '') !== (config.clientId || ''))
         console.warn(
           'nostr-bridge: already initialized ' +
-            (config.clientId ? 'with clientId ' + config.clientId : 'without a clientId') +
+            (config.clientId ? `with clientId ${config.clientId}` : 'without a clientId') +
             '; ignoring the new config.'
         );
       return initPromise;
     }
     initPromise = initOnce(userConfig).then(
-      function () {
+      () => {
         resolveReady();
       },
-      function (err) {
+      (err) => {
         // Bad config fails before anything is set up: let a corrected call retry.
         if (!initialized) initPromise = null;
         throw err;
@@ -1508,7 +1495,7 @@
     const ownSigner = userConfig.nostrOnly ? null : loadOwnSigner();
     const siteSigner = sanitizedOrigin;
     if (ownSigner && ownSigner !== siteSigner) {
-      console.info('nostr-bridge: using the signer this user chose for this site: ' + ownSigner);
+      console.info(`nostr-bridge: using the signer this user chose for this site: ${ownSigner}`);
       sanitizedOrigin = ownSigner;
       bunkerUrl = new URL(ownSigner);
       delete userConfig.clientId;
@@ -1536,7 +1523,7 @@
     }
     if (pendingTheme && config.theme === undefined) config.theme = pendingTheme;
     if (darkQuery && typeof darkQuery.addEventListener === 'function')
-      darkQuery.addEventListener('change', function () {
+      darkQuery.addEventListener('change', () => {
         if (config.theme !== 'light' && config.theme !== 'dark') applyTheme();
       });
 
@@ -1574,7 +1561,7 @@
 
     if (!config.forceIframe && nativeNostr) {
       nativeNostrRef = nativeNostr;
-      const nativePubkey = await probeNativeExtension(nativeNostr, function (latePubkey) {
+      const nativePubkey = await probeNativeExtension(nativeNostr, (latePubkey) => {
         // The user approved the extension's prompt after the timeout. Don't
         // replace a login that happened in the meantime.
         if (authState === 'loggedIn') return;
@@ -1618,7 +1605,7 @@
 
       if (wnjNostr) {
         // Capture WNJ's shadow-host element so wnjGetPublicKey() can observe it.
-        Array.prototype.some.call(document.body.children, function (el) {
+        Array.prototype.some.call(document.body.children, (el) => {
           if (el.shadowRoot) {
             wnjHostEl = el;
             return true;
@@ -1639,11 +1626,11 @@
         // 3 seconds gives WNJ plenty of time for WebSocket setup and NIP-46
         // handshake even on slow connections, while still reacting promptly to
         // an explicit user-initiated logout.
-        var _wnjDisconnectTimer = null;
+        let _wnjDisconnectTimer = null;
         // Saved when _wnjDoDisconnect fires so a late setItem can recover the session.
-        var _wnjLastKnownPubkey = null;
+        let _wnjLastKnownPubkey = null;
 
-        var _wnjDoDisconnect = function () {
+        const _wnjDoDisconnect = () => {
           _wnjDisconnectTimer = null;
           // Before treating this as a genuine disconnect, check whether WNJ has
           // already re-added the bunker pointer.  NIP-46 reconnects can take several
@@ -1679,7 +1666,6 @@
           if (cwDisc) cwDisc.postMessage({ type: 'WNJ_DISCONNECT' }, config._bunkerMessageOrigin);
           emitAuthState(false, null);
         };
-        wnjDisconnectFn = _wnjDoDisconnect; // expose to outer scope for WNJ_LOGOUT handler
 
         // Auto-reconnect: if WNJ has a live bunker pointer but no bridge session
         // (e.g. the user previously clicked Disconnect in the profile modal,
@@ -1688,20 +1674,20 @@
         // it is already connected, and the iframe will receive WNJ_SESSION.
         if (!savedSession) {
           try {
-            var wnjPointer = localStorage.getItem('wnj:bunkerPointer');
+            const wnjPointer = localStorage.getItem('wnj:bunkerPointer');
             if (wnjPointer && wnjPointer.length > 2) {
               console.log(
                 '[bridge] WNJ bunker pointer found with no saved session — auto-reconnecting'
               );
-              wnjGetPublicKey().catch(function () {
+              wnjGetPublicKey().catch(() => {
                 /* ignore */
               });
             }
           } catch (_) {}
         }
 
-        var _origSetItem = localStorage.setItem.bind(localStorage);
-        localStorage.setItem = function (key, value) {
+        const _origSetItem = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = (key, value) => {
           _origSetItem(key, value);
           if (key === 'wnj:bunkerPointer') {
             console.log(
@@ -1732,13 +1718,13 @@
                 '[bridge] setItem: late reconnect recovery, pubkey=%s',
                 _wnjLastKnownPubkey
               );
-              var pubkey = _wnjLastKnownPubkey;
+              const pubkey = _wnjLastKnownPubkey;
               _wnjLastKnownPubkey = null;
               activeMode = MODE_WNJ;
               authState = 'loggedIn';
               currentPubkey = pubkey;
               saveSession(pubkey, MODE_WNJ);
-              var cwRecover = iframeWindow();
+              const cwRecover = iframeWindow();
               if (cwRecover) {
                 cwRecover.postMessage(
                   { type: 'WNJ_SESSION', pubkey: pubkey },
@@ -1750,8 +1736,8 @@
           }
         };
 
-        var _origRemoveItem = localStorage.removeItem.bind(localStorage);
-        localStorage.removeItem = function (key) {
+        const _origRemoveItem = localStorage.removeItem.bind(localStorage);
+        localStorage.removeItem = (key) => {
           _origRemoveItem(key); // always perform the actual removal immediately
           if (key === 'wnj:bunkerPointer') {
             console.log('[bridge] removeItem wnj:bunkerPointer: activeMode=%s', activeMode);
@@ -1824,7 +1810,7 @@
 
     // AUTH_STATE timeout: if the iframe doesn't report back in time,
     // flush the pending queue as logged-out to unblock callers.
-    authStateTimer = setTimeout(function () {
+    authStateTimer = setTimeout(() => {
       if (authState === 'unknown') {
         authState = 'loggedOut';
         flushQueue();
@@ -1842,7 +1828,7 @@
     // The user's own signer didn't answer (#72): forget it and reload with the
     // site's signer, or the widget would stay broken on this site.
     if (config._ownSigner)
-      setTimeout(function () {
+      setTimeout(() => {
         if (signerHello) return;
         console.warn(
           'nostr-bridge: the signer this user chose (' +
@@ -1883,21 +1869,21 @@
     // stayed signed in (#121). Wait for the iframe's own state first.
     await Promise.race([
       iframeAnswered,
-      new Promise(function (resolve) {
+      new Promise((resolve) => {
         setTimeout(resolve, IFRAME_AUTH_STATE_TIMEOUT_MS);
       }),
     ]);
-    await new Promise(function (resolve) {
+    await new Promise((resolve) => {
       var done = false;
-      var unsubscribe = function () {};
-      var finish = function () {
+      var unsubscribe = () => {};
+      var finish = () => {
         if (done) return;
         done = true;
         clearTimeout(timer);
         unsubscribe();
         resolve();
       };
-      var timer = setTimeout(function () {
+      var timer = setTimeout(() => {
         // The signer did not answer: drop the bridge's session anyway.
         if (authState === 'loggedIn') {
           authState = 'loggedOut';
@@ -1908,7 +1894,7 @@
         }
         finish();
       }, IFRAME_AUTH_STATE_TIMEOUT_MS);
-      unsubscribe = onAuthChange(function (s) {
+      unsubscribe = onAuthChange((s) => {
         if (!s.loggedIn) finish();
       });
       postToIframe({ type: 'LOGOUT' });
@@ -1931,21 +1917,15 @@
       'theme',
     ];
     var flags = ['forceIframe', 'poweredBy', 'nostrOnly'];
-    if (
-      !ds ||
-      !keys.concat(flags).some(function (key) {
-        return ds[key] !== undefined;
-      })
-    )
-      return;
+    if (!ds || !keys.concat(flags).some((key) => ds[key] !== undefined)) return;
     var cfg = {};
-    keys.forEach(function (key) {
+    keys.forEach((key) => {
       if (ds[key]) cfg[key] = ds[key];
     });
-    flags.forEach(function (key) {
+    flags.forEach((key) => {
       if (ds[key] !== undefined) cfg[key] = ds[key] !== 'false';
     });
-    init(cfg).catch(function (err) {
+    init(cfg).catch((err) => {
       console.error(err);
     });
   }

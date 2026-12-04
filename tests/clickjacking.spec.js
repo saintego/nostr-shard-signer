@@ -33,9 +33,9 @@ test.describe('a third site framing the app', () => {
       `<!doctype html><iframe src="${APP}/" width="600" height="400"></iframe>`
     );
     await collectSignerErrors(page);
-    await page.goto(FRAMER + '/');
-    const app = page.frame({ url: APP + '/' });
-    await expect.poll(() => app?.url()).toBe(APP + '/');
+    await page.goto(`${FRAMER}/`);
+    const app = page.frame({ url: `${APP}/` });
+    await expect.poll(() => app?.url()).toBe(`${APP}/`);
     await app.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
     await expect
       .poll(() => app.evaluate(() => window.signerErrors.map((e) => e.code)))
@@ -48,7 +48,7 @@ test.describe('prompts', () => {
 
   test.beforeEach(async ({ page, pages }) => {
     pages.set('/', bridgePage);
-    await page.goto(LOCAL_APP + '/');
+    await page.goto(`${LOCAL_APP}/`);
     await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
     await waitForAuth(page, true);
     await expect(page.locator('#nostr-signer-container')).toHaveCSS('width', '48px');
@@ -56,7 +56,7 @@ test.describe('prompts', () => {
     await page.evaluate(() => {
       window.keyAnswer = window.nostr.evolustr.getWrapKey().then(
         () => 'key',
-        (e) => 'error: ' + e.message
+        (e) => `error: ${e.message}`
       );
     });
   });
@@ -84,7 +84,7 @@ test.describe('prompts', () => {
     await expect(button).toBeEnabled({ timeout: 3000 });
     await page
       .locator('#nostr-signer-iframe')
-      .evaluate((el) => (el.style.height = el.offsetHeight + 40 + 'px'));
+      .evaluate((el) => (el.style.height = `${el.offsetHeight + 40}px`));
     await expect(button).toBeDisabled();
     await expect(button).toBeEnabled({ timeout: 3000 });
   });

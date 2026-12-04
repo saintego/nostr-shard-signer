@@ -138,7 +138,7 @@
       line-height: 1.5;
     }
 
-    label {
+    label, .label {
       display: block;
       font-size: 0.8125rem;
       color: #aaa;
@@ -366,9 +366,9 @@
     <!-- shown when connected -->
     <div id="app" style="display:none">
       <div class="tabs">
-        <button class="tab-btn active" data-tab="register">Register clientId</button>
-        <button class="tab-btn" data-tab="update">Update Domains</button>
-        <button class="tab-btn" data-tab="registrations">My Registrations</button>
+        <button type="button" class="tab-btn active" data-tab="register">Register clientId</button>
+        <button type="button" class="tab-btn" data-tab="update">Update Domains</button>
+        <button type="button" class="tab-btn" data-tab="registrations">My Registrations</button>
       </div>
 
       <!-- ── REGISTER PANEL ─────────────────────────────────────── -->
@@ -386,7 +386,7 @@
           <input type="url" id="reg-domain" placeholder="https://yourapp.com" />
 
           <div class="form-footer">
-            <button class="btn-primary" id="btn-register">Register</button>
+            <button type="button" class="btn-primary" id="btn-register">Register</button>
           </div>
         </div>
 
@@ -406,17 +406,17 @@
           <label for="upd-client-id">Web3Auth Client ID</label>
           <input type="text" id="upd-client-id" placeholder="BHt7mDXi..." autocomplete="off" spellcheck="false" />
 
-          <label>Allowed Domains</label>
+          <span class="label">Allowed Domains</span>
           <div id="domain-list" class="domain-list">
             <div class="domain-row">
               <input type="url" placeholder="https://yourapp.com" />
-              <button class="remove-domain" title="Remove">×</button>
+              <button type="button" class="remove-domain" title="Remove">×</button>
             </div>
           </div>
-          <button class="add-domain-btn" id="btn-add-domain">+ Add domain</button>
+          <button type="button" class="add-domain-btn" id="btn-add-domain">+ Add domain</button>
 
           <div class="form-footer">
-            <button class="btn-primary" id="btn-update">Sign &amp; Update</button>
+            <button type="button" class="btn-primary" id="btn-update">Sign &amp; Update</button>
           </div>
         </div>
 
@@ -428,7 +428,7 @@
           <h2>My Registrations</h2>
           <p>Fetches your NIP-33 registration events directly from Nostr relays — no server lookup required.</p>
           <div class="form-footer">
-            <button class="btn-primary" id="btn-load-registrations">Load Registrations</button>
+            <button type="button" class="btn-primary" id="btn-load-registrations">Load Registrations</button>
           </div>
         </div>
         <div id="result-registrations"></div>
@@ -467,7 +467,7 @@
     let _authReceived = false;
 
     function shortPubkey(hex) {
-      return hex.slice(0, 8) + "…" + hex.slice(-6);
+      return `${hex.slice(0, 8)}…${hex.slice(-6)}`;
     }
 
     function showConnected(pubkey) {
@@ -512,10 +512,10 @@
     // ── Tabs ─────────────────────────────────────────────────────────────────────
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(b => { b.classList.remove("active"); });
+        document.querySelectorAll(".panel").forEach(p => { p.classList.remove("active"); });
         btn.classList.add("active");
-        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");        if (btn.dataset.tab === "registrations" && _pubkey) loadRegistrations();      });
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");        if (btn.dataset.tab === "registrations" && _pubkey) loadRegistrations();      });
     });
 
     // ── Domain list helpers ───────────────────────────────────────────────────────
@@ -592,7 +592,7 @@
           ]);
         }
       } catch (e) {
-        showResult(resultRegister, "error", "Network error: " + e.message);
+        showResult(resultRegister, "error", `Network error: ${e.message}`);
       } finally {
         btnRegister.disabled = false;
         btnRegister.textContent = "Register";
@@ -645,7 +645,7 @@
           ]);
         }
       } catch (e) {
-        showResult(resultUpdate, "error", "Network error: " + e.message);
+        showResult(resultUpdate, "error", `Network error: ${e.message}`);
       } finally {
         btnUpdate.disabled = false;
         btnUpdate.textContent = "Sign & Update";
@@ -742,7 +742,7 @@
           html += `
             <div class="reg-card">
               <div class="reg-client-id">
-                <code title="${escapeHtml(clientId)}">${escapeHtml(clientId.length > 32 ? clientId.slice(0, 32) + "…" : clientId)}</code>
+                <code title="${escapeHtml(clientId)}">${escapeHtml(clientId.length > 32 ? `${clientId.slice(0, 32)}…` : clientId)}</code>
                 <button class="copy-btn" data-copy="${escapeHtml(clientId)}">Copy ID</button>
               </div>
               <div class="reg-domains">${domains.map(d => `<span class="domain-badge">${escapeHtml(d)}</span>`).join("")}</div>
@@ -761,7 +761,7 @@
           };
         });
       } catch (e) {
-        showResult(resultEl, "error", "Failed to load: " + e.message);
+        showResult(resultEl, "error", `Failed to load: ${e.message}`);
       } finally {
         btn.disabled    = false;
         btn.textContent = "Refresh";
@@ -838,7 +838,7 @@
           pubkey: _pubkey,
         });
       } catch (e) {
-        return { ok: false, data: { error: "Signing rejected: " + (e?.message || e) } };
+        return { ok: false, data: { error: `Signing rejected: ${e?.message || e}` } };
       }
       onStep("Submitting…");
       const second = await post({ ...body, nonce: challenge.nonce, signedEvent });
@@ -849,7 +849,7 @@
     // `text` is a string, or lines shown one under the other.
     function showResult(el, type, text) {
       el.style.display = "block";
-      el.className = "notice " + type;
+      el.className = `notice ${type}`;
       el.replaceChildren();
       (Array.isArray(text) ? text : [text]).forEach((line, i) => {
         if (i) el.appendChild(document.createElement("br"));

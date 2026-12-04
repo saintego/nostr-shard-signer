@@ -66,7 +66,7 @@ test.describe('a blocked page', () => {
 
   test('on the built-in list: no shared sign-in, and SHARED_BLOCKED', async ({ page }) => {
     test.skip(!builtInBlocked, `build with VITE_SHARED_BLOCKED_ORIGINS=${APP}`);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
     const { hello, warnings } = await helloAndWarnings(page);
     expect(hello.oauth).toBe('none');
@@ -99,7 +99,7 @@ test.describe('a blocked page', () => {
         ws.send(JSON.stringify(['EOSE', subId]));
       });
     });
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
     const { hello, warnings } = await helloAndWarnings(page);
     expect(hello.oauth).toBe('none');

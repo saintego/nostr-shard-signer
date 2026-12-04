@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { serveConfirmPopup, type ServedRequest } from '../lib/confirmPopup';
 import { ClickGuardContext } from '../lib/clickGuard';
 import { encryptKeyBackup } from '../lib/backup';
@@ -43,7 +43,7 @@ export function ConfirmPopupView({
     [keepOpen]
   );
 
-  let content;
+  let content: ReactNode;
   if (served === null) {
     content = (
       <p className="confirm-summary">Open this window from the signer to review a request.</p>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { servePasskeyPopup, type PopupRequest } from '../lib/passkeyPopup';
 
 /**
@@ -11,7 +11,7 @@ export function PasskeyPopupView() {
 
   useEffect(() => servePasskeyPopup(setRequest), []);
 
-  let content;
+  let content: ReactNode;
   if (request === null) {
     content = (
       <p className="confirm-summary">Open this window from the signer to use your passkey.</p>
@@ -29,10 +29,11 @@ export function PasskeyPopupView() {
             : 'Your device will ask for your passkey to unlock the keys of your app data.'}
         </p>
         <div className="confirm-actions">
-          <button className="action-btn btn-secondary" onClick={() => window.close()}>
+          <button type="button" className="action-btn btn-secondary" onClick={() => window.close()}>
             Cancel
           </button>
           <button
+            type="button"
             className="action-btn btn-primary"
             disabled={busy}
             onClick={() => {

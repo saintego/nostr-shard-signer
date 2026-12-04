@@ -12,7 +12,7 @@ function fakeRegistrar(page, pages) {
   );
   const hits = [];
   page.on('request', (r) => {
-    if (r.url().startsWith(APP + '/r/')) hits.push(r.url());
+    if (r.url().startsWith(`${APP}/r/`)) hits.push(r.url());
   });
   return hits;
 }
@@ -24,7 +24,7 @@ test("the removed registrarUrl option warns and isn't passed to the signer", asy
   const warnings = [];
   page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
   pages.set('/', bridgePage);
-  await page.goto(APP + '/');
+  await page.goto(`${APP}/`);
   await page.evaluate(
     (bunkerOrigin) =>
       NostrBridge.init({
@@ -51,7 +51,7 @@ test.describe('an old bridge that still sends registrarUrl', () => {
     const hits = fakeRegistrar(page, pages);
     await collectSignerErrors(page);
     pages.set('/', bridgePage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate(
       (bunkerOrigin) => NostrBridge.init({ bunkerOrigin, clientId: 'victim-client' }),
       BUNKER

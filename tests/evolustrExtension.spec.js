@@ -10,7 +10,7 @@ test.describe('signed in with an extension', () => {
     pages,
   }) => {
     pages.set('/', bridgePage);
-    await page.goto(LOCAL_APP + '/');
+    await page.goto(`${LOCAL_APP}/`);
     await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
     await waitForAuth(page, true);
     const signer = page.frameLocator('#nostr-signer-iframe');

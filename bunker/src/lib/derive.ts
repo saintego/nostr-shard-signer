@@ -36,23 +36,23 @@ export function canonicalOrigin(input: string): string {
 }
 
 export const labels = {
-  root: LABEL_PREFIX + 'root',
+  root: `${LABEL_PREFIX}root`,
   identity: (i: number) => {
     if (!Number.isSafeInteger(i) || i < 0) throw new Error(`Bad identity index: ${i}`);
-    return LABEL_PREFIX + 'identity/' + i;
+    return `${LABEL_PREFIX}identity/${i}`;
   },
-  siteMarker: (origin: string) => LABEL_PREFIX + 'site-marker/' + canonicalOrigin(origin),
-  siteStore: (origin: string) => LABEL_PREFIX + 'site-store/' + canonicalOrigin(origin),
-  markerAddress: (origin: string) => LABEL_PREFIX + 'marker-address/' + canonicalOrigin(origin),
-  globalStore: LABEL_PREFIX + 'global-store',
-  envelope: LABEL_PREFIX + 'envelope',
-  envelopeOwner: LABEL_PREFIX + 'envelope-owner',
-  pointer: LABEL_PREFIX + 'pointer',
-  pointerD: LABEL_PREFIX + 'pointer-d',
-  counter: LABEL_PREFIX + 'counter',
-  config: LABEL_PREFIX + 'config',
-  backup: LABEL_PREFIX + 'backup',
-  settings: LABEL_PREFIX + 'settings',
+  siteMarker: (origin: string) => `${LABEL_PREFIX}site-marker/${canonicalOrigin(origin)}`,
+  siteStore: (origin: string) => `${LABEL_PREFIX}site-store/${canonicalOrigin(origin)}`,
+  markerAddress: (origin: string) => `${LABEL_PREFIX}marker-address/${canonicalOrigin(origin)}`,
+  globalStore: `${LABEL_PREFIX}global-store`,
+  envelope: `${LABEL_PREFIX}envelope`,
+  envelopeOwner: `${LABEL_PREFIX}envelope-owner`,
+  pointer: `${LABEL_PREFIX}pointer`,
+  pointerD: `${LABEL_PREFIX}pointer-d`,
+  counter: `${LABEL_PREFIX}counter`,
+  config: `${LABEL_PREFIX}config`,
+  backup: `${LABEL_PREFIX}backup`,
+  settings: `${LABEL_PREFIX}settings`,
 } as const;
 
 const SECP256K1_N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;

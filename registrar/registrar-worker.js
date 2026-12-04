@@ -122,7 +122,7 @@ function isValidDomain(hostname) {
 function normalizeDomain(input) {
   if (typeof input !== 'string' || !input) return null;
   try {
-    const url = new URL(input.startsWith('http') ? input : 'https://' + input);
+    const url = new URL(input.startsWith('http') ? input : `https://${input}`);
     if (url.protocol !== 'https:') return null; // only HTTPS origins
     if (!isValidDomain(url.hostname)) return null; // block IPs, localhost, bare names
     return url.origin.toLowerCase(); // e.g. "https://app.example.com"
@@ -149,7 +149,7 @@ async function fetchWeb3AuthAllowlist(clientId) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (res.status === 404) return { status: 'not_found' };
-    if (!res.ok) return { status: 'unavailable', reason: 'HTTP ' + res.status };
+    if (!res.ok) return { status: 'unavailable', reason: `HTTP ${res.status}` };
     const urls = (await res.json())?.whitelist?.urls;
     if (!Array.isArray(urls)) {
       return { status: 'unavailable', reason: 'no allowlist in response' };
@@ -328,7 +328,7 @@ async function broadcastEvent(env, event) {
   const published = results.filter((r) => r.status === 'fulfilled').length;
   if (published === 0) {
     throw new Error(
-      results.map((r, i) => relayUrls[i] + ': ' + (r.reason?.message || r.reason)).join('; ')
+      results.map((r, i) => `${relayUrls[i]}: ${r.reason?.message || r.reason}`).join('; ')
     );
   }
   return { published, total: relayUrls.length };
@@ -520,7 +520,7 @@ async function syncRegistry(env) {
     checkedAt: new Date().toISOString(),
     registrations: newest.size,
     kvBackfilled,
-    relaysReachable: reachable + '/' + relayUrls.length,
+    relaysReachable: `${reachable}/${relayUrls.length}`,
     relays,
     underReplicated,
   };
@@ -619,7 +619,7 @@ async function handleRegister(request, env) {
 
   // ── Input validation ────────────────────────────────────────────────────────
   if (!clientId || typeof clientId !== 'string' || clientId.length > MAX_CLIENT_ID_LEN) {
-    return jsonErr('clientId is required and must be a string ≤ ' + MAX_CLIENT_ID_LEN + ' chars');
+    return jsonErr(`clientId is required and must be a string ≤ ${MAX_CLIENT_ID_LEN} chars`);
   }
   // Disallow characters that could cause KV key collisions
   if (/[:\s]/.test(clientId)) {
@@ -677,7 +677,7 @@ async function handleRegister(request, env) {
       return jsonOk(withNote({ ok: true, message: 'Domain already registered for this clientId' }));
     }
     if (existing.domains.length >= MAX_DOMAINS) {
-      return jsonErr('Maximum number of domains (' + MAX_DOMAINS + ') reached for this clientId');
+      return jsonErr(`Maximum number of domains (${MAX_DOMAINS}) reached for this clientId`);
     }
     return publishClaim(
       env,
@@ -704,7 +704,7 @@ async function publishClaim(env, clientId, registrantHex, domains, previous, sta
   } catch (err) {
     if (previous) await saveClaim(env, clientId, previous.registrantHex, previous.domains);
     else await env.REGISTRY_KV.delete(KV_PREFIX_CLAIM + clientId);
-    return jsonErr('Failed to broadcast registry event. Please retry: ' + err.message, 502);
+    return jsonErr(`Failed to broadcast registry event. Please retry: ${err.message}`, 502);
   }
 }
 
@@ -775,12 +775,12 @@ async function handleUpdate(request, env) {
 
   // Validate domains list
   if (domains.length > MAX_DOMAINS) {
-    return jsonErr('Too many domains (max ' + MAX_DOMAINS + ')');
+    return jsonErr(`Too many domains (max ${MAX_DOMAINS})`);
   }
   const normalizedDomains = [];
   for (const domain of domains) {
     const n = normalizeDomain(domain);
-    if (!n) return jsonErr('Invalid domain in list: ' + String(domain).slice(0, 100));
+    if (!n) return jsonErr(`Invalid domain in list: ${String(domain).slice(0, 100)}`);
     normalizedDomains.push(n);
   }
   const uniqueDomains = [...new Set(normalizedDomains)];

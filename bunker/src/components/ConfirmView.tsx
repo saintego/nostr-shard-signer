@@ -66,7 +66,7 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
         </label>
       )}
       <div className="confirm-actions">
-        <button className="action-btn btn-secondary" onClick={onReject}>
+        <button type="button" className="action-btn btn-secondary" onClick={onReject}>
           {m.reject}
         </button>
         <GuardedButton

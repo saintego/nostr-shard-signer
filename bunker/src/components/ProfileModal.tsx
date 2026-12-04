@@ -157,7 +157,7 @@ export function ProfileModal({
     <div id="view-profile" className="view active modal-view">
       <div className="modal-header">
         <h3>My Nostr Identity</h3>
-        <button className="close-btn" onClick={onClose} aria-label="Close">
+        <button type="button" className="close-btn" onClick={onClose} aria-label="Close">
           ✕
         </button>
       </div>
@@ -166,10 +166,14 @@ export function ProfileModal({
         <div className="backup-banner">
           <p>Back up your Nostr key, so you never lose this account.</p>
           <div className="backup-banner-actions">
-            <button className="action-btn btn-primary" onClick={onBackUp ?? onExportKey}>
+            <button
+              type="button"
+              className="action-btn btn-primary"
+              onClick={onBackUp ?? onExportKey}
+            >
               Back up now
             </button>
-            <button className="action-btn btn-secondary" onClick={onBackupLater}>
+            <button type="button" className="action-btn btn-secondary" onClick={onBackupLater}>
               Later
             </button>
           </div>
@@ -181,10 +185,11 @@ export function ProfileModal({
         <div className="tab-content">
           <p className="np-hint wnj-via">{m.viaExtension}</p>
           <div className="key-section">
-            <label>Public key (npub)</label>
+            <span className="key-label">Public key (npub)</span>
             <div className="key-row">
               <code className="key-display">{keyInfo.npubStr}</code>
               <button
+                type="button"
                 className="copy-btn"
                 onClick={() => copyText(keyInfo.npubStr, setNpubCopied)}
                 aria-label="Copy npub"
@@ -195,27 +200,27 @@ export function ProfileModal({
           </div>
           {profile.name && (
             <div className="field-row">
-              <label>Display name</label>
-              <input type="text" value={profile.name} disabled />
+              <label htmlFor="wnj-name">Display name</label>
+              <input id="wnj-name" type="text" value={profile.name} disabled />
             </div>
           )}
           {profile.about && (
             <div className="field-row">
-              <label>About</label>
-              <textarea rows={3} value={profile.about} disabled />
+              <label htmlFor="wnj-about">About</label>
+              <textarea id="wnj-about" rows={3} value={profile.about} disabled />
             </div>
           )}
           {profile.lud16 && (
             <div className="field-row">
-              <label>Lightning address</label>
-              <input type="email" value={profile.lud16} disabled />
+              <label htmlFor="wnj-lud16">Lightning address</label>
+              <input id="wnj-lud16" type="email" value={profile.lud16} disabled />
             </div>
           )}
           <p className="settings-hint">Signing is handled by your connected extension or bunker.</p>
           {evolustrSection}
           <OpenInTab onOpenTab={onOpenTab} />
           <div className="modal-actions">
-            <button className="action-btn btn-danger" onClick={onLogout}>
+            <button type="button" className="action-btn btn-danger" onClick={onLogout}>
               Log out
             </button>
           </div>
@@ -302,6 +307,7 @@ export function ProfileModal({
               <div className="modal-actions">
                 {saveMsg && <span className="save-msg">{saveMsg}</span>}
                 <button
+                  type="button"
                   className="action-btn btn-primary"
                   onClick={handleSaveProfile}
                   disabled={saving || profileLoading}
@@ -337,10 +343,11 @@ export function ProfileModal({
                 </p>
               )}
               <div className="key-section">
-                <label>Public key (npub)</label>
+                <span className="key-label">Public key (npub)</span>
                 <div className="key-row">
                   <code className="key-display">{keyInfo.npubStr}</code>
                   <button
+                    type="button"
                     className="copy-btn"
                     onClick={() => copyText(keyInfo.npubStr, setNpubCopied)}
                     aria-label="Copy npub"
@@ -354,12 +361,13 @@ export function ProfileModal({
                 <p className="settings-hint">{m.keyInWindow}</p>
               ) : (
                 <div className="key-section">
-                  <label>Secret key (nsec)</label>
+                  <span className="key-label">Secret key (nsec)</span>
                   <div className="key-row">
                     <code className="key-display">
                       {nsecVisible ? keyInfo.nsecStr : '•'.repeat(32)}
                     </code>
                     <button
+                      type="button"
                       className="copy-btn"
                       onClick={() => setNsecVisible((v) => !v)}
                       aria-label={nsecVisible ? 'Hide' : 'Reveal'}
@@ -368,6 +376,7 @@ export function ProfileModal({
                     </button>
                     {nsecVisible && (
                       <button
+                        type="button"
                         className="copy-btn"
                         onClick={() => copyText(keyInfo.nsecStr, setNsecCopied)}
                         aria-label="Copy nsec"
@@ -380,7 +389,7 @@ export function ProfileModal({
               )}
 
               <div className="modal-actions">
-                <button className="action-btn btn-secondary" onClick={onExportKey}>
+                <button type="button" className="action-btn btn-secondary" onClick={onExportKey}>
                   Export key
                 </button>
               </div>
@@ -424,6 +433,7 @@ export function ProfileModal({
                   <div key={r} className="relay-row">
                     <span className="relay-url">{r}</span>
                     <button
+                      type="button"
                       className="relay-remove"
                       onClick={() => removeRelay(r)}
                       aria-label={`Remove ${r}`}
@@ -440,7 +450,7 @@ export function ProfileModal({
                     onKeyDown={(e) => e.key === 'Enter' && addRelay()}
                     placeholder="wss://relay.example.com"
                   />
-                  <button className="action-btn btn-secondary" onClick={addRelay}>
+                  <button type="button" className="action-btn btn-secondary" onClick={addRelay}>
                     Add
                   </button>
                 </div>

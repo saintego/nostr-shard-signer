@@ -19,7 +19,7 @@ test.describe('with a NIP-07 extension', () => {
 
   test.beforeEach(async ({ page, pages }) => {
     pages.set('/', bridgePage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
   });
 
@@ -43,7 +43,7 @@ test.describe('with a NIP-07 extension', () => {
   }) => {
     const iframe = page.locator('#nostr-signer-iframe');
     const src = new URL(await iframe.getAttribute('src'));
-    expect(src.origin + src.pathname).toBe(BUNKER + '/signer.html');
+    expect(src.origin + src.pathname).toBe(`${BUNKER}/signer.html`);
     expect(src.searchParams.get('protocol')).toBe('1');
     expect(src.searchParams.get('nostrSigner')).toBe('extension');
     expect(src.searchParams.get('parentOrigin')).toBe(APP);
@@ -123,10 +123,10 @@ test.describe('with a NIP-07 extension', () => {
   });
 
   test('init() is idempotent', async ({ page }) => {
-    const same = await page.evaluate(
-      (bunkerOrigin) => NostrBridge.init({ bunkerOrigin }) === NostrBridge.init({ bunkerOrigin }),
-      BUNKER
-    );
+    const same = await page.evaluate((bunkerOrigin) => {
+      const first = NostrBridge.init({ bunkerOrigin });
+      return first === NostrBridge.init({ bunkerOrigin });
+    }, BUNKER);
     expect(same).toBe(true);
     await expect(page.locator('#nostr-signer-iframe')).toHaveCount(1);
   });
@@ -142,7 +142,7 @@ test.describe('script tag attributes', () => {
 <script src="${BUNKER}/nostr-bridge.js" data-bunker-origin="${BUNKER}" data-powered-by="false"></script>
 </head><body></body></html>`
     );
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate(() => NostrBridge.ready);
     const src = new URL(await page.locator('#nostr-signer-iframe').getAttribute('src'));
     expect(src.searchParams.get('poweredBy')).toBe('0');
@@ -157,7 +157,7 @@ test.describe('without any sign-in method', () => {
     // Nostr-only, no extension, and window.nostr.js can't load (the CDN is offline).
     await collectSignerErrors(page);
     pages.set('/', bridgePage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate(
       (bunkerOrigin) => NostrBridge.init({ bunkerOrigin, nostrOnly: true }),
       BUNKER
@@ -176,7 +176,7 @@ test.describe('without any sign-in method', () => {
     pages,
   }) => {
     pages.set('/', bridgePage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await expect(page.evaluate(() => NostrBridge.init({ bunkerOrigin: 'nope' }))).rejects.toThrow(
       /bunkerOrigin must be an absolute URL/
     );
@@ -194,7 +194,7 @@ test.describe('protocol handshake', () => {
     test('the signer refuses it with PROTOCOL_UNSUPPORTED and a hint', async ({ page, pages }) => {
       await collectSignerErrors(page);
       pages.set('/', bridgePage);
-      await page.goto(APP + '/');
+      await page.goto(`${APP}/`);
       await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
 
       await expect
@@ -213,7 +213,7 @@ test.describe('protocol handshake', () => {
     const warnings = [];
     page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
     pages.set('/', bridgePage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
     await expect(page.locator('#nostr-signer-container')).toHaveCSS('width', '48px');
     expect(warnings.filter((w) => /protocol/i.test(w))).toEqual([]);
@@ -232,8 +232,8 @@ test.describe('shared sign-in', () => {
     page,
   }) => {
     const logs = [];
-    page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
-    await page.goto(APP + '/');
+    page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
+    await page.goto(`${APP}/`);
     await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
 
     const src = new URL(await page.locator('#nostr-signer-iframe').getAttribute('src'));
@@ -254,8 +254,8 @@ test.describe('shared sign-in', () => {
 
   test('nostrOnly turns it off, also with a clientId', async ({ page }) => {
     const logs = [];
-    page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
-    await page.goto(APP + '/');
+    page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
+    await page.goto(`${APP}/`);
     await page.evaluate(
       (bunkerOrigin) =>
         NostrBridge.init({ bunkerOrigin, clientId: 'some-client-id', nostrOnly: true }),
@@ -282,7 +282,7 @@ test.describe('shared sign-in', () => {
 <script src="${BUNKER}/nostr-bridge.js" data-bunker-origin="${BUNKER}" data-nostr-only="true"></script>
 </head><body></body></html>`
     );
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate(() => NostrBridge.ready);
     const src = new URL(await page.locator('#nostr-signer-iframe').getAttribute('src'));
     expect(src.searchParams.get('nostrOnly')).toBe('1');
@@ -296,7 +296,7 @@ test.describe('a saved Google/Apple/X session', () => {
   }) => {
     test.skip(SHARED_SIGN_IN, 'this signer offers shared sign-in to pages without a clientId');
     pages.set('/', bridgePage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await page.evaluate((pubkey) => {
       localStorage.setItem('nostr-bridge:session', JSON.stringify({ pubkey, mode: 'iframe' }));
     }, PUBKEY);
@@ -335,7 +335,7 @@ window.nostr = { isWnj: true, getPublicKey() { window.wnjAsked++; return new Pro
       await route.fallback();
     });
     pages.set('/', bridgePage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     // A page that asks on load, once window.nostr.js is in: the signer hasn't reported yet.
     const asked = await page.evaluate(async (bunkerOrigin) => {
       NostrBridge.init({ bunkerOrigin });

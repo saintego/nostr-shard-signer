@@ -28,7 +28,7 @@ export function ReviewInPopupView({ origin, waiting = 0, onReview, onReject, err
       </p>
       {error && <p className="confirm-warning">⚠️&ensp;{error}</p>}
       <div className="confirm-actions">
-        <button className="action-btn btn-secondary" onClick={onReject}>
+        <button type="button" className="action-btn btn-secondary" onClick={onReject}>
           Reject
         </button>
         <GuardedButton className="action-btn btn-primary" id="review-request" onClick={onReview}>

@@ -10,7 +10,12 @@ export function ErrorBanner({ msg, detail, collapsed, onDismiss, onExpand }: Pro
   if (collapsed) {
     return (
       <div id="view-button" className="view active">
-        <button className="login-btn error-pill" onClick={onExpand} title={detail || msg}>
+        <button
+          type="button"
+          className="login-btn error-pill"
+          onClick={onExpand}
+          title={detail || msg}
+        >
           ⚠️ Sign-in unavailable
         </button>
       </div>
@@ -18,7 +23,7 @@ export function ErrorBanner({ msg, detail, collapsed, onDismiss, onExpand }: Pro
   }
   return (
     <div id="error-banner" className="active">
-      <button className="err-close" onClick={onDismiss} aria-label="Dismiss">
+      <button type="button" className="err-close" onClick={onDismiss} aria-label="Dismiss">
         ×
       </button>
       <span className="err-icon">⚠️</span>

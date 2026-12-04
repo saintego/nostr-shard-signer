@@ -29,15 +29,15 @@ test.describe('loadNostrBridge', () => {
 
   test('loads nostr-bridge.js from bunkerOrigin and initializes it', async ({ page, pages }) => {
     pages.set('/', blankPage);
-    await page.goto(APP + '/');
-    expect(await load(page, { bunkerOrigin: BUNKER + '/' })).toEqual({ same: true, apiVersion: 1 });
-    expect(await bridgeScripts(page)).toEqual([BUNKER + '/nostr-bridge.js']);
+    await page.goto(`${APP}/`);
+    expect(await load(page, { bunkerOrigin: `${BUNKER}/` })).toEqual({ same: true, apiVersion: 1 });
+    expect(await bridgeScripts(page)).toEqual([`${BUNKER}/nostr-bridge.js`]);
     expect(await waitForAuth(page, true)).toEqual({ loggedIn: true, pubkey: PUBKEY });
   });
 
   test('loads the script once across concurrent calls', async ({ page, pages }) => {
     pages.set('/', blankPage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await Promise.all([load(page, { bunkerOrigin: BUNKER }), load(page, { bunkerOrigin: BUNKER })]);
     expect(await bridgeScripts(page)).toHaveLength(1);
     await expect(page.locator('#nostr-signer-iframe')).toHaveCount(1);
@@ -45,7 +45,7 @@ test.describe('loadNostrBridge', () => {
 
   test('reuses a bridge the page already loaded with a script tag', async ({ page, pages }) => {
     pages.set('/', bridgePage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     expect(await load(page, { bunkerOrigin: BUNKER })).toEqual({ same: true, apiVersion: 1 });
     expect(await bridgeScripts(page)).toHaveLength(1);
   });
@@ -55,7 +55,7 @@ test.describe('loadNostrBridge', () => {
     pages,
   }) => {
     pages.set('/', blankPage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await expect(load(page, { bunkerOrigin: 'http://offline.test/signer' })).rejects.toThrow(
       /could not load http:\/\/offline\.test\/signer\/nostr-bridge\.js/
     );
@@ -65,7 +65,7 @@ test.describe('loadNostrBridge', () => {
 
   test('rejects a bunkerOrigin that is not a URL', async ({ page, pages }) => {
     pages.set('/', blankPage);
-    await page.goto(APP + '/');
+    await page.goto(`${APP}/`);
     await expect(load(page, { bunkerOrigin: 'nope' })).rejects.toThrow(
       /bunkerOrigin must be an absolute URL/
     );
@@ -78,7 +78,7 @@ test.describe('loadNostrBridge', () => {
       const warnings = [];
       page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
       pages.set('/', blankPage);
-      await page.goto(APP + '/');
+      await page.goto(`${APP}/`);
       expect(await load(page, { bunkerOrigin: BUNKER })).toEqual({ same: true, apiVersion: 2 });
       expect(warnings.join('\n')).toMatch(/API version 2, this package's types describe version 1/);
     });
