@@ -57,7 +57,7 @@ export async function loadNostrBridge(config) {
   // Also reuses a bridge the page loaded with a <script> tag.
   if (window.NostrBridge) loading = loading || Promise.resolve(window.NostrBridge);
   if (!loading) {
-    const src = bridgeScriptUrl((config && config.bunkerOrigin) || DEFAULT_BUNKER_ORIGIN);
+    const src = bridgeScriptUrl(config?.bunkerOrigin || DEFAULT_BUNKER_ORIGIN);
     loading = loadScript(src).then(
       (bridge) => {
         // Bridges older than apiVersion speak version 1.

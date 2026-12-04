@@ -197,6 +197,25 @@ const withClearErrors = (p: Passkeys): Passkeys => ({
 
 const SIGN_TIMEOUT_MS = 5 * 60_000;
 
+/** The bridge's answer to our request; null for any other message. */
+function signResult(
+  e: MessageEvent,
+  requestId: string
+): { event?: unknown; error?: unknown } | null {
+  if (e.source !== window.parent) return null;
+  const d = e.data as Record<string, unknown> | null;
+  return d?.type === 'EVOLUSTR_SIGN_RESULT' && d.requestId === requestId ? d : null;
+}
+
+/** Whether `signed` is `event` with the user's valid signature, and nothing changed. */
+function isSignedCopy(signed: NostrEvent, event: UnsignedEvent, pubkey: string): boolean {
+  if (!signed || typeof signed !== 'object' || signed.pubkey !== pubkey) return false;
+  const same = (['kind', 'created_at', 'content', 'tags'] as const).every(
+    (field) => JSON.stringify(signed[field]) === JSON.stringify(event[field])
+  );
+  return same && verifyEvent(JSON.parse(JSON.stringify(signed)));
+}
+
 /**
  * Asks the bridge to sign the signer vault event with the page's extension or
  * bunker. The answer is checked here: the page can refuse, but can't make the
@@ -216,28 +235,12 @@ export const signThroughBridge =
         reject(new Error('The extension or bunker did not sign in time'));
       }, SIGN_TIMEOUT_MS);
       const listener = (e: MessageEvent) => {
-        if (e.source !== window.parent) return;
-        const d = e.data as {
-          type?: unknown;
-          requestId?: unknown;
-          event?: unknown;
-          error?: unknown;
-        };
-        if (d?.type !== 'EVOLUSTR_SIGN_RESULT' || d.requestId !== requestId) return;
+        const d = signResult(e, requestId);
+        if (!d) return;
         done();
         if (typeof d.error === 'string') return reject(new Error(d.error));
         const signed = d.event as NostrEvent;
-        const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-        if (
-          !signed ||
-          typeof signed !== 'object' ||
-          signed.pubkey !== pubkey ||
-          signed.kind !== event.kind ||
-          signed.created_at !== event.created_at ||
-          signed.content !== event.content ||
-          !same(signed.tags, event.tags) ||
-          !verifyEvent(JSON.parse(JSON.stringify(signed)))
-        )
+        if (!isSignedCopy(signed, event, pubkey))
           return reject(new Error('The extension or bunker returned an invalid signature'));
         resolve(signed);
       };

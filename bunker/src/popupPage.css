@@ -3,8 +3,10 @@ body.popup-page {
   background: var(--np-color-surface);
   overflow: auto;
 }
+#view-confirm.popup-view {
+  position: static;
+}
 .popup-view {
-  position: static !important;
   max-width: 420px;
   min-height: 100vh;
   margin: 0 auto;

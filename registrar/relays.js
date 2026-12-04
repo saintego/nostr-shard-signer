@@ -1,5 +1,15 @@
 // Reading from and writing to the registry relays.
 
+/** A relay's message; empty for anything that isn't one. */
+function parseMessage(data) {
+  try {
+    const msg = JSON.parse(data);
+    return Array.isArray(msg) ? msg : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Publish a signed Nostr event to a single relay via WebSocket. */
 function publishToRelay(relayUrl, event) {
   return new Promise((resolve, reject) => {
@@ -23,13 +33,8 @@ function publishToRelay(relayUrl, event) {
       reject(new Error('WebSocket error'));
     });
     ws.addEventListener('message', (e) => {
-      let msg;
-      try {
-        msg = JSON.parse(e.data);
-      } catch {
-        return;
-      }
-      if (!Array.isArray(msg) || msg[0] !== 'OK') return;
+      const msg = parseMessage(e.data);
+      if (msg[0] !== 'OK') return;
       clearTimeout(timer);
       ws.close();
       // msg[2] is the success boolean; msg[3] is an optional message
@@ -88,13 +93,8 @@ export function queryRelay(relayUrl, filter) {
       reject(new Error('WebSocket error'));
     });
     ws.addEventListener('message', (e) => {
-      let msg;
-      try {
-        msg = JSON.parse(e.data);
-      } catch {
-        return;
-      }
-      if (!Array.isArray(msg) || msg[1] !== 'sync') return;
+      const msg = parseMessage(e.data);
+      if (msg[1] !== 'sync') return;
       if (msg[0] === 'EVENT') events.push(msg[2]);
       else if (msg[0] === 'EOSE' || msg[0] === 'CLOSED') {
         clearTimeout(timer);
@@ -137,13 +137,8 @@ export function publishEventsToRelay(relayUrl, events) {
     });
     ws.addEventListener('error', finish);
     ws.addEventListener('message', (e) => {
-      let msg;
-      try {
-        msg = JSON.parse(e.data);
-      } catch {
-        return;
-      }
-      if (!Array.isArray(msg) || msg[0] !== 'OK') return;
+      const msg = parseMessage(e.data);
+      if (msg[0] !== 'OK') return;
       if (msg[2] !== false) accepted.add(msg[1]);
       else rejected.add(String(msg[3] || 'rejected'));
       if (++answered >= events.length) finish();

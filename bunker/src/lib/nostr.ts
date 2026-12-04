@@ -17,7 +17,7 @@ export const DEFAULT_REGISTRY_RELAYS = [
 
 export function publishToRelay(relayUrl: string, event: object): Promise<void> {
   return new Promise((resolve, reject) => {
-    let ws: WebSocket | null = null;
+    let ws: WebSocket;
     let settled = false;
     const settle = (fn: () => void) => {
       if (settled) return;
@@ -43,7 +43,7 @@ export function publishToRelay(relayUrl: string, event: object): Promise<void> {
       return;
     }
 
-    ws.onopen = () => ws!.send(JSON.stringify(['EVENT', event]));
+    ws.onopen = () => ws.send(JSON.stringify(['EVENT', event]));
     ws.onmessage = (e) => {
       let msg: unknown;
       try {

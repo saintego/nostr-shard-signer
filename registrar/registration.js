@@ -38,6 +38,34 @@ function buildRegistryEvent(rootPrivkeyBytes, clientId, registrantHex, allowedDo
   );
 }
 
+/** The request's JSON body, or null if it isn't JSON. */
+const readJson = (request) => request.json().catch(() => null);
+
+function clientIdProblem(clientId) {
+  if (!clientId || typeof clientId !== 'string' || clientId.length > MAX_CLIENT_ID_LEN) {
+    return `clientId is required and must be a string ≤ ${MAX_CLIENT_ID_LEN} chars`;
+  }
+  // Disallow characters that could cause KV key collisions
+  return /[:\s]/.test(clientId) ? 'clientId must not contain colons or whitespace' : null;
+}
+
+/** The answer for an npub that may not claim the clientId; null if it may. */
+function claimRefusal(existing, registrantHex, markers) {
+  if (existing?.registrantHex === registrantHex) return null;
+  if (markers.includes(nip19.npubEncode(registrantHex))) return null;
+  if (existing) {
+    return jsonErr(
+      "This clientId is already claimed by another npub. If it's your Web3Auth project, add https://<your npub>" +
+        REGISTRANT_MARKER_SUFFIX +
+        ' to its Allowlist URLs, then register again: that takes the claim over.',
+      409
+    );
+  }
+  return markers.length
+    ? jsonErr("This clientId's project owner named other npubs as its registrants.", 403)
+    : null;
+}
+
 // ── Route: POST /register (two-phase) ─────────────────────────────────────────
 /**
  * Claim a clientId for an npub and a domain, with proof of the npub's key (#68).
@@ -52,23 +80,12 @@ function buildRegistryEvent(rootPrivkeyBytes, clientId, registrantHex, allowedDo
  * those, also over another npub's claim.
  */
 export async function handleRegister(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonErr('Request body must be valid JSON');
-  }
-
+  const body = await readJson(request);
+  if (!body) return jsonErr('Request body must be valid JSON');
   const { clientId, npub, domain, nonce, signedEvent } = body;
 
-  // ── Input validation ────────────────────────────────────────────────────────
-  if (!clientId || typeof clientId !== 'string' || clientId.length > MAX_CLIENT_ID_LEN) {
-    return jsonErr(`clientId is required and must be a string ≤ ${MAX_CLIENT_ID_LEN} chars`);
-  }
-  // Disallow characters that could cause KV key collisions
-  if (/[:\s]/.test(clientId)) {
-    return jsonErr('clientId must not contain colons or whitespace');
-  }
+  const problem = clientIdProblem(clientId);
+  if (problem) return jsonErr(problem);
   const normalizedDomain = normalizeDomain(domain);
   if (!normalizedDomain) {
     return jsonErr(
@@ -83,21 +100,9 @@ export async function handleRegister(request, env) {
   const note = check.note;
 
   // ── Who may claim ───────────────────────────────────────────────────────────
-  const markers = check.origins ? registrantMarkers(check.origins) : [];
-  const named = markers.includes(nip19.npubEncode(registrantHex));
   const existing = await getClaim(env, clientId);
-  const sameOwner = existing?.registrantHex === registrantHex;
-  if (existing && !sameOwner && !named) {
-    return jsonErr(
-      "This clientId is already claimed by another npub. If it's your Web3Auth project, add https://<your npub>" +
-        REGISTRANT_MARKER_SUFFIX +
-        ' to its Allowlist URLs, then register again: that takes the claim over.',
-      409
-    );
-  }
-  if (!existing && markers.length && !named) {
-    return jsonErr("This clientId's project owner named other npubs as its registrants.", 403);
-  }
+  const refusal = claimRefusal(existing, registrantHex, registrantMarkers(check.origins ?? []));
+  if (refusal) return refusal;
 
   // ── Phase 1: a challenge ────────────────────────────────────────────────────
   if (!nonce && !signedEvent) {
@@ -116,25 +121,18 @@ export async function handleRegister(request, env) {
   if (proof.error) return jsonErr(proof.error, proof.status);
   const withNote = (data) => (note ? { ...data, note } : data);
 
-  if (sameOwner) {
-    if (existing.domains.includes(normalizedDomain)) {
-      return jsonOk(withNote({ ok: true, message: 'Domain already registered for this clientId' }));
-    }
-    if (existing.domains.length >= MAX_DOMAINS) {
-      return jsonErr(`Maximum number of domains (${MAX_DOMAINS}) reached for this clientId`);
-    }
-    return publishClaim(
-      env,
-      clientId,
-      registrantHex,
-      [...existing.domains, normalizedDomain],
-      existing,
-      200,
-      withNote
-    );
+  if (existing?.registrantHex !== registrantHex) {
+    // A new claim, or the project owner's named registrant taking it over.
+    return publishClaim(env, clientId, registrantHex, [normalizedDomain], existing, 201, withNote);
   }
-  // A new claim, or the project owner's named registrant taking it over.
-  return publishClaim(env, clientId, registrantHex, [normalizedDomain], existing, 201, withNote);
+  if (existing.domains.includes(normalizedDomain)) {
+    return jsonOk(withNote({ ok: true, message: 'Domain already registered for this clientId' }));
+  }
+  if (existing.domains.length >= MAX_DOMAINS) {
+    return jsonErr(`Maximum number of domains (${MAX_DOMAINS}) reached for this clientId`);
+  }
+  const domains = [...existing.domains, normalizedDomain];
+  return publishClaim(env, clientId, registrantHex, domains, existing, 200, withNote);
 }
 
 /** Saves the claim and publishes its registry event; restores `previous` if no relay took it. */
@@ -153,6 +151,34 @@ async function publishClaim(env, clientId, registrantHex, domains, previous, sta
 }
 
 // ── Route: POST /update (two-phase) ──────────────────────────────────────────
+/** Phase 1: a challenge for the npub that owns the clientId. */
+async function updateChallenge(env, clientId, npub, existing) {
+  if (!npub) return jsonErr('npub is required to request a challenge');
+  const registrantHex = npubToHex(npub);
+  if (!registrantHex) return jsonErr('npub is invalid');
+  if (existing.registrantHex !== registrantHex) {
+    return jsonErr('npub does not own this clientId', 403);
+  }
+  return jsonOk({
+    ok: true,
+    nonce: await issueChallenge(env, clientId, registrantHex),
+    expiresIn: NONCE_TTL_SEC,
+    message:
+      'Sign a Nostr event whose content is this nonce, then POST back to /update with nonce and signedEvent.',
+  });
+}
+
+/** The list's distinct origins, normalised: { domains } or { error }. */
+function parseDomains(list) {
+  if (!Array.isArray(list)) return { error: 'domains array is required' };
+  if (list.length > MAX_DOMAINS) return { error: `Too many domains (max ${MAX_DOMAINS})` };
+  const domains = list.map(normalizeDomain);
+  const invalid = domains.findIndex((d) => !d);
+  return invalid === -1
+    ? { domains: [...new Set(domains)] }
+    : { error: `Invalid domain in list: ${String(list[invalid]).slice(0, 100)}` };
+}
+
 /**
  * Phase 1 — issue a challenge nonce:
  *   Body: { clientId, npub }
@@ -170,12 +196,8 @@ async function publishClaim(env, clientId, registrantHex, domains, previous, sta
  *   - valid Schnorr signature
  */
 export async function handleUpdate(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonErr('Request body must be valid JSON');
-  }
+  const body = await readJson(request);
+  if (!body) return jsonErr('Request body must be valid JSON');
 
   const { clientId, npub, domains, nonce, signedEvent } = body;
 
@@ -186,25 +208,7 @@ export async function handleUpdate(request, env) {
   const existing = await getClaim(env, clientId);
   if (!existing) return jsonErr('clientId not found', 404);
 
-  // ── Phase 1: Issue challenge (no nonce / signedEvent provided) ──────────────
-  if (!nonce && !signedEvent) {
-    if (!npub) return jsonErr('npub is required to request a challenge');
-    const registrantHex = npubToHex(npub);
-    if (!registrantHex) return jsonErr('npub is invalid');
-    if (existing.registrantHex !== registrantHex) {
-      return jsonErr('npub does not own this clientId', 403);
-    }
-
-    const issuedNonce = await issueChallenge(env, clientId, registrantHex);
-
-    return jsonOk({
-      ok: true,
-      nonce: issuedNonce,
-      expiresIn: NONCE_TTL_SEC,
-      message:
-        'Sign a Nostr event whose content is this nonce, then POST back to /update with nonce and signedEvent.',
-    });
-  }
+  if (!nonce && !signedEvent) return updateChallenge(env, clientId, npub, existing);
 
   // ── Phase 2: Verify challenge and update domains ─────────────────────────────
   if (!nonce || !signedEvent) {
@@ -213,21 +217,9 @@ export async function handleUpdate(request, env) {
         'POST without them first to receive a challenge nonce.'
     );
   }
-  if (!Array.isArray(domains)) {
-    return jsonErr('domains array is required');
-  }
-
-  // Validate domains list
-  if (domains.length > MAX_DOMAINS) {
-    return jsonErr(`Too many domains (max ${MAX_DOMAINS})`);
-  }
-  const normalizedDomains = [];
-  for (const domain of domains) {
-    const n = normalizeDomain(domain);
-    if (!n) return jsonErr(`Invalid domain in list: ${String(domain).slice(0, 100)}`);
-    normalizedDomains.push(n);
-  }
-  const uniqueDomains = [...new Set(normalizedDomains)];
+  const parsed = parseDomains(domains);
+  if (parsed.error) return jsonErr(parsed.error);
+  const uniqueDomains = parsed.domains;
 
   const { error: allowlistError, note } = await checkWeb3AuthAllowlist(
     env,

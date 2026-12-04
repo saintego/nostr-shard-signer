@@ -47,6 +47,13 @@ export function openPasskeyPopup(): void {
   popup = window.open(url.toString(), '_blank', 'popup,width=440,height=560');
 }
 
+/** Keeps the DOMException name: callers tell errors apart by it. */
+function namedError(message: string, name: unknown): Error {
+  const err = new Error(message);
+  if (typeof name === 'string') err.name = name;
+  return err;
+}
+
 function run<T>(request: Op): Promise<T> {
   return new Promise((resolve, reject) => {
     const w = popup;
@@ -72,12 +79,8 @@ function run<T>(request: Op): Promise<T> {
       if (d?.type === 'EVOLUSTR_PASSKEY_READY') return send(); // the popup just loaded
       if (d?.type !== 'EVOLUSTR_PASSKEY_RESULT') return;
       done();
-      if (typeof d.error === 'string') {
-        // Keep the DOMException name: callers tell errors apart by it.
-        const err = new Error(d.error);
-        if (typeof d.name === 'string') err.name = d.name;
-        reject(err);
-      } else resolve(d.result as T);
+      if (typeof d.error === 'string') reject(namedError(d.error, d.name));
+      else resolve(d.result as T);
     };
     // Closed without a result: the user closed it. Seen twice in a row, so
     // a result posted just before the popup closed itself still arrives.

@@ -86,7 +86,7 @@ const locale = resolveLocale(
 document.documentElement.lang = locale;
 
 const render = (embedder: string) =>
-  ReactDOM.createRoot(document.getElementById('root')!).render(
+  ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <React.StrictMode>
       <LocaleContext.Provider value={locale}>
         {isPasskeyPopup ? (

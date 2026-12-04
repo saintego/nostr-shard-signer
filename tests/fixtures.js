@@ -13,6 +13,16 @@ const builds = {
 };
 const dist = builds.dist;
 
+const dTag = (e) => e.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+const isReplaceable = (k) => k === 0 || k === 3 || (k >= 10000 && k < 20000);
+const isAddressable = (k) => k >= 30000 && k < 40000;
+
+/** Whether two events are versions of the same replaceable or addressable one. */
+const replaces = (a, b) =>
+  a.pubkey === b.pubkey &&
+  a.kind === b.kind &&
+  (isReplaceable(a.kind) || (isAddressable(a.kind) && dTag(a) === dTag(b)));
+
 /**
  * An in-memory Nostr relay for every relay URL (NIP-01: REQ, EVENT, CLOSE),
  * one store per test (#127). Replaceable and addressable events keep only the
@@ -20,34 +30,30 @@ const dist = builds.dist;
  */
 function memoryRelay(delayMs = 0) {
   const events = [];
-  const d = (e) => e.tags.find((t) => t[0] === 'd')?.[1] ?? '';
-  const replaceable = (k) => k === 0 || k === 3 || (k >= 10000 && k < 20000);
-  const addressable = (k) => k >= 30000 && k < 40000;
-  const same = (a, b) =>
-    a.pubkey === b.pubkey &&
-    a.kind === b.kind &&
-    (replaceable(a.kind) || (addressable(a.kind) && d(a) === d(b)));
-  return (ws) =>
+  const store = (e) => {
+    const i = events.findIndex((x) => replaces(x, e));
+    if (i === -1) events.push(e);
+    else if (events[i].created_at <= e.created_at) events[i] = e;
+  };
+  return (ws) => {
+    const send = (msg) => ws.send(JSON.stringify(msg));
+    const answer = (sub, filters) => {
+      for (const e of events) if (filters.some((f) => matchFilter(f, e))) send(['EVENT', sub, e]);
+      send(['EOSE', sub]);
+    };
     ws.onMessage((raw) => {
-      const msg = JSON.parse(String(raw));
-      if (msg[0] === 'EVENT') {
-        const e = msg[1];
-        const i = events.findIndex((x) => same(x, e));
-        if (i === -1) events.push(e);
-        else if (events[i].created_at <= e.created_at) events[i] = e;
-        ws.send(JSON.stringify(['OK', e.id, true, '']));
-      } else if (msg[0] === 'REQ') {
-        const [, sub, ...filters] = msg;
-        const answer = () => {
-          for (const e of events)
-            if (filters.some((f) => matchFilter(f, e))) ws.send(JSON.stringify(['EVENT', sub, e]));
-          ws.send(JSON.stringify(['EOSE', sub]));
-        };
-        // A slow relay, for tests that need the answer to come late.
-        if (delayMs > 0 && filters.some((f) => f.kinds?.includes(0))) setTimeout(answer, delayMs);
-        else answer();
+      const [type, first, ...filters] = JSON.parse(String(raw));
+      if (type === 'EVENT') {
+        store(first);
+        send(['OK', first.id, true, '']);
       }
+      if (type !== 'REQ') return;
+      // A slow relay, for tests that need the answer to come late.
+      if (delayMs > 0 && filters.some((f) => f.kinds?.includes(0)))
+        setTimeout(() => answer(first, filters), delayMs);
+      else answer(first, filters);
     });
+  };
 }
 
 // Two origins served from the repo, laid out like the GitHub Pages site:
@@ -93,6 +99,41 @@ function fakeExtension(pubkey) {
   };
 }
 
+const SIGNER_ORIGINS = [SIGNER_ORIGIN, SECURE_SIGNER_ORIGIN, OWN_SIGNER_ORIGIN];
+const html = (body) => ({ contentType: 'text/html', body });
+
+async function bridgeScript(patch) {
+  const src = await readFile(path.join(root, 'nostr-bridge.js'), 'utf8');
+  // A patch that matches nothing would test the unpatched bridge.
+  if (patch && !src.includes(patch.from))
+    throw new Error(`bridgePatch not found in nostr-bridge.js: ${patch.from}`);
+  return {
+    contentType: 'text/javascript',
+    body: patch ? src.replace(patch.from, patch.to) : src,
+  };
+}
+
+/** What the signer's origin serves at `url`; null when it has nothing there. */
+async function signerFile(url, build, pages, bridgePatch) {
+  const p = url.pathname.replace(/^\/nostr-shard-signer/, '');
+  // Test pages on the signer's origin: pages.set("signer:/path", html).
+  if (pages.has(`signer:${p}`)) return html(pages.get(`signer:${p}`));
+  if (p === '/signer.html') return { path: path.join(build, 'index.html') };
+  if (p === '/restore/') return { path: path.join(build, 'restore.html') };
+  if (p.startsWith('/assets/')) return { path: path.join(build, p) };
+  if (p.startsWith('/examples/') || p === '/site-config.js') return { path: path.join(root, p) };
+  return p === '/nostr-bridge.js' ? bridgeScript(bridgePatch) : null;
+}
+
+/** What the framing site and the app's origins serve at `url`; null when there's nothing. */
+function appFile(url, pages) {
+  if (url.origin === FRAMER && pages.has(`framer:${url.pathname}`))
+    return html(pages.get(`framer:${url.pathname}`));
+  if (url.origin !== APP && url.origin !== LOCAL_APP) return null;
+  if (pages.has(url.pathname)) return html(pages.get(url.pathname));
+  return url.pathname.startsWith('/npm/') ? { path: path.join(root, url.pathname) } : null;
+}
+
 export const test = base.extend({
   // Pages for the app origin: tests register them with pages.set(path, html).
   // biome-ignore lint/correctness/noEmptyPattern: Playwright needs a destructured first argument
@@ -107,45 +148,12 @@ export const test = base.extend({
   fakeRelays: [false, { option: true }],
 
   context: async ({ context, pages, bridgePatch, signerBuild, fakeRelays }, use) => {
-    const dist = builds[signerBuild];
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (
-        url.origin === SIGNER_ORIGIN ||
-        url.origin === SECURE_SIGNER_ORIGIN ||
-        url.origin === OWN_SIGNER_ORIGIN
-      ) {
-        const p = url.pathname.replace(/^\/nostr-shard-signer/, '');
-        // Test pages on the signer's origin: pages.set("signer:/path", html).
-        if (pages.has(`signer:${p}`))
-          return route.fulfill({ contentType: 'text/html', body: pages.get(`signer:${p}`) });
-        if (p === '/signer.html') return route.fulfill({ path: path.join(dist, 'index.html') });
-        if (p === '/restore/') return route.fulfill({ path: path.join(dist, 'restore.html') });
-        if (p.startsWith('/assets/')) return route.fulfill({ path: path.join(dist, p) });
-        if (p.startsWith('/examples/') || p === '/site-config.js')
-          return route.fulfill({ path: path.join(root, p) });
-        if (p === '/nostr-bridge.js') {
-          const src = await readFile(path.join(root, 'nostr-bridge.js'), 'utf8');
-          // A patch that matches nothing would test the unpatched bridge.
-          if (bridgePatch && !src.includes(bridgePatch.from))
-            throw new Error(`bridgePatch not found in nostr-bridge.js: ${bridgePatch.from}`);
-          return route.fulfill({
-            contentType: 'text/javascript',
-            body: bridgePatch ? src.replace(bridgePatch.from, bridgePatch.to) : src,
-          });
-        }
-      }
-      if (url.origin === FRAMER && pages.has(`framer:${url.pathname}`))
-        return route.fulfill({
-          contentType: 'text/html',
-          body: pages.get(`framer:${url.pathname}`),
-        });
-      if (url.origin === APP || url.origin === LOCAL_APP) {
-        if (pages.has(url.pathname))
-          return route.fulfill({ contentType: 'text/html', body: pages.get(url.pathname) });
-        if (url.pathname.startsWith('/npm/'))
-          return route.fulfill({ path: path.join(root, url.pathname) });
-      }
+      const answer = SIGNER_ORIGINS.includes(url.origin)
+        ? await signerFile(url, builds[signerBuild], pages, bridgePatch)
+        : appFile(url, pages);
+      if (answer) return route.fulfill(answer);
       // Everything else (window.nostr.js CDN, avatars, …) is offline.
       return route.abort();
     });

@@ -78,7 +78,7 @@ test.describe('a blocked page', () => {
       !testRootSk || builtInBlocked,
       'set BLOCKLIST_TEST_ROOT_SK and build with its pubkey as VITE_ROOT_PUBKEY_HEX'
     );
-    const sk = Uint8Array.from(testRootSk.match(/../g)!, (h) => parseInt(h, 16));
+    const sk = Uint8Array.from(testRootSk.match(/../g) ?? [], (h) => parseInt(h, 16));
     const list = finalizeEvent(
       {
         kind: 30078,

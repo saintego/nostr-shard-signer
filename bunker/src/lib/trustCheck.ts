@@ -261,19 +261,22 @@ async function deletionTargets(evt: SignRequest, deps: DecideDeps) {
   return found === null ? null : found.map((e) => ({ kind: e.kind, tags: e.tags }));
 }
 
+/** Requests that sign nothing: encrypting, decrypting, the public key. */
+function decideOther(method: string, params: string[], deps: DecideDeps): TrustDecision {
+  const ask =
+    requiresConfirmation(method, params, deps.autoApproveKinds) &&
+    // Private chats the user lets this site read (#252).
+    !(areChatsAllowed(deps.origin, deps.pubkey) && isChatDecrypt(method, params, deps.secretKey));
+  return ask ? { action: 'ask', reason: 'always' } : { action: 'sign' };
+}
+
 /** Whether a request may run without asking, must ask, or is refused. */
 export async function decideRequest(
   method: string,
   params: string[],
   deps: DecideDeps
 ): Promise<Decision> {
-  if (method !== 'sign_event') {
-    const ask =
-      requiresConfirmation(method, params, deps.autoApproveKinds) &&
-      // Private chats the user lets this site read (#252).
-      !(areChatsAllowed(deps.origin, deps.pubkey) && isChatDecrypt(method, params, deps.secretKey));
-    return { decision: ask ? { action: 'ask', reason: 'always' } : { action: 'sign' } };
-  }
+  if (method !== 'sign_event') return { decision: decideOther(method, params, deps) };
   const evt = parseRequest(params);
   if (!evt) return { decision: { action: 'ask', reason: 'always' } };
   // Sending private chats the user lets this site send (#252), unless dated in the future.

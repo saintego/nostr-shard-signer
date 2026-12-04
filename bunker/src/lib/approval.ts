@@ -1,9 +1,4 @@
 // Which signing requests run without a confirmation prompt, per host site.
-
-import { approvalMessages } from './approvalMessages';
-import { isProtectedEvent } from './evolustr';
-import { format } from './i18n';
-import { npubEncode } from 'nostr-tools/nip19';
 //
 // Ordinary public content (notes, reactions, wiki pages, lists, calendar
 // events…) is signed without asking by default: a wrong one can be fixed by
@@ -11,6 +6,10 @@ import { npubEncode } from 'nostr-tools/nip19';
 // teaches users to click Approve without reading. Users can turn each group
 // off in Settings. Kinds that replace data the user built up elsewhere
 // (profile, follows, relays), deletions and decrypts always ask.
+import { npubEncode } from 'nostr-tools/nip19';
+import { approvalMessages } from './approvalMessages';
+import { isProtectedEvent } from './evolustr';
+import { format } from './i18n';
 
 type MessageKey = keyof typeof approvalMessages.en;
 
@@ -209,121 +208,144 @@ export function shortNpub(hex: string): string {
   }
 }
 
+type Messages = typeof approvalMessages.en;
+
 export function describeRequest(
   method: string,
   params: string[],
   ctx: RequestContext = {},
-  m: typeof approvalMessages.en = approvalMessages.en
+  m: Messages = approvalMessages.en
 ): RequestDescription {
-  const site = ctx.site || m.theApp;
   switch (method) {
+    case 'sign_event':
+      return describeEvent(params, m);
     case 'nip04_encrypt':
       return { title: m.encryptDm, summary: m.encryptDmSummary };
     case 'nip04_decrypt':
-    case 'nip44_decrypt': {
-      const peer = typeof params[0] === 'string' ? params[0].toLowerCase() : '';
-      // Encrypted to the user themselves: how apps (e.g. Evolustr's compatible
-      // mode) keep private data and keys. Any site can copy such a ciphertext
-      // from the user's public events and ask for it (#63).
-      if (ctx.ownPubkey && peer === ctx.ownPubkey.toLowerCase()) {
-        return {
-          title: format(m.ownData, { site }),
-          summary: m.ownDataSummary,
-          warning: format(m.ownDataWarning, { site }),
-        };
-      }
-      return {
-        title: format(m.readMessage, { site }),
-        summary: format(m.readMessageSummary, {
-          peer: shortNpub(peer),
-          site: ctx.site || m.theAppFirst,
-        }),
-      };
-    }
+    case 'nip44_decrypt':
+      return describeDecrypt(params, ctx, m);
     case 'nip44_encrypt':
       return { title: m.encryptSealed };
     case 'get_public_key':
       return { title: m.sharePublicKey };
-    case 'sign_event':
-      break;
     default:
       return { title: m.unknownRequest, summary: format(m.unknownMethod, { method }) };
   }
+}
 
-  let evt: { kind?: number; content?: string; tags?: string[][] };
-  try {
-    evt = JSON.parse(params[0]);
-  } catch (_) {
-    return { title: m.unreadableEvent };
+function describeDecrypt(params: string[], ctx: RequestContext, m: Messages): RequestDescription {
+  const site = ctx.site || m.theApp;
+  const peer = typeof params[0] === 'string' ? params[0].toLowerCase() : '';
+  // Encrypted to the user themselves: how apps (e.g. Evolustr's compatible
+  // mode) keep private data and keys. Any site can copy such a ciphertext
+  // from the user's public events and ask for it (#63).
+  if (ctx.ownPubkey && peer === ctx.ownPubkey.toLowerCase()) {
+    return {
+      title: format(m.ownData, { site }),
+      summary: m.ownDataSummary,
+      warning: format(m.ownDataWarning, { site }),
+    };
   }
-  const kind = evt.kind ?? -1;
-  const tags = Array.isArray(evt.tags) ? evt.tags.filter(Array.isArray) : [];
-  const content = typeof evt.content === 'string' ? evt.content : '';
-  const count = (name: string) => tags.filter((t) => t[0] === name).length;
+  return {
+    title: format(m.readMessage, { site }),
+    summary: format(m.readMessageSummary, {
+      peer: shortNpub(peer),
+      site: ctx.site || m.theAppFirst,
+    }),
+  };
+}
 
-  if (isEvolustrEvent({ kind, tags })) {
+interface DescribedEvent {
+  kind: number;
+  tags: string[][];
+  content: string;
+}
+
+function parseEvent(json: string | undefined): DescribedEvent | null {
+  try {
+    const evt = JSON.parse(json ?? '') as { kind?: unknown; content?: unknown; tags?: unknown };
+    return {
+      kind: typeof evt.kind === 'number' ? evt.kind : -1,
+      tags: Array.isArray(evt.tags) ? evt.tags.filter(Array.isArray) : [],
+      content: typeof evt.content === 'string' ? evt.content : '',
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function describeEvent(params: string[], m: Messages): RequestDescription {
+  const evt = parseEvent(params[0]);
+  if (!evt) return { title: m.unreadableEvent };
+  if (isEvolustrEvent(evt)) {
     return {
       title: m.evolustrKeys,
       summary: m.evolustrKeysSummary,
       warning: m.evolustrKeysWarning,
     };
   }
+  return DESCRIBE_KIND[evt.kind]?.(evt, m) ?? describePublish(evt, m);
+}
 
-  switch (kind) {
-    case 0: {
-      let name: string | undefined;
-      try {
-        name = (JSON.parse(content) as { name?: string }).name;
-      } catch (_) {
-        /* not JSON */
-      }
-      return {
-        title: m.profile,
-        summary: name ? format(m.newName, { name }) : undefined,
-        warning: m.profileWarning,
-      };
-    }
-    case 3:
-      return {
-        title: m.follows,
-        summary: format(m.followsSummary, { count: count('p') }),
-        warning: m.followsWarning,
-      };
-    case 10002:
-      return {
-        title: m.relays,
-        summary: format(m.relaysSummary, { count: count('r') }),
-        warning: m.relaysWarning,
-      };
-    case 5: {
-      const n = count('e') + count('a');
-      return {
-        title: n === 1 ? m.deleteOne : format(m.deleteMany, { count: n }),
-        summary: content ? format(m.reason, { reason: preview(content) }) : undefined,
-        warning: m.deleteWarning,
-      };
-    }
-    case 62:
-      // NIP-62 request to vanish (#73 D13, scenario 24).
-      return {
-        title: m.vanish,
-        summary: content ? format(m.reason, { reason: preview(content) }) : undefined,
-        warning: m.vanishWarning,
-      };
-    case 27235: {
-      const host = hostOf(tagValue(tags, 'u'));
-      return {
-        title: format(m.webLogin, { host: host ?? m.webService }),
-        summary: `${tagValue(tags, 'method') ?? m.request} ${tagValue(tags, 'u') ?? ''}`.trim(),
-        warning: m.webLoginWarning,
-      };
-    }
+const countTags = (evt: DescribedEvent, name: string) =>
+  evt.tags.filter((t) => t[0] === name).length;
+
+const reason = (evt: DescribedEvent, m: Messages) =>
+  evt.content ? format(m.reason, { reason: preview(evt.content) }) : undefined;
+
+function profileName(content: string): string | undefined {
+  try {
+    return (JSON.parse(content) as { name?: string }).name;
+  } catch (_) {
+    return undefined; // not JSON
   }
+}
 
+/** Events that replace data, delete it, or sign in somewhere: each says what can go wrong. */
+const DESCRIBE_KIND: Record<number, (evt: DescribedEvent, m: Messages) => RequestDescription> = {
+  0: (evt, m) => {
+    const name = profileName(evt.content);
+    return {
+      title: m.profile,
+      summary: name ? format(m.newName, { name }) : undefined,
+      warning: m.profileWarning,
+    };
+  },
+  3: (evt, m) => ({
+    title: m.follows,
+    summary: format(m.followsSummary, { count: countTags(evt, 'p') }),
+    warning: m.followsWarning,
+  }),
+  10002: (evt, m) => ({
+    title: m.relays,
+    summary: format(m.relaysSummary, { count: countTags(evt, 'r') }),
+    warning: m.relaysWarning,
+  }),
+  5: (evt, m) => {
+    const count = countTags(evt, 'e') + countTags(evt, 'a');
+    return {
+      title: count === 1 ? m.deleteOne : format(m.deleteMany, { count }),
+      summary: reason(evt, m),
+      warning: m.deleteWarning,
+    };
+  },
+  // NIP-62 request to vanish (#73 D13, scenario 24).
+  62: (evt, m) => ({ title: m.vanish, summary: reason(evt, m), warning: m.vanishWarning }),
+  27235: ({ tags }, m) => {
+    const url = tagValue(tags, 'u');
+    return {
+      title: format(m.webLogin, { host: hostOf(url) ?? m.webService }),
+      summary: `${tagValue(tags, 'method') ?? m.request} ${url ?? ''}`.trim(),
+      warning: m.webLoginWarning,
+    };
+  },
+};
+
+function describePublish({ kind, tags, content }: DescribedEvent, m: Messages): RequestDescription {
   const publish = PUBLISH_TITLES[kind];
-  const title = tagValue(tags, 'title') ?? tagValue(tags, 'name');
+  const text = (tagValue(tags, 'title') ?? tagValue(tags, 'name')) || content;
   return {
     title: publish ? m[publish] : format(m.publishOther, { kind }),
-    summary: title ? preview(title) : content ? preview(content) : undefined,
+    summary: text ? preview(text) : undefined,
   };
 }

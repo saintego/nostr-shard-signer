@@ -13,15 +13,12 @@
   padding: var(--np-space-1) var(--np-space-8) var(--np-space-4);
   background: var(--np-color-surface);
 }
-.nostr-signer-panel.compact .nostr-signer-caption,
-.nostr-signer-panel.compact .nostr-signer-lib {
-  display: none;
-}
 /* A transform makes the section the containing block for Web3Auth's fixed
    overlay, so translating it lifts the whole bottom-anchored sheet above the
    panel. --w3a-shift is set by NostrSignerCard. !important because Web3Auth
    sets position: relative inline on the section. */
 body.w3a-shifted #w3a-parent-container {
+  /* biome-ignore lint/complexity/noImportantStyles: overrides Web3Auth's inline style */
   position: fixed !important;
   inset: 0;
   transform: translateY(calc(-1 * var(--w3a-shift, 0px)));
@@ -74,6 +71,10 @@ body.w3a-shifted #w3a-parent-container {
 .nostr-signer-lib:hover {
   color: var(--np-color-primary);
   text-decoration: underline;
+}
+.nostr-signer-panel.compact .nostr-signer-caption,
+.nostr-signer-panel.compact .nostr-signer-lib {
+  display: none;
 }
 /* Matches Web3Auth's own "OR" divider (Inter is loaded by Web3Auth). */
 .nostr-signer-or {
