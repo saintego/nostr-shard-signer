@@ -458,7 +458,8 @@ nostr-shard-signer/
 │   └── vite.config.ts
 ├── docs/                    # The documentation site (VitePress, #133): https://docs.shardsigner.com and an nsite; pages include regions of this README and llms-full.txt
 ├── portal/
-│   └── index.html           # Developer portal — register/update clientIds via UI
+│   ├── index.html           # Developer portal — register/update clientIds via UI
+│   └── portal.js, portal.css, …  # Its modules and styles, loaded as they are (no build)
 ├── vercel.json              # Self-hosting on Vercel: the signer only (scripts/assemble-signer.sh)
 ├── registrar/
 │   ├── registrar-worker.js  # Cloudflare Worker — NIP-33 registry API

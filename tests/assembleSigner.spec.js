@@ -48,6 +48,8 @@ test('the hosted site carries no signer (#60)', () => {
       )
     ).toEqual([]);
     expect(found).toContain('portal/index.html');
+    expect(found).toContain('portal/portal.js');
+    expect(found).toContain('portal/portal.css');
   } finally {
     rmSync(path.dirname(out), { recursive: true, force: true });
   }

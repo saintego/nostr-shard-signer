@@ -17,7 +17,8 @@ test("Register asks for a challenge, signs it, and shows the registrar's answer 
     if (p === '/portal/') return route.fulfill({ path: path.join(root, 'portal/index.html') });
     if (p === '/nostr-shard-signer/site-config.js')
       return route.fulfill({ path: path.join(root, 'site-config.js') });
-    return route.abort();
+    const asset = p.match(/^\/nostr-shard-signer\/(portal\/\w+\.(css|js))$/)?.[1];
+    return asset ? route.fulfill({ path: path.join(root, asset) }) : route.abort();
   });
   const bodies = [];
   await page.route(`${REGISTRAR}/register`, (route) => {

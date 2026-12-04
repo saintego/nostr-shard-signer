@@ -1,15 +1,16 @@
 // Static checks of the pages served from the signer's origin (examples/,
 // portal/). A script there runs with access to the signer's keys and sessions,
 // so no page may load script from a URL the visitor can influence (#58).
-import { test, expect } from '@playwright/test';
+
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pages = ['examples', 'portal'].flatMap((dir) =>
   readdirSync(path.join(root, dir))
-    .filter((f) => f.endsWith('.html'))
+    .filter((f) => /\.(html|js)$/.test(f))
     .map((f) => path.join(dir, f))
 );
 
