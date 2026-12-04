@@ -216,6 +216,8 @@ Keep key export on in the project's settings: without it Web3Auth can't give use
 ### 2. Add the bridge to your app
 
 <!-- #region install -->
+**Try it first**, no setup: the [minimal example](https://saintego.github.io/nostr-shard-signer/examples/minimal.html) (sign in, then sign and publish a note), the [Evolustr example](https://saintego.github.io/nostr-shard-signer/examples/evolustr.html) (a local-first app on the same sign-in), or the [Developer Portal](https://saintego.github.io/nostr-shard-signer/portal/).
+
 One `<script>` tag:
 
 ```html
