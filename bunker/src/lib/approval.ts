@@ -1,6 +1,8 @@
 // Which signing requests run without a confirmation prompt, per host site.
 
+import { approvalMessages } from './approvalMessages';
 import { isProtectedEvent } from './evolustr';
+import { format } from './i18n';
 import { npubEncode } from 'nostr-tools/nip19';
 //
 // Ordinary public content (notes, reactions, wiki pages, lists, calendar
@@ -10,24 +12,26 @@ import { npubEncode } from 'nostr-tools/nip19';
 // off in Settings. Kinds that replace data the user built up elsewhere
 // (profile, follows, relays), deletions and decrypts always ask.
 
+type MessageKey = keyof typeof approvalMessages.en;
+
 export interface KindGroup {
   kinds: number[];
-  label: string;
+  label: MessageKey;
   defaultOn: boolean;
 }
 
 // The groups users can toggle in Settings, in display order.
 export const KIND_GROUPS: KindGroup[] = [
-  { kinds: [1], label: 'Short notes (kind 1)', defaultOn: true },
-  { kinds: [7], label: 'Reactions (kind 7)', defaultOn: true },
-  { kinds: [1111], label: 'Comments (kind 1111)', defaultOn: true },
-  { kinds: [30818], label: 'Wiki articles (kind 30818)', defaultOn: true },
-  { kinds: [10003, 30003], label: 'Bookmarks (kinds 10003, 30003)', defaultOn: true },
-  { kinds: [31922, 31923], label: 'Calendar events (kinds 31922, 31923)', defaultOn: true },
-  { kinds: [30078], label: 'App data (kind 30078)', defaultOn: true },
-  { kinds: [27235], label: 'Media uploads to nostr.build (kind 27235)', defaultOn: true },
-  { kinds: [6], label: 'Reposts (kind 6)', defaultOn: false },
-  { kinds: [42], label: 'Channel messages (kind 42)', defaultOn: false },
+  { kinds: [1], label: 'groupNotes', defaultOn: true },
+  { kinds: [7], label: 'groupReactions', defaultOn: true },
+  { kinds: [1111], label: 'groupComments', defaultOn: true },
+  { kinds: [30818], label: 'groupWiki', defaultOn: true },
+  { kinds: [10003, 30003], label: 'groupBookmarks', defaultOn: true },
+  { kinds: [31922, 31923], label: 'groupCalendar', defaultOn: true },
+  { kinds: [30078], label: 'groupAppData', defaultOn: true },
+  { kinds: [27235], label: 'groupUploads', defaultOn: true },
+  { kinds: [6], label: 'groupReposts', defaultOn: false },
+  { kinds: [42], label: 'groupChannels', defaultOn: false },
 ];
 
 export const DEFAULT_AUTO_APPROVE_KINDS = KIND_GROUPS.filter((g) => g.defaultOn).flatMap(
@@ -155,19 +159,19 @@ export interface RequestDescription {
   warning?: string;
 }
 
-const KIND_NAMES: Record<number, string> = {
-  1: 'a note',
-  6: 'a repost',
-  7: 'a reaction',
-  42: 'a channel message',
-  1111: 'a comment',
-  10003: 'your bookmarks list',
-  30003: 'a bookmark set',
-  30078: 'app data',
-  30818: 'a wiki article',
-  31922: 'a calendar event',
-  31923: 'a calendar event',
-  9734: 'a zap request',
+const PUBLISH_TITLES: Record<number, MessageKey> = {
+  1: 'publishNote',
+  6: 'publishRepost',
+  7: 'publishReaction',
+  42: 'publishChannelMessage',
+  1111: 'publishComment',
+  10003: 'publishBookmarks',
+  30003: 'publishBookmarkSet',
+  30078: 'publishAppData',
+  30818: 'publishWiki',
+  31922: 'publishCalendar',
+  31923: 'publishCalendar',
+  9734: 'publishZapRequest',
 };
 
 function tagValue(tags: string[][], name: string): string | undefined {
@@ -208,12 +212,13 @@ export function shortNpub(hex: string): string {
 export function describeRequest(
   method: string,
   params: string[],
-  ctx: RequestContext = {}
+  ctx: RequestContext = {},
+  m: typeof approvalMessages.en = approvalMessages.en
 ): RequestDescription {
-  const site = ctx.site || 'the app';
+  const site = ctx.site || m.theApp;
   switch (method) {
     case 'nip04_encrypt':
-      return { title: 'Encrypt a direct message?', summary: 'The app will send it as you.' };
+      return { title: m.encryptDm, summary: m.encryptDmSummary };
     case 'nip04_decrypt':
     case 'nip44_decrypt': {
       const peer = typeof params[0] === 'string' ? params[0].toLowerCase() : '';
@@ -222,31 +227,34 @@ export function describeRequest(
       // from the user's public events and ask for it (#63).
       if (ctx.ownPubkey && peer === ctx.ownPubkey.toLowerCase()) {
         return {
-          title: `Let ${site} read data you encrypted to yourself?`,
-          summary: 'Apps keep private data and keys this way.',
-          warning: `This can be the key to another app's private data. Approve only if ${site} stored it itself.`,
+          title: format(m.ownData, { site }),
+          summary: m.ownDataSummary,
+          warning: format(m.ownDataWarning, { site }),
         };
       }
       return {
-        title: `Let ${site} read a private message?`,
-        summary: `From or to ${shortNpub(peer)}. ${site === 'the app' ? 'The app' : site} will see the decrypted text.`,
+        title: format(m.readMessage, { site }),
+        summary: format(m.readMessageSummary, {
+          peer: shortNpub(peer),
+          site: ctx.site || m.theAppFirst,
+        }),
       };
     }
     case 'nip44_encrypt':
-      return { title: 'Encrypt a sealed message?' };
+      return { title: m.encryptSealed };
     case 'get_public_key':
-      return { title: 'Share your public key?' };
+      return { title: m.sharePublicKey };
     case 'sign_event':
       break;
     default:
-      return { title: 'Approve request?', summary: `Method: ${method}` };
+      return { title: m.unknownRequest, summary: format(m.unknownMethod, { method }) };
   }
 
   let evt: { kind?: number; content?: string; tags?: string[][] };
   try {
     evt = JSON.parse(params[0]);
   } catch (_) {
-    return { title: 'Approve event signature?' };
+    return { title: m.unreadableEvent };
   }
   const kind = evt.kind ?? -1;
   const tags = Array.isArray(evt.tags) ? evt.tags.filter(Array.isArray) : [];
@@ -255,10 +263,9 @@ export function describeRequest(
 
   if (isEvolustrEvent({ kind, tags })) {
     return {
-      title: 'Change your Evolustr data keys?',
-      summary: 'This site wants to change the keys that protect your encrypted app data.',
-      warning:
-        "Approve only if you just changed how this app's data is protected. A wrong change can lock you out of it.",
+      title: m.evolustrKeys,
+      summary: m.evolustrKeysSummary,
+      warning: m.evolustrKeysWarning,
     };
   }
 
@@ -271,53 +278,52 @@ export function describeRequest(
         /* not JSON */
       }
       return {
-        title: 'Replace your profile?',
-        summary: name ? `New name: ${name}` : undefined,
-        warning: 'This overwrites your Nostr profile everywhere. Fields missing here are lost.',
+        title: m.profile,
+        summary: name ? format(m.newName, { name }) : undefined,
+        warning: m.profileWarning,
       };
     }
     case 3:
       return {
-        title: 'Replace your follow list?',
-        summary: `The new list follows ${count('p')} accounts.`,
-        warning: 'Accounts missing from it are unfollowed.',
+        title: m.follows,
+        summary: format(m.followsSummary, { count: count('p') }),
+        warning: m.followsWarning,
       };
     case 10002:
       return {
-        title: 'Replace your relay list?',
-        summary: `The new list has ${count('r')} relays.`,
-        warning: 'Relays missing from it are removed.',
+        title: m.relays,
+        summary: format(m.relaysSummary, { count: count('r') }),
+        warning: m.relaysWarning,
       };
     case 5: {
       const n = count('e') + count('a');
       return {
-        title: n === 1 ? 'Delete an event?' : `Delete ${n} events?`,
-        summary: content ? `Reason: ${preview(content)}` : undefined,
-        warning: 'Relays that honour deletions remove them for good.',
+        title: n === 1 ? m.deleteOne : format(m.deleteMany, { count: n }),
+        summary: content ? format(m.reason, { reason: preview(content) }) : undefined,
+        warning: m.deleteWarning,
       };
     }
     case 62:
       // NIP-62 request to vanish (#73 D13, scenario 24).
       return {
-        title: 'Ask relays to delete everything you published?',
-        summary: content ? `Reason: ${preview(content)}` : undefined,
-        warning:
-          "Relays that honour it delete everything this account published, including your app data stored with Evolustr, on every site that uses this account. It can't be undone.",
+        title: m.vanish,
+        summary: content ? format(m.reason, { reason: preview(content) }) : undefined,
+        warning: m.vanishWarning,
       };
     case 27235: {
       const host = hostOf(tagValue(tags, 'u'));
       return {
-        title: `Sign in to ${host ?? 'a web service'} as you?`,
-        summary: `${tagValue(tags, 'method') ?? 'Request'} ${tagValue(tags, 'u') ?? ''}`.trim(),
-        warning: 'The app can use this to act as you on that service.',
+        title: format(m.webLogin, { host: host ?? m.webService }),
+        summary: `${tagValue(tags, 'method') ?? m.request} ${tagValue(tags, 'u') ?? ''}`.trim(),
+        warning: m.webLoginWarning,
       };
     }
   }
 
-  const what = KIND_NAMES[kind] ?? `an event of kind ${kind}`;
+  const publish = PUBLISH_TITLES[kind];
   const title = tagValue(tags, 'title') ?? tagValue(tags, 'name');
   return {
-    title: `Publish ${what}?`,
+    title: publish ? m[publish] : format(m.publishOther, { kind }),
     summary: title ? preview(title) : content ? preview(content) : undefined,
   };
 }

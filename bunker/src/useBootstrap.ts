@@ -2,10 +2,13 @@
 import type { Web3Auth } from '@web3auth/modal';
 import { type RefObject, useEffect } from 'react';
 import type { PostToParent, SetView, ShowError } from './hookTypes';
+import { format } from './lib/i18n';
 import { isNestedFrame, validateEmbedding } from './lib/origin';
 import { REGISTRY_RELAYS, ROOT_PUBKEY_HEX, ROOT_PUBKEY_VALID } from './lib/registryConfig';
 import { isBlockedBySignedList } from './lib/sharedSignIn';
+import { setupErrorMessages } from './lib/setupErrorMessages';
 import { authorizeSite } from './lib/siteAuthorization';
+import { useMessages } from './lib/useMessages';
 import { extractKey, initWeb3Auth } from './lib/web3auth';
 import { restoreWeb3AuthSession } from './lib/web3authRestore';
 import type { useSharedSignIn } from './useSharedSignIn';
@@ -52,6 +55,7 @@ export function useBootstrap({
   failSetup,
   warnParent,
 }: Deps) {
+  const m = useMessages(setupErrorMessages);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the bootstrap runs once on mount; later prop changes don't restart it
   useEffect(() => {
     let cancelled = false;
@@ -64,21 +68,13 @@ export function useBootstrap({
     const bootstrap = async () => {
       // 1. Embedding check
       if (!validateEmbedding(parentOrigin)) {
-        showError(
-          'Unauthorized context',
-          'This signer must be embedded in an authorized page.',
-          'NOT_EMBEDDED'
-        );
+        showError(m.notEmbedded, m.notEmbeddedDetail, 'NOT_EMBEDDED');
         return;
       }
       // Only the direct parent's origin is known: a third site framing it
       // would control what the user sees around the signer (#62).
       if (isNestedFrame()) {
-        showError(
-          'Unsupported embedding',
-          'The page using this signer must not be inside another frame.',
-          'NESTED_FRAME'
-        );
+        showError(m.nested, m.nestedDetail, 'NESTED_FRAME');
         return;
       }
 
@@ -86,8 +82,8 @@ export function useBootstrap({
       // instead of misreading its messages.
       if (!SUPPORTED_PROTOCOLS.includes(protocol)) {
         showError(
-          'Version mismatch',
-          `nostr-bridge.js speaks protocol ${protocol}; this signer supports ${SUPPORTED_PROTOCOLS.join(', ')}.`,
+          m.protocol,
+          format(m.protocolDetail, { protocol, supported: SUPPORTED_PROTOCOLS.join(', ') }),
           'PROTOCOL_UNSUPPORTED'
         );
         return;
@@ -118,11 +114,7 @@ export function useBootstrap({
       // 3. No clientId: no Web3Auth, the Sign in button opens the Nostr signer.
       if (!pageClientId) {
         if (!nostrSigner) {
-          showError(
-            'No sign-in method',
-            'No clientId was given and no Nostr signer is available on the page.',
-            'NO_SIGN_IN_METHOD'
-          );
+          showError(m.noMethod, m.noMethodDetail, 'NO_SIGN_IN_METHOD');
           return;
         }
         setView('login');
@@ -150,15 +142,15 @@ export function useBootstrap({
 
       // 4–5. Domain authorization (own clientId; shared sign-in, open to every
       // site, returned above).
-      const site = await authorizeSite(clientId, parentOrigin, () => cancelled, warnParent);
+      const site = await authorizeSite(clientId, parentOrigin, () => cancelled, warnParent, m);
       if (!site) return;
       if (!site.ok) return site.fatal ? showError(...site.error) : failSetup(...site.error);
       const { auth } = site;
       authFinalRef.current = auth.final;
       const denyDomain = () =>
         failSetup(
-          'Access denied',
-          `"${parentOrigin}" is not authorized for this clientId.`,
+          m.denied,
+          format(m.deniedDetail, { origin: parentOrigin }),
           'DOMAIN_NOT_REGISTERED'
         );
 
@@ -189,7 +181,7 @@ export function useBootstrap({
       if (!initialized) {
         console.error('[signer] initWeb3Auth: error', initErr);
         failSetup(
-          'Web3Auth init failed',
+          m.web3auth,
           (initErr as Error)?.message ?? String(initErr),
           'WEB3AUTH_INIT_FAILED'
         );
@@ -245,7 +237,7 @@ export function useBootstrap({
     };
 
     bootstrap().catch((e) => {
-      if (!cancelled) showError('Initialization error', (e as Error).message, 'INIT_ERROR');
+      if (!cancelled) showError(m.init, (e as Error).message, 'INIT_ERROR');
     });
 
     return () => {

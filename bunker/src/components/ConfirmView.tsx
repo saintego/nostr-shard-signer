@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PendingConfirmation } from '../types';
 import { describeRequest } from '../lib/approval';
+import { approvalMessages } from '../lib/approvalMessages';
 import { format } from '../lib/i18n';
 import { useMessages } from '../lib/useMessages';
 import { confirmViewMessages } from './ConfirmViewMessages';
@@ -20,6 +21,7 @@ interface Props {
 export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReject }: Props) {
   const { method, params, chat, waiting = 0 } = confirmation;
   const m = useMessages(confirmViewMessages);
+  const requestText = useMessages(approvalMessages);
   const [remember, setRemember] = useState(chat?.preselected ?? false);
 
   let detail: string;
@@ -43,7 +45,7 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
         summary: format(m.chatSummary, { site }),
         warning: undefined,
       }
-    : describeRequest(method, params, { ownPubkey, site });
+    : describeRequest(method, params, { ownPubkey, site }, requestText);
 
   return (
     <div id="view-confirm" className="view active">

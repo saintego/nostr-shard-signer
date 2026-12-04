@@ -16,6 +16,7 @@ import {
 import { keyMaterialFromSecret } from './identity';
 import { MARKER_KIND } from './marker';
 import { publishToSignerRelays } from './relayPublish';
+import { setupErrorMessages } from './setupErrorMessages';
 import { isOriginBlocked } from './shared';
 import { setLastLogin } from './siteAccount';
 import {
@@ -167,7 +168,8 @@ export function bringOverGlobally(
  * window), or an error to show.
  */
 export function signInFailure(
-  message: string
+  message: string,
+  m: typeof setupErrorMessages.en = setupErrorMessages.en
 ):
   | 'sign-out'
   | 'quiet'
@@ -175,20 +177,19 @@ export function signInFailure(
   if (message === 'NO_IDENTITY') return 'sign-out';
   if (message === 'POPUP_BLOCKED')
     return {
-      title: 'Popup blocked',
-      message: 'Allow popups for this signer and try again.',
+      title: m.popupBlocked,
+      message: m.popupBlockedDetail,
       code: 'POPUP_BLOCKED',
     };
   // The canary (#91): the shared project's setup changed unexpectedly.
   if (message === 'SHARED_SIGN_IN_PAUSED')
     return {
-      title: 'Sign-in paused',
-      message:
-        'The shared sign-in changed in a way this signer didn’t expect, so new sign-ins are paused to keep your keys safe. Sites you’re already signed in to keep working.',
+      title: m.paused,
+      message: m.pausedDetail,
       code: 'SHARED_SIGN_IN_PAUSED',
     };
   if (/closed|cancel/i.test(message)) return 'quiet';
-  return { title: 'Login failed', message, code: 'LOGIN_FAILED' };
+  return { title: m.loginFailed, message, code: 'LOGIN_FAILED' };
 }
 
 /** Switches this site to another of its identities (D14); null if it isn't one. */

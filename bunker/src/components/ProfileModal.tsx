@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { UserProfile, KeyInfo } from '../types';
 import { KIND_GROUPS } from '../lib/approval';
+import { approvalMessages } from '../lib/approvalMessages';
 import { ChatAccessSetting } from './ChatAccessSetting';
 import { SUPPORT_URL } from '../lib/shared';
 import { TrustSetting } from './TrustSetting';
@@ -71,6 +72,7 @@ export function ProfileModal({
   profileLoading = false,
 }: Props) {
   const m = useMessages(profileModalMessages);
+  const kindText = useMessages(approvalMessages);
   const [activeTab, setActiveTab] = useState<TabId>('account');
 
   // --- Profile tab state ---
@@ -421,7 +423,7 @@ export function ProfileModal({
                       checked={kinds.every((k) => autoApproveKinds.has(k))}
                       onChange={(e) => toggleKinds(kinds, e.target.checked)}
                     />
-                    {label}
+                    {kindText[label]}
                   </label>
                 ))}
               </section>

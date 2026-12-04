@@ -3,6 +3,8 @@ import type { Web3Auth } from '@web3auth/modal';
 import { type RefObject, useCallback } from 'react';
 import type { PostToParent, SetView, ShowError } from './hookTypes';
 import type { Intent } from './lib/siteAccount';
+import { setupErrorMessages } from './lib/setupErrorMessages';
+import { useMessages } from './lib/useMessages';
 import { extractKey } from './lib/web3auth';
 import type { useSharedSignIn } from './useSharedSignIn';
 import type { useSiteAccount } from './useSiteAccount';
@@ -30,6 +32,7 @@ export function useWeb3AuthLogin({
   setView,
   showError,
 }: Deps) {
+  const m = useMessages(setupErrorMessages);
   const handleConnect = useCallback(
     async (intent: Intent = 'sign-in') => {
       if (shared) return sharedSignIn.openSheet();
@@ -75,7 +78,7 @@ export function useWeb3AuthLogin({
         const msg = (e as Error).message ?? '';
         if (!/cancel|close|dismiss/i.test(msg)) {
           showError(
-            'Login failed',
+            m.loginFailed,
             msg,
             (e as Error).name === 'KEY_EXPORT_OFF' ? 'KEY_EXPORT_OFF' : 'LOGIN_FAILED'
           );
@@ -92,6 +95,7 @@ export function useWeb3AuthLogin({
       setView,
       web3authRef,
       authFinalRef,
+      m,
     ]
   );
 

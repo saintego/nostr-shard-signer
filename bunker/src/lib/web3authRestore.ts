@@ -83,6 +83,7 @@ export async function restoreWeb3AuthSession(w3a: Web3Auth, on: Outcomes): Promi
   }, 30000);
 
   inner.once('connected', onConnected);
+  // TODO(#262): these two stay after the session connects.
   inner.once('errored', (err) => onFailed('errored', err));
   inner.once('rehydration_error', (err) => onFailed('rehydration_error', err));
 }

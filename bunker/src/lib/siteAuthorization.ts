@@ -3,6 +3,7 @@ import { fetchAllowlist, isAllowlisted } from './allowlist';
 import { isLocalhostOrigin } from './origin';
 import { type Authorization, checkAuthorization } from './registry';
 import { REGISTRY_RELAYS, ROOT_PUBKEY_HEX, ROOT_PUBKEY_VALID } from './registryConfig';
+import type { setupErrorMessages } from './setupErrorMessages';
 
 export type SiteAuthorization =
   | { readonly ok: true; readonly auth: Authorization }
@@ -27,7 +28,8 @@ export async function authorizeSite(
   clientId: string,
   parentOrigin: string,
   isCancelled: () => boolean,
-  warn: (code: string, message: string) => void
+  warn: (code: string, message: string) => void,
+  m: typeof setupErrorMessages.en
 ): Promise<SiteAuthorization | null> {
   const allowlist = await fetchAllowlist(clientId);
   if (isCancelled()) return null;
@@ -47,11 +49,7 @@ export async function authorizeSite(
     return {
       ok: false,
       fatal: false,
-      error: [
-        'Unknown clientId',
-        'Web3Auth has no project with this clientId.',
-        'CLIENT_ID_NOT_FOUND',
-      ],
+      error: [m.unknownClient, m.unknownClientDetail, 'CLIENT_ID_NOT_FOUND'],
     };
   if (allowlist.status === 'unavailable') {
     console.warn(
@@ -84,11 +82,7 @@ export async function authorizeSite(
     return {
       ok: false,
       fatal: true,
-      error: [
-        'Signer misconfiguration',
-        'Missing root registry public key. Build the signer with VITE_ROOT_PUBKEY_HEX.',
-        'MISSING_ROOT_PUBKEY',
-      ],
+      error: [m.misconfigured, m.misconfiguredDetail, 'MISSING_ROOT_PUBKEY'],
     };
   const auth = checkRegistry();
   if (allowlist.status === 'ok') {
