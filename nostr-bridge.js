@@ -378,6 +378,10 @@
     if (typeof dims.h === 'number') dims = { w: dims.w, h: dims.h + barHeight };
     containerEl.style.width = cssSize(dims.w);
     containerEl.style.height = cssSize(dims.h);
+    if (widgetOpen !== (state === 'modal')) {
+      widgetOpen = state === 'modal';
+      placeAbovePageDialogs();
+    }
   }
 
   // ── DOM helpers ──────────────────────────────────────────────────────────────
@@ -418,7 +422,9 @@
     style.id = 'nostr-bridge-styles';
     const isFloating = config.layout !== 'in-place';
     style.textContent = [
+      // The container is a <dialog> (#257): undo the browser's dialog styles.
       `#${CONTAINER_ID} {`,
+      '  inset: auto; margin: 0; padding: 0; color: inherit;',
       isFloating ? FLOATING_CONTAINER : '  position: relative; overflow: hidden;',
       '  z-index: 8999;', // below WNJ modal (9000) so WNJ always floats above
       // Material's standard easing, a little longer: steps of the sign-in
@@ -428,6 +434,12 @@
       '  background: transparent;',
       '}',
       isFloating ? floatingStyles() : '',
+      // Above a page's modal dialog, while the widget is open (#257).
+      `#${CONTAINER_ID}.nss-top {`,
+      FLOATING_CONTAINER,
+      '  overflow: visible;',
+      '}',
+      `#${CONTAINER_ID}::backdrop { background: transparent; }`,
       `#${IFRAME_ID} {`,
       '  width: 100%; height: 100%;',
       '  border: none; background: transparent; display: block;',
@@ -564,8 +576,17 @@
 
     injectStyles();
 
-    containerEl = document.createElement('div');
+    // A <dialog>, shown as a plain box: while the widget is open, it can go
+    // above a modal dialog of the page, without moving (and so reloading)
+    // the iframe (#257).
+    containerEl = document.createElement('dialog');
     containerEl.id = CONTAINER_ID;
+    containerEl.setAttribute('aria-label', 'Nostr signer');
+    containerEl.setAttribute('open', ''); // not show(): that would take the page's focus
+    containerEl.addEventListener('cancel', (e) => e.preventDefault()); // Escape
+    containerEl.addEventListener('close', () => {
+      if (!containerEl.open) containerEl.setAttribute('open', '');
+    });
     // Start at the correct size for the current auth state so there is no
     // flash-of-button when a cached session is already set.
     applySize(authState === 'loggedIn' ? 'avatar' : 'button');
@@ -972,6 +993,61 @@
   function onConfirmPending(data) {
     const pending = pendingRequests[data.requestId];
     if (pending) clearTimeout(pending.timer);
+  }
+
+  // ── Above the page's modal dialogs (#257) ────────────────────────────────────
+  // A page's modal <dialog> makes the rest of the page inert, the widget too,
+  // so a question the signer asks can't be answered. While the widget is open
+  // (a question, sign-in, the profile), it becomes a modal dialog itself, on
+  // top; then a plain box again.
+  let widgetOpen = false;
+  let dialogWatch = null;
+
+  function pageModalOpen() {
+    try {
+      return Array.from(document.querySelectorAll('dialog:modal')).some(
+        (d) => d !== containerEl && !d.contains(containerEl)
+      );
+    } catch (_) {
+      return false; // no :modal in this browser
+    }
+  }
+
+  function placeAbovePageDialogs() {
+    const waiting = widgetOpen;
+    watchPageDialogs(waiting);
+    if (!containerEl || typeof containerEl.showModal !== 'function') return;
+    let onTop = false;
+    try {
+      onTop = containerEl.matches(':modal');
+    } catch (_) {
+      return; // no :modal in this browser
+    }
+    const wanted = waiting && pageModalOpen();
+    if (!wanted && !onTop) return;
+    // Also when already on top: a dialog the page opened since is above it.
+    containerEl.close();
+    containerEl.classList.toggle('nss-top', wanted);
+    if (wanted) containerEl.showModal();
+    else containerEl.setAttribute('open', '');
+  }
+
+  // Dialogs the page opens or closes while the widget is open.
+  function watchPageDialogs(on) {
+    if (!on || typeof MutationObserver !== 'function') {
+      if (dialogWatch) dialogWatch.disconnect();
+      dialogWatch = null;
+      return;
+    }
+    if (dialogWatch) return;
+    dialogWatch = new MutationObserver((records) => {
+      if (records.some((r) => r.target !== containerEl)) placeAbovePageDialogs();
+    });
+    dialogWatch.observe(document.documentElement, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    });
   }
 
   // NIP-46 RPC responses
