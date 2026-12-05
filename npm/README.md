@@ -95,9 +95,9 @@ Social login goes through [Web3Auth](https://web3auth.io): the user signs in wit
 
 ### When something is wrong
 
-Setup problems are logged in the browser console with an error code and how to fix it. The [error table](https://saintego.github.io/nostr-shard-signer/llms-full.txt) (section 5) lists them all.
+Setup problems are logged in the browser console with an error code and how to fix it. The [error table](https://docs.shardsigner.com/llms-full.txt) (section 5) lists them all.
 
-Full reference: [llms-full.txt](https://saintego.github.io/nostr-shard-signer/llms-full.txt) · [README](https://github.com/saintego/nostr-shard-signer#readme)
+Full reference: [documentation](https://docs.shardsigner.com) · [llms-full.txt](https://docs.shardsigner.com/llms-full.txt) · [README](https://github.com/saintego/nostr-shard-signer#readme)
 
 ## Versioning
 
