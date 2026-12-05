@@ -1776,17 +1776,40 @@
   //  • removeItem("wnj:bunkerPointer") → start a short countdown
   //  • setItem("wnj:bunkerPointer", …) → cancel the countdown (WNJ reconnected)
   //  • After it with no re-add → genuine disconnect → reset to iframe mode
+  //
+  // The hooks go on Storage.prototype: Firefox and Safari store an assigned
+  // localStorage.setItem as an item named "setItem" and never call it (#239).
+  let wnjPointerWatched = false;
   function watchWnjPointer() {
-    const origSetItem = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = (key, value) => {
-      origSetItem(key, value);
-      if (key === WNJ_POINTER_KEY) onWnjPointerSet(value);
+    if (wnjPointerWatched) return;
+    wnjPointerWatched = true;
+    const storage = global.Storage && global.Storage.prototype;
+    let local = null;
+    try {
+      local = localStorage; // throws where the page's storage is blocked
+    } catch (_) {}
+    if (!storage || !local) return;
+    forgetOldHooks();
+    const origSetItem = storage.setItem;
+    storage.setItem = function (key, value) {
+      origSetItem.call(this, key, value);
+      if (this === local && key === WNJ_POINTER_KEY) onWnjPointerSet(value);
     };
-    const origRemoveItem = localStorage.removeItem.bind(localStorage);
-    localStorage.removeItem = (key) => {
-      origRemoveItem(key); // always perform the actual removal immediately
-      if (key === WNJ_POINTER_KEY) onWnjPointerRemoved();
+    const origRemoveItem = storage.removeItem;
+    storage.removeItem = function (key) {
+      origRemoveItem.call(this, key); // always perform the actual removal immediately
+      if (this === local && key === WNJ_POINTER_KEY) onWnjPointerRemoved();
     };
+  }
+
+  // Older bridges left their hooks as items in Firefox and Safari (#239).
+  function forgetOldHooks() {
+    try {
+      ['setItem', 'removeItem'].forEach((name) => {
+        const item = localStorage.getItem(name);
+        if (item && item.indexOf('WNJ_POINTER_KEY') !== -1) localStorage.removeItem(name);
+      });
+    } catch (_) {}
   }
 
   // Reinstall our proxy on top (locks window.nostr so nothing else overwrites it).

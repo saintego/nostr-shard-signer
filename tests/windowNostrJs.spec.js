@@ -69,3 +69,30 @@ test('disconnecting the bunker signs the user out; reconnecting signs them in ag
   await setPointer(page);
   await expect.poll(() => loggedIn(page)).toBe(true);
 });
+
+test("the bridge's hooks leave no items in storage, and old bridges' items are removed (#239)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    // What Firefox and Safari kept from older bridges.
+    localStorage.setItem('setItem', '(key, value) => { if (key === WNJ_POINTER_KEY) x(); }');
+    localStorage.setItem('removeItem', 'a site item of its own');
+  });
+  await page.goto(`${APP}/`);
+  await setPointer(page);
+  await open(page);
+  await expect.poll(() => loggedIn(page)).toBe(true);
+  await removePointer(page);
+  await expect.poll(() => loggedIn(page)).toBe(false);
+  const items = await page.evaluate(() => ({
+    setItem: localStorage.getItem('setItem'),
+    removeItem: localStorage.getItem('removeItem'),
+    own: Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k) =>
+      ['setItem', 'removeItem'].includes(k)
+    ),
+  }));
+  expect(items.setItem).toBeNull();
+  expect(items.removeItem).toBe('a site item of its own');
+  expect(items.own).toEqual(['removeItem']);
+});
