@@ -65,25 +65,27 @@ export async function restoreWeb3AuthSession(w3a: Web3Auth, on: Outcomes): Promi
   }
 
   // Auto-connect is in flight: the view stays 'loading' until an event fires.
-  const onConnected = () => {
-    console.log('[signer] event: connected fired');
-    clearTimeout(safetyTimer);
-    void on.connected();
-  };
-  const onFailed = (eventName: string, err?: unknown) => {
+  // The first outcome removes every listener, so a later login's events (a
+  // closed Google window emits 'errored') can't reach this restore (#262).
+  const listeners: [string, (err?: unknown) => void][] = [
+    ['connected', () => settle(() => void on.connected())],
+    ['errored', (err) => settle(() => failed('errored', err))],
+    ['rehydration_error', (err) => settle(() => failed('rehydration_error', err))],
+  ];
+  const failed = (eventName: string, err?: unknown) => {
     console.warn('[signer] event: %s fired', eventName, err ?? '');
-    clearTimeout(safetyTimer);
-    inner.removeListener('connected', onConnected);
     on.failed();
   };
+  const settle = (outcome: () => void) => {
+    clearTimeout(safetyTimer);
+    for (const [event, listener] of listeners) inner.removeListener(event, listener);
+    outcome();
+  };
   const safetyTimer = setTimeout(() => {
-    console.warn('[signer] safety timeout fired — no auto-connect event received in 30 s');
-    inner.removeListener('connected', onConnected);
-    on.timedOut();
+    settle(() => {
+      console.warn('[signer] safety timeout fired — no auto-connect event received in 30 s');
+      on.timedOut();
+    });
   }, 30000);
-
-  inner.once('connected', onConnected);
-  // TODO(#262): these two stay after the session connects.
-  inner.once('errored', (err) => onFailed('errored', err));
-  inner.once('rehydration_error', (err) => onFailed('rehydration_error', err));
+  for (const [event, listener] of listeners) inner.once(event, listener);
 }
