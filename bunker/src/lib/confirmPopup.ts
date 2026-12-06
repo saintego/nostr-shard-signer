@@ -9,10 +9,10 @@
 // Same pattern as src/lib/passkeyPopup.ts: the popup only serves its opener,
 // and only when the opener is this same origin.
 
-import type { EvolustrAnswer, EvolustrPrompt, GroupQuestion } from '../types';
+import type { EvolustrAnswer, EvolustrPrompt, GroupQuestion, JoinedQuestion } from '../types';
 import type { BackupMethod } from './backup';
 import type { GroupAskReason } from './groupRule';
-import type { GrantTarget } from './groups';
+import type { Access, GrantTarget } from './groups';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
 import type { RememberRequest } from './remember';
 
@@ -32,6 +32,10 @@ export type ConfirmPopupRequest =
       question?: GroupQuestion;
       reason?: GroupAskReason;
       stopAsking?: boolean;
+      /** Other groups' questions shown with this one (#285); updates may add more. */
+      also?: readonly JoinedQuestion[];
+      /** Which prompt this is: an update applies only to the same one. */
+      seq?: number;
     }
   | { kind: 'evolustr'; origin: string; prompt: EvolustrPrompt }
   /** "Treat this site like my account's own site" (#272): only confirmed here. */
@@ -52,8 +56,13 @@ export type ConfirmPopupAnswer =
   | 'ask-group'
   | 'deny-group'
   | 'stop-asking'
+  /** Joined questions (#285): the answers per group key come with it. */
+  | 'answer-joined'
   | EvolustrAnswer
   | 'done';
+
+/** The answers to joined questions, per group key: only the groups the popup showed. */
+export type JoinedAnswers = Readonly<Record<string, Access>>;
 
 /** Sent while the popup stays open (key export). */
 export type ConfirmPopupEvent = { backedUp: BackupMethod };
@@ -101,10 +110,28 @@ export function openConfirmPopup(): void {
 }
 
 /** Sends a request to the open popup and waits for the answer; closing it answers "closed". */
-export function askInPopup(
+export const askInPopup = (
   request: ConfirmPopupRequest,
   onEvent?: (e: ConfirmPopupEvent) => void
-): Promise<ConfirmPopupAnswer | 'closed'> {
+): Promise<ConfirmPopupAnswer | 'closed'> => askInPopupWith(request, onEvent).then((r) => r.answer);
+
+export interface PopupReply {
+  readonly answer: ConfirmPopupAnswer | 'closed';
+  /** With 'answer-joined' (#285). */
+  readonly answers?: unknown;
+}
+
+/** Sends a new version of the request on screen (#285: more joined questions). */
+export function updatePopupRequest(request: ConfirmPopupRequest): void {
+  if (popup && !popup.closed && readyPopup === popup)
+    popup.postMessage({ type: 'CONFIRM_POPUP_UPDATE', request }, location.origin);
+}
+
+/** `askInPopup`, with the answers that come with 'answer-joined'. */
+export function askInPopupWith(
+  request: ConfirmPopupRequest,
+  onEvent?: (e: ConfirmPopupEvent) => void
+): Promise<PopupReply> {
   return new Promise((resolve, reject) => {
     const w = popup;
     if (!w || w.closed) {
@@ -125,12 +152,17 @@ export function askInPopup(
     };
     const listener = (e: MessageEvent) => {
       if (e.source !== w || e.origin !== location.origin) return;
-      const d = e.data as { type?: string; answer?: ConfirmPopupAnswer; event?: ConfirmPopupEvent };
+      const d = e.data as {
+        type?: string;
+        answer?: ConfirmPopupAnswer;
+        answers?: unknown;
+        event?: ConfirmPopupEvent;
+      };
       if (d?.type === 'CONFIRM_POPUP_READY') return send();
       if (d?.type === 'CONFIRM_POPUP_EVENT' && d.event) return onEvent?.(d.event);
       if (d?.type !== 'CONFIRM_POPUP_ANSWER' || typeof d.answer !== 'string') return;
       done();
-      resolve(d.answer);
+      resolve({ answer: d.answer, answers: d.answers });
     };
     // Seen closed twice in a row, so an answer posted just before closing still arrives.
     let closedSeen = 0;
@@ -138,7 +170,7 @@ export function askInPopup(
       closedSeen = w.closed ? closedSeen + 1 : 0;
       if (closedSeen < 2) return;
       done();
-      resolve('closed');
+      resolve({ answer: 'closed' });
     }, 300);
     window.addEventListener('message', listener);
     if (readyPopup === w) send();
@@ -149,9 +181,16 @@ export function askInPopup(
 
 export interface ServedRequest {
   request: ConfirmPopupRequest;
-  answer: (a: ConfirmPopupAnswer) => void;
+  answer: (a: ConfirmPopupAnswer, answers?: JoinedAnswers) => void;
   event: (e: ConfirmPopupEvent) => void;
 }
+
+/** A new version of the rpc request on screen: the same prompt (`seq`), more joined questions. */
+const isUpdateOf = (
+  now: ConfirmPopupRequest,
+  next: ConfirmPopupRequest | undefined
+): next is ConfirmPopupRequest =>
+  now.kind === 'rpc' && next?.kind === 'rpc' && now.seq !== undefined && now.seq === next.seq;
 
 /** Wires the popup page: calls `onRequest` with the opener's request, or null without an opener. */
 export function serveConfirmPopup(
@@ -164,23 +203,34 @@ export function serveConfirmPopup(
     return () => {};
   }
   const post = (msg: Record<string, unknown>) => opener.postMessage(msg, location.origin);
+  // The request on screen, and how to answer it: an update replaces it (#285).
+  let current: ServedRequest | null = null;
   const listener = (e: MessageEvent) => {
     if (e.source !== opener || e.origin !== location.origin) return;
     const d = e.data as { type?: string; request?: ConfirmPopupRequest };
+    if (d?.type === 'CONFIRM_POPUP_UPDATE') {
+      if (current && isUpdateOf(current.request, d.request)) {
+        current = { ...current, request: d.request };
+        onRequest(current);
+      }
+      return;
+    }
     if (d?.type !== 'CONFIRM_POPUP_REQUEST' || !d.request) return;
     // Answers go only to the document that asked (#144).
     const asked = openerDocument(opener);
     const post = (msg: Record<string, unknown>) => {
       if (sameOpenerDocument(opener, asked)) opener.postMessage(msg, location.origin);
     };
-    onRequest({
+    current = {
       request: d.request,
-      answer: (a) => {
-        post({ type: 'CONFIRM_POPUP_ANSWER', answer: a });
+      answer: (a, answers) => {
+        current = null;
+        post({ type: 'CONFIRM_POPUP_ANSWER', answer: a, ...(answers ? { answers } : {}) });
         if (!keepOpen) window.close();
       },
       event: (ev) => post({ type: 'CONFIRM_POPUP_EVENT', event: ev }),
-    });
+    };
+    onRequest(current);
   };
   window.addEventListener('message', listener);
   post({ type: 'CONFIRM_POPUP_READY' });

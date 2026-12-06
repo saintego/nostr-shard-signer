@@ -1,20 +1,20 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import {
-  type ConfirmPopupAnswer,
-  type ConfirmPopupRequest,
-  serveConfirmPopup,
-  type ServedRequest,
-} from '../lib/confirmPopup';
-import { ClickGuardContext } from '../lib/clickGuard';
 import { encryptKeyBackup } from '../lib/backup';
+import { ClickGuardContext } from '../lib/clickGuard';
+import {
+  type ConfirmPopupRequest,
+  type ServedRequest,
+  serveConfirmPopup,
+} from '../lib/confirmPopup';
 import { hexToBytes } from '../lib/hex';
+import { useMessages } from '../lib/useMessages';
+import { confirmPopupMessages } from './ConfirmPopupMessages';
 import { ConfirmView } from './ConfirmView';
 import { EvolustrPromptView } from './EvolustrPromptView';
+import { GroupBatchView } from './GroupBatchView';
 import { GroupQuestionView } from './GroupQuestionView';
 import { KeyExportView } from './KeyExportView';
 import { OwnSiteQuestion } from './OwnSiteQuestion';
-import { confirmPopupMessages } from './ConfirmPopupMessages';
-import { useMessages } from '../lib/useMessages';
 
 /**
  * The top-level window the signer iframe opens for sensitive prompts in shared
@@ -41,8 +41,8 @@ export function ConfirmPopupView({
             r && keepOpen
               ? {
                   ...r,
-                  answer: (a) => {
-                    r.answer(a);
+                  answer: (a, answers) => {
+                    r.answer(a, answers);
                     setServed(undefined);
                   },
                 }
@@ -102,9 +102,17 @@ function RpcRequest({
   answer,
 }: {
   readonly request: RpcPopupRequest;
-  readonly answer: (a: ConfirmPopupAnswer) => void;
+  readonly answer: ServedRequest['answer'];
 }) {
   const { target, question } = request;
+  if (target && question && request.also?.length)
+    return (
+      <GroupBatchView
+        questions={[{ target, question }, ...request.also]}
+        origin={request.origin}
+        onAnswer={(answers) => answer('answer-joined', Object.fromEntries(answers))}
+      />
+    );
   if (target && question)
     return (
       <GroupQuestionView

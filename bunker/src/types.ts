@@ -47,6 +47,8 @@ export interface PendingConfirmation {
   target?: GrantTarget;
   /** A question for the group: Allow, Ask each time or Deny (#272). */
   question?: GroupQuestion;
+  /** Questions for other groups shown with this one (#285). */
+  also?: readonly JoinedQuestion[];
   /** Why the request asks on its own whatever the settings say (#272 section 4). */
   reason?: GroupAskReason;
   /** Shown in the signer's popup, where the page can't cover it (#62). */
@@ -57,6 +59,12 @@ export interface PendingConfirmation {
   waiting?: number;
   /** Counts prompts, so each one mounts fresh (its click guard starts over, #62). */
   seq?: number;
+}
+
+/** A question for another group, shown with the head of the queue (#285). */
+export interface JoinedQuestion {
+  readonly target: GrantTarget;
+  readonly question: GroupQuestion;
 }
 
 /** A question for a group (#272). The page supplies none of its text. */
