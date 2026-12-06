@@ -35,8 +35,8 @@ export function PutBack({
       ?.then(async (l) => {
         // An unsynced list may look empty: then nothing is "missing" for sure.
         if (l.synced !== 'Synced' && l.synced !== 'NoRelays') return;
-        const live = await l.load();
-        if (!stale) setPlan(putBackPlan(backup, live));
+        const [live, unpaired] = await Promise.all([l.load(), l.unpaired()]);
+        if (!stale) setPlan(putBackPlan(backup, live, unpaired));
       })
       .catch(() => {}); // no list: nothing to compare with
     return () => {
@@ -66,12 +66,15 @@ export function PutBack({
   return (
     <section className="restore-section">
       <h2 className="np-title">{m.putBackTitle}</h2>
-      <p>
-        {format(m.putBackMissing, {
-          identities: String(plan.identities.length),
-          sites: String(plan.pairings.length),
-        })}
-      </p>
+      {plan.identities.length + plan.pairings.length > 0 && (
+        <p>
+          {format(m.putBackMissing, {
+            identities: String(plan.identities.length),
+            sites: String(plan.pairings.length),
+          })}
+        </p>
+      )}
+      {plan.marks.length > 0 && <p>{format(m.putBackMarked, { n: String(plan.marks.length) })}</p>}
       <button
         type="button"
         className="np-button np-filled"

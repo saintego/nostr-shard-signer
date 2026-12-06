@@ -3,6 +3,7 @@ import './reset.css'; // the reset's layer; index.html puts it under nostr-post'
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
+import { parseDeclared } from './lib/declaredPermissions';
 import { confirmParentOrigin, deriveParentOrigin, parentFromReferrer } from './lib/origin';
 import { POPUP_PARAM } from './lib/passkeyPopup';
 import { PasskeyPopupView } from './components/PasskeyPopupView';
@@ -59,6 +60,8 @@ const urlParams = {
   ownSigner: searchParams.get(OWN_SIGNER_PARAM) === '1',
   // The provider the page remembers (#149, Safari): "Continue with Google".
   provider: parseProvider(searchParams.get('provider')),
+  // The groups the app says it needs (#286), checked against the signer's own.
+  declared: parseDeclared(searchParams.get('permissions')),
   // "buttons": the signer's own provider buttons instead of Web3Auth's panel (#113).
   signInUi: searchParams.get('signInUi') === 'buttons' ? ('buttons' as const) : undefined,
 };

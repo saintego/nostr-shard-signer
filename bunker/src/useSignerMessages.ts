@@ -1,15 +1,16 @@
 // Messages from the page's bridge: session control, and requests to sign or decrypt.
 import { useEffect, useRef } from 'react';
 import type { PostToParent, SecretKeyRef } from './hookTypes';
+import { needsTopLevelPrompt } from './lib/approval';
 import { chatRequest } from './lib/chatAccess'; // #252
 import { processRpc } from './lib/crypto';
+import { declaredToAsk } from './lib/declaredPermissions'; // #286
 import { answerEvolustr, isEvolustrMethod } from './lib/evolustr';
+import { accessVerdict } from './lib/grantsModel';
 import { decideGroups } from './lib/groupCheck'; // #272
 import { legacyGrant } from './lib/groupLegacy';
 import { DENIED } from './lib/groupQueue';
 import { type GrantTarget, POPUP_GROUPS, POSTING_KINDS } from './lib/groups';
-import { needsTopLevelPrompt } from './lib/approval';
-import { accessVerdict } from './lib/grantsModel';
 import { kindRequest, loadRememberedKinds } from './lib/remember'; // #257
 import {
   type Decision,
@@ -37,6 +38,8 @@ interface Deps {
   readonly noteSignedEvent: (pubkey: string) => void;
   /** Permission groups for this site (#272). */
   readonly grants: Grants;
+  /** The groups the app says it needs (#286), asked with the first group question. */
+  readonly declared: readonly GrantTarget[];
   /** The signer is signing or decrypting (+1), or done (-1): the avatar shows it. */
   readonly onSigning: (delta: number) => void;
   /** The user signed in with an extension or bunker on the page. */
@@ -107,6 +110,7 @@ export function useSignerMessages({
   postToParent,
   noteSignedEvent,
   grants,
+  declared,
   onSigning,
   onWnjSession,
   onWnjDisconnect,
@@ -175,6 +179,35 @@ export function useSignerMessages({
       await confirmations.enqueue({ method, params, remember });
     };
 
+    /**
+     * The groups the app declared (#286) that are still unset, as questions
+     * joining the one for `target` (#285). No request waits on them. A popup
+     * question joins only a question in the popup.
+     */
+    const askDeclared = (pubkey: string, target: GrantTarget, headPopup: boolean) => {
+      const account = grants.account(pubkey);
+      const asks = declaredToAsk(
+        declared,
+        { key: target.key, popup: headPopup },
+        {
+          account,
+          row: (t) => grants.row(pubkey, t.key) ?? legacyGrant(parentOrigin, pubkey, t),
+          now: Date.now(),
+          popupPrompts,
+        }
+      );
+      for (const { target: t, popup, reconfirm } of asks) {
+        if (confirmations.isFull()) return;
+        const question = {
+          reconfirm,
+          otherSites: account.otherSites,
+          alsoReading: grants.alsoReading(pubkey),
+        };
+        const item = { method: 'declared', params: [], pubkey, target: t, popup, question };
+        confirmations.enqueue({ ...item, declared: true }).catch(() => {}); // nothing waits on it
+      }
+    };
+
     /** A request whose group decides (#272): its setting for this site, or a question. */
     const answerGrant = async (request: PageRequest, user: SignedIn, target: GrantTarget) => {
       const account = grants.account(user.pubkey);
@@ -197,18 +230,22 @@ export function useSignerMessages({
         case 'ask-request':
           await enqueue(request, { pubkey: user.pubkey, target, popup: sensitive });
           return false;
-        case 'ask-group':
-          await enqueue(request, {
+        case 'ask-group': {
+          const popup = verdict.popup || sensitive;
+          const asked = enqueue(request, {
             pubkey: user.pubkey,
             target,
-            popup: verdict.popup || sensitive,
+            popup,
             question: {
               reconfirm: verdict.reconfirm,
               otherSites: account.otherSites,
               alsoReading: grants.alsoReading(user.pubkey),
             },
           });
+          askDeclared(user.pubkey, target, popup); // join this question (#286)
+          await asked;
           return false;
+        }
       }
     };
 

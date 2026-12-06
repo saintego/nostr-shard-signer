@@ -1,0 +1,22 @@
+/* Several groups' questions on one screen (#285): layout only. */
+.group-batch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--np-space-3);
+}
+.group-batch-list .np-checkbox {
+  align-items: flex-start;
+  font-weight: 600;
+}
+.group-batch-list .np-checkbox input {
+  margin-top: var(--np-space-1);
+  flex: none;
+}
+.group-batch-summary {
+  margin: var(--np-space-1) 0 0;
+  font-size: var(--np-text-sm);
+  color: var(--np-color-on-surface-variant);
+}

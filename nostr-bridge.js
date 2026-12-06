@@ -43,6 +43,7 @@
  *       poweredBy:      true,                         // false hides the library link on the sign-in sheet
  *       locale:         "es",                         // the widget's language, if the signer has it
  *       signInUi:       "panel",                      // shared sign-in: "panel" (Web3Auth's, in the widget) | "buttons" (the signer's own, in its window)
+ *       permissions:    ["chats", "sync"],            // permission groups the app needs, asked together once (also NIP-46 perms)
  *     });
  *   </script>
  *
@@ -529,7 +530,22 @@
         config.locale,
       // Light or dark, resolved here: the signer follows it (#168).
       theme: resolvedTheme(),
+      // The permission groups the app needs (#286): names only, the signer
+      // checks them against its own groups and words the question itself.
+      permissions: permissionsParam(config.permissions),
     };
+  }
+
+  // ["chats", "sync"] or "chats,sync" (also NIP-46 perms like "sign_event:13"),
+  // as one comma-separated parameter; anything else is left out.
+  function permissionsParam(value) {
+    const list = typeof value === 'string' ? value.split(',') : Array.isArray(value) ? value : [];
+    const valid = list
+      .filter((p) => typeof p === 'string')
+      .map((p) => p.trim())
+      .filter((p) => /^[A-Za-z0-9_:]{1,40}$/.test(p))
+      .slice(0, 20);
+    return valid.length > 0 && valid.join(',');
   }
 
   // The page remembers a sign-in through the signer here (its saved session):
@@ -2089,6 +2105,7 @@
       'globalLogin',
       'signInUi',
       'theme',
+      'permissions',
     ];
     var flags = ['forceIframe', 'poweredBy', 'nostrOnly'];
     if (!ds || !keys.concat(flags).some((key) => ds[key] !== undefined)) return;

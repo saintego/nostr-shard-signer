@@ -791,6 +791,7 @@ For a self-hosted signer, pass `bunkerOrigin`. Without it, the bridge uses the h
     locale: "es", // the widget's language, if the signer has it (default: the browser's, then English)
     theme: "auto", // light or dark: "auto" (the system's, default), "light" or "dark"; NostrBridge.setTheme() changes it later
     signInUi: "panel", // shared sign-in: Web3Auth's panel in the widget, or "buttons" (the signer's own, in its window)
+    permissions: ["chats", "marmot", "sync"], // permission groups the app needs, asked together once (see Permission groups)
   });
 </script>
 ```
@@ -918,7 +919,7 @@ The signer implements the [Evolustr Signer API](https://github.com/saintego/evol
 - **Protection of the signer's secret:** with Web3Auth, the user chooses on first use between their login (the nsec; the owner of the Web3Auth project could then derive the app keys too) and a passkey. With an extension or bunker, a passkey is required, and the signer's encrypted vault event is signed by the extension or bunker through the bridge.
 - **App keys don't depend on the signer's address** (#154): the signer's vault and every app wrap are bound to a fixed name, `https://signer.shardsigner.com` (`signerKey`, `lib/signerKey.ts`), on every origin of the hosted signer, so a second origin (#92) opens the same app data. A self-hosted copy uses its own origin, or `VITE_SIGNER_KEY`. **Passkeys do depend on it** (`rpId`): on another origin, users add a passkey again.
 - **Passkeys** run inside the iframe where the browser allows it (the bridge sets `allow="publickey-credentials-get; publickey-credentials-create"`), otherwise in a popup on the signer's origin, opened from a click in the signer.
-- **Vault events** (kind 30078 with a `d` tag starting `evolustr:`) always ask, with one exception (Evolustr SPEC §5.5 rule 2, evolustr #76): with *Syncing your data* allowed for the site, an update that only adds wraps to **that app's own** vault is signed without a question. The signer computes the app from the page's origin, reads the current vault from every relay, and checks that every wrap, the mode and the header are unchanged (`checkVaultUpdate` in `@evolustr/signer`). The decrypt that opens the vault is silent only for ciphertext found in that vault. So turning on sync takes one approval (#241). **With an extension or bunker, the extension signs them, not the signer** (the page's `signEvent` goes to it), so its own permissions decide: an extension told to always allow a site lets that site replace the user's vault event without asking, which can lock the user out of their app data (it still can't read app keys, which need the signer passkey). The widget's profile panel warns these users, under App data keys (#205). Refusing these events in the bridge wouldn't help: Evolustr has to keep working with extensions, and a hostile page can call the extension directly.
+- **Vault events** (kind 30078 with a `d` tag starting `evolustr:`) always ask, with one exception (Evolustr SPEC §5.5 rule 2, evolustr #76): with *Syncing its data* allowed for the site, an update that only adds wraps to **that app's own** vault is signed without a question. The signer computes the app from the page's origin, reads the current vault from every relay, and checks that every wrap, the mode and the header are unchanged (`checkVaultUpdate` in `@evolustr/signer`). The decrypt that opens the vault is silent only for ciphertext found in that vault whose plaintext, checked in the signer before the page gets it, is a v2 data secret naming that app and matching its vault (`checkVaultSecret`, evolustr #79, #287): a site that copies another app's ciphertext into its own vault gets a question with the warning about data encrypted to yourself (#63). So turning on sync takes one approval (#241). **With an extension or bunker, the extension signs them, not the signer** (the page's `signEvent` goes to it), so its own permissions decide: an extension told to always allow a site lets that site replace the user's vault event without asking, which can lock the user out of their app data (it still can't read app keys, which need the signer passkey). The widget's profile panel warns these users, under App data keys (#205). Refusing these events in the bridge wouldn't help: Evolustr has to keep working with extensions, and a hostile page can call the extension directly.
 
 The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an exact version in `bunker/package.json` (#53). It runs next to the user's keys, so read each update's changes before merging it; Dependabot opens them one by one, outside the grouped updates.
 
@@ -932,7 +933,7 @@ The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an e
 | Lists and app data | a new NIP-51 list, entries added to one, app data (30078) at a new address | removing entries or replacing app data this site wrote (the trust rule below) |
 | Private chats (NIP-17) | sealing (13); decrypting a seal or the message inside one; relay logins to the user's inbox relays (10050) | — |
 | Encrypted group chats (Marmot) | this device's key (450), key packages (443, 30443) | — |
-| Syncing your data | this app's Evolustr key, a first or additive update of its own vault, the decrypt that opens it | — |
+| Syncing its data | this app's Evolustr key, a first or additive update of its own vault, the decrypt that opens it (a v2 secret for this app, #287) | — |
 | Profile and contacts | a first profile, follow list or relay list (0, 3, 10002) | replacing a profile or follow list this site wrote |
 | Uploads | Blossom auth (24242) to upload, get or list; NIP-98 (27235) to known media hosts (nostr.build) | Blossom delete |
 | Logins | per host: relay logins (22242), and NIP-98 to any other host | — |
@@ -952,6 +953,10 @@ The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an e
 **After three refusals in a row** for a group on a site, the next question's main button is "Stop asking this site" (Deny, changeable in Settings).
 
 **"Ask each time"** is a text button under Allow and Deny, with a hint that it can mean many questions (a chat asks for every message) ([#283](https://github.com/saintego/nostr-shard-signer/issues/283)). After it, each request of the group asks on its own, with a secondary "Allow all: {group}" that sets the group to Allow and lets the waiting requests of that group through ([#279](https://github.com/saintego/nostr-shard-signer/issues/279)). Requests that always ask don't offer it.
+
+**Declared permissions** ([#286](https://github.com/saintego/nostr-shard-signer/issues/286)): an app can name the groups it needs, `NostrBridge.init({ permissions: ["chats", "marmot", "sync"] })` (or `data-permissions="chats,marmot,sync"`). It also takes NIP-46 permission strings, so an app declares its needs the same way for a bunker: `sign_event:<kind>` counts as that kind's group, `nip44_decrypt` and `nip04_decrypt` as private chats. Logins (per host) can't be declared, unknown entries are ignored and at most 20 are read. Nothing is asked up front: with the first group question on the site, the declared groups that are still unset join it on the same screen, so a later restore asks nothing. A declared group that belongs in the popup joins only a question there. The page only picks from the signer's groups: the signer words the question, every group can be unticked, and requests that always ask still ask. Extensions and bunkers ignore it.
+
+**Several groups at once** ([#285](https://github.com/saintego/nostr-shard-signer/issues/285)): while a group's question is open, a request for another group (same identity) joins it, in the widget or in the open popup, without waiting. The screen lists each group with a tick: **Allow selected** (unticked ones are denied), **Deny all**, or "Ask each time" for all of them. Each answer is kept per group. Requests that ask on their own (a redirect, another app's data, deleting what the site didn't publish) and passkey prompts stay separate questions, and a question that belongs in the popup never joins one in the widget. When the list grows, Allow waits again before it takes a click. This only gathers requests the app starts together: an app that waits for each answer before its next request still asks one group at a time.
 
 **Seeing what happened.** The avatar's border turns while the signer signs or decrypts, and on a site that isn't the account's own, a dot shows the first time a permission is used without a question (a site's first post, its first upload…), not each time; a click opens **Activity**, which lists what this site signed (with "first at this address" for data it created) and a line per other site. Settings lists each group's level, the sites that can read the identity's chats, and the chat devices (450) the site added: those stay in the user's groups until another of their devices removes them.
 
@@ -1103,6 +1108,13 @@ If you are contributing or using this in production, please be aware of the foll
 <!-- #region changelog -->
 
 Changes to `nostr-bridge.js` and the signer reach every page that loads them from the hosted signer, without a release on the page's side. Behaviour changes are listed first. Each npm release copies its entry into the GitHub release notes.
+
+### Unreleased
+
+**Added:**
+
+- `permissions` option and `data-permissions` attribute ([#286](https://github.com/saintego/nostr-shard-signer/issues/286)): the permission groups the app needs (or NIP-46 permissions), asked together with the first group question. See [Permission groups](#permission-groups).
+- Questions for other groups that arrive while one is open join it as one screen ([#285](https://github.com/saintego/nostr-shard-signer/issues/285)).
 
 ### 0.2.0: shared sign-in
 

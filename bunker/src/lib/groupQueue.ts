@@ -8,6 +8,12 @@ export interface Queued {
   readonly pubkey?: string;
   readonly target?: GrantTarget;
   readonly question?: unknown;
+  /** Asks on its own (redirect, another app's data, …): never joined (#285). */
+  readonly reason?: unknown;
+  /** An Evolustr prompt (a passkey tap): never joined (#285). */
+  readonly evolustr?: unknown;
+  /** Asked in the signer's popup (#62). */
+  readonly popup?: boolean;
   readonly resolve: () => void;
   readonly reject: (e: Error) => void;
 }
@@ -37,4 +43,73 @@ export function answerGroup<T extends Queued>(queue: readonly T[], access: Acces
     else left.push({ ...item, question: undefined });
   }
   return left;
+}
+
+// ── Several groups in one question (#285) ─────────────────────────────────────
+
+/** A question about a whole group, with nothing that makes it ask on its own. */
+/** A queued request, before or without its answer callbacks. */
+export type Questioned = Omit<Queued, 'resolve' | 'reject'>;
+
+const isGroupQuestion = (q: Questioned | undefined): q is Questioned & { target: GrantTarget } =>
+  !!q?.target && !!q.question && !!q.pubkey && !q.reason && !q.evolustr;
+
+/**
+ * The questions shown together (#285): the head, when it's a group question,
+ * and the first question of each other group waiting for the same identity.
+ * A question that needs the popup joins only a head shown there. Requests that
+ * ask on their own and passkey prompts stay separate: joining them is how a
+ * hostile page would slip one through.
+ */
+export function joined<T extends Questioned>(queue: readonly T[]): T[] {
+  const [head] = queue;
+  if (!head || !isGroupQuestion(head)) return [];
+  const keys = new Set([head.target.key]);
+  const out: T[] = [head];
+  for (const item of queue.slice(1)) {
+    if (!isGroupQuestion(item) || item.pubkey !== head.pubkey || keys.has(item.target.key))
+      continue;
+    if (item.popup && !head.popup) continue;
+    keys.add(item.target.key);
+    out.push(item);
+  }
+  return out;
+}
+
+/**
+ * Answers the joined questions the user saw, by group key (Allow, Ask each time
+ * or Deny each). Each shown request goes through or is refused as with
+ * `answerGroup`, and waiting requests of an answered group follow. Groups not
+ * in `answers` (joined after the screen was drawn) still wait. Returns what
+ * still waits.
+ */
+export function answerJoined<T extends Queued>(
+  queue: readonly T[],
+  answers: ReadonlyMap<string, Access>
+): T[] {
+  const shown = new Set<Questioned>(joined(queue).filter((q) => answers.has(q.target?.key ?? '')));
+  const pubkey = queue[0]?.pubkey;
+  const left: T[] = [];
+  for (const item of queue) {
+    const access = item.pubkey === pubkey ? answers.get(item.target?.key ?? '') : undefined;
+    if (shown.has(item)) {
+      if (access === 'deny') item.reject(new Error(DENIED));
+      else item.resolve();
+    } else if (!access || !item.target) left.push(item);
+    else if (access === 'allow') item.resolve();
+    else if (access === 'deny') item.reject(new Error(DENIED));
+    else left.push({ ...item, question: undefined });
+  }
+  return left;
+}
+
+const ACCESS: readonly string[] = ['allow', 'ask', 'deny'];
+
+/** The answers to joined questions as the popup sent them, or null if any isn't one. */
+export function parseJoinedAnswers(value: unknown): Map<string, Access> | null {
+  if (!value || typeof value !== 'object') return null;
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length === 0 || entries.some(([, a]) => typeof a !== 'string' || !ACCESS.includes(a)))
+    return null;
+  return new Map(entries as [string, Access][]);
 }

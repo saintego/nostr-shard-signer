@@ -46,6 +46,7 @@ test('writing: stored identities with their key, derived by index, then the pair
     addStored: async (...a: unknown[]) => void calls.push(['stored', ...a]),
     addDerived: async (...a: unknown[]) => void calls.push(['derived', ...a]),
     pair: async (...a: unknown[]) => void calls.push(['pair', ...a]),
+    markUsedElsewhere: async (...a: unknown[]) => void calls.push(['mark', ...a]),
   } as unknown as GlobalList;
   await applyPutBack(list, putBackPlan([derived, stored], []));
   expect(calls).toEqual([
@@ -54,4 +55,35 @@ test('writing: stored identities with their key, derived by index, then the pair
     ['pair', 'a', 'https://one.example'],
     ['pair', 'b', 'https://minimal.example'],
   ]);
+});
+
+// #273: a site unpaired after the backup stays unpaired.
+test('a site unpaired since the backup is not paired again', () => {
+  const twoSites = { ...derived, sites: ['https://one.example', 'https://two.example'] };
+  const live = [{ ...derived, sites: ['https://two.example'] }];
+  const unpaired = [{ pubkey: 'a', origin: 'https://one.example' }];
+  expect(isEmptyPlan(putBackPlan([twoSites], live, unpaired))).toBe(true);
+  // After a wipe there are no deleted rows: everything comes back.
+  expect(putBackPlan([twoSites], []).pairings).toHaveLength(2);
+});
+
+// #273: "used elsewhere" (D13) comes back with a derived identity.
+test('an exported derived identity keeps "used elsewhere"', async () => {
+  const exported = { ...derived, usedElsewhere: true };
+  const calls: unknown[][] = [];
+  const list = {
+    addDerived: async (...a: unknown[]) => void calls.push(['derived', ...a]),
+    pair: async () => {},
+    markUsedElsewhere: async (...a: unknown[]) => void calls.push(['mark', ...a]),
+  } as unknown as GlobalList;
+  await applyPutBack(list, putBackPlan([exported], []));
+  expect(calls).toEqual([
+    ['derived', 0, 'a', null, 'Main'],
+    ['mark', 'a', 0],
+  ]);
+  // A live identity that lost the mark gets it back; one that has it doesn't change.
+  expect(putBackPlan([exported], [derived]).marks).toEqual([{ pubkey: 'a', index: 0 }]);
+  expect(isEmptyPlan(putBackPlan([exported], [exported]))).toBe(true);
+  // Stored identities are marked by addStored itself.
+  expect(putBackPlan([{ ...stored, usedElsewhere: true }], []).marks).toEqual([]);
 });

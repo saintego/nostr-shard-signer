@@ -8,9 +8,11 @@ import {
   CROSS_SITE_GROUPS,
   type GrantKey,
   type GrantTarget,
-  parseGrantKey,
+  isHostGroup,
   POPUP_GROUPS,
+  parseGrantKey,
 } from './groups';
+import type { SiteGrant } from './siteGrant';
 
 /** Who set a grant: the own site's defaults, learned in its first week, or the user. */
 export type Basis = 'own' | 'learned' | 'user';
@@ -108,7 +110,9 @@ export function accessVerdict(
   if (row) return rowVerdict(row, account.own && row.basis !== 'user' && leaks, question);
   if (ALLOWED_BY_DEFAULT.has(target.key)) return { action: 'sign' };
   // The own site's first week teaches what it uses, while nothing from elsewhere can leak.
-  const learning = account.own && now - account.ownSince < LEARNING_MS && !leaks;
+  // Logins never learn (#288): each host is another service, not this site's data.
+  const learning =
+    account.own && now - account.ownSince < LEARNING_MS && !leaks && !isHostGroup(target.group);
   return learning ? { action: 'learn' } : question(false);
 }
 
@@ -163,6 +167,40 @@ export function grantsOf(
 /** Counts refusals in a row per site, identity and grant; an approval starts over. */
 export function nextRefusals(count: number | undefined, refused: boolean): number {
   return refused ? (count ?? 0) + 1 : 0;
+}
+
+/**
+ * How `pubkey` is signed in on `site` (#272). `grant`: the global account's
+ * grant for the site, null for a site-only login, whose owner holds the key
+ * anyway. A global grant that lacks the identity (a key that changed before
+ * the grant, a stale cache) is global and not own, and may be used elsewhere:
+ * it fails closed (#288).
+ */
+export function accountContext(
+  grant: Pick<SiteGrant, 'identities'> | null,
+  sites: readonly SiteRow[],
+  site: string,
+  pubkey: string,
+  now: number
+): AccountContext {
+  if (!grant) return { kind: 'site-only', own: true, ownSince: 0, otherSites: [] };
+  const identity = grant.identities.find((i) => i.pubkey === pubkey);
+  if (!identity) return { kind: 'global', own: false, ownSince: now, otherSites: ['*'] };
+  const siteRow = sites.find((r) => r.site === site && r.pubkey === pubkey);
+  const others = otherSitesOf(sites, site, pubkey).map((s) => {
+    try {
+      return new URL(s).host;
+    } catch {
+      return s;
+    }
+  });
+  const since = siteRow ? Date.parse(siteRow.since) : now;
+  return {
+    kind: 'global',
+    own: identity.own === true || siteRow?.own === true,
+    ownSince: Number.isFinite(since) ? since : now,
+    otherSites: others.length > 0 ? others : identity.pairedElsewhere ? ['*'] : [],
+  };
 }
 
 /** What `firstUseSince` reads from an Activity row. */

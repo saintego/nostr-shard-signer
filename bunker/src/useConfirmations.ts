@@ -1,15 +1,16 @@
 // Requests that need the user's OK: the queue, and the answers.
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import type { SetView } from './hookTypes';
-import { askInPopup, openConfirmPopup } from './lib/confirmPopup';
+import { askInPopupWith, openConfirmPopup, updatePopupRequest } from './lib/confirmPopup';
 import type { SignerPasskeys } from './lib/evolustr';
-import { answerGroup } from './lib/groupQueue';
-import type { Access, GrantTarget } from './lib/groups';
 import { nextRefusals, STOP_ASKING_AFTER } from './lib/grantsModel';
+import { answerGroup, answerJoined, joined, parseJoinedAnswers } from './lib/groupQueue';
+import type { Access, GrantTarget } from './lib/groups';
 import { approveHead } from './lib/remember';
 import type {
   EvolustrAnswer,
   EvolustrPrompt,
+  JoinedQuestion,
   KeyInfo,
   PendingConfirmation,
   ViewName,
@@ -47,7 +48,9 @@ const popupRequest = (
   head: PendingConfirmation,
   origin: string,
   stopAsking: boolean,
-  ownPubkey: string | undefined
+  ownPubkey: string | undefined,
+  also: readonly JoinedQuestion[],
+  seq: number
 ) => ({
   kind: 'rpc' as const,
   origin,
@@ -59,7 +62,18 @@ const popupRequest = (
   ...(head.reason ? { reason: head.reason } : {}),
   stopAsking,
   ...(ownPubkey ? { ownPubkey } : {}),
+  ...(also.length > 0 ? { also } : {}),
+  seq,
 });
+
+/** The other groups' questions shown with the head (#285), and how many others wait. */
+function headGroup(queue: readonly PendingConfirmation[]) {
+  const group = joined(queue);
+  const also = group
+    .slice(1)
+    .flatMap((q) => (q.target && q.question ? [{ target: q.target, question: q.question }] : []));
+  return { also, waiting: Math.max(0, queue.length - Math.max(1, group.length)) };
+}
 
 const refusalKey = (item: { pubkey?: string; target?: GrantTarget }) =>
   item.target ? `${item.pubkey ?? ''}|${item.target.key}` : null;
@@ -82,6 +96,11 @@ export function useConfirmations({
       reject: (e: Error) => void;
     })[]
   >([]);
+  // The popup showing the head, if any: questions joining it are sent there too (#285).
+  const inPopupRef = useRef<{
+    head: unknown;
+    send: (also: readonly JoinedQuestion[]) => void;
+  } | null>(null);
   // Where to go back to once the queue is empty (the settings, when a passkey
   // step started there).
   const afterConfirmViewRef = useRef<ViewName>('avatar');
@@ -102,6 +121,8 @@ export function useConfirmations({
 
   const showNextConfirmation = useCallback(() => {
     const queue = confQueueRef.current;
+    // A declared group (#286) is asked only next to a request's question.
+    while (queue[0]?.declared) queue.shift()?.resolve();
     if (queue.length === 0) {
       setPendingConf(null);
       setView((v) => (v === 'confirm' ? afterConfirmViewRef.current : v));
@@ -110,10 +131,12 @@ export function useConfirmations({
     promptSeqRef.current += 1;
     setPopupError('');
     const { resolve: _resolve, reject: _reject, ...head } = queue[0];
+    const { also, waiting } = headGroup(queue);
     setPendingConf({
       ...head,
       stopAsking: stopsAsking(head),
-      waiting: queue.length - 1,
+      ...(also.length > 0 ? { also } : {}),
+      waiting,
       seq: promptSeqRef.current,
     });
     setView('confirm');
@@ -132,9 +155,13 @@ export function useConfirmations({
   const enqueue = useCallback(
     (item: PendingConfirmation) =>
       new Promise<EvolustrAnswer | undefined>((resolve, reject) => {
-        confQueueRef.current.push({ ...item, resolve, reject });
-        if (confQueueRef.current.length === 1) showNextConfirmation();
-        else setPendingConf((p) => (p ? { ...p, waiting: confQueueRef.current.length - 1 } : p));
+        const queue = confQueueRef.current;
+        queue.push({ ...item, resolve, reject });
+        if (queue.length === 1) return showNextConfirmation();
+        // A question for another group joins the one on screen (#285).
+        const { also, waiting } = headGroup(queue);
+        setPendingConf((p) => (p ? { ...p, ...(also.length > 0 ? { also } : {}), waiting } : p));
+        if (inPopupRef.current?.head === queue[0]) inPopupRef.current.send(also);
       }),
     [showNextConfirmation]
   );
@@ -179,6 +206,22 @@ export function useConfirmations({
     [onGroupAnswer, countAnswer, handleReject, showNextConfirmation]
   );
 
+  /** Joined questions' answers (#285), per group key: only the groups shown. */
+  const handleJoinedAnswer = useCallback(
+    (answers: ReadonlyMap<string, Access>) => {
+      const queue = confQueueRef.current;
+      for (const q of joined(queue)) {
+        const access = q.target && answers.get(q.target.key);
+        if (!access || !q.target || !q.pubkey) continue;
+        onGroupAnswer(q.pubkey, q.target, access);
+        countAnswer(q, access === 'deny');
+      }
+      confQueueRef.current = answerJoined(queue, answers);
+      showNextConfirmation();
+    },
+    [onGroupAnswer, countAnswer, showNextConfirmation]
+  );
+
   const handleEvolustrAnswer = useCallback(
     (answer: EvolustrAnswer) => {
       const head = confQueueRef.current[0];
@@ -198,21 +241,29 @@ export function useConfirmations({
     if (!head) return;
     openConfirmPopup(); // synchronously, in this click
     setPopupError('');
+    const seq = promptSeqRef.current;
+    const rpcRequest = (also: readonly JoinedQuestion[]) =>
+      popupRequest(head, parentOrigin, stopsAsking(head), keyInfo?.publicKeyHex, also, seq);
     const request = head.evolustr
       ? { kind: 'evolustr' as const, origin: parentOrigin, prompt: head.evolustr }
-      : popupRequest(head, parentOrigin, stopsAsking(head), keyInfo?.publicKeyHex);
-    const onRpcAnswer = (answer: string) => {
+      : rpcRequest(headGroup(confQueueRef.current).also);
+    if (!head.evolustr)
+      inPopupRef.current = { head, send: (also) => updatePopupRequest(rpcRequest(also)) };
+    const onRpcAnswer = (answer: string, answers: unknown) => {
       const group = GROUP_ANSWERS[answer];
-      if (group) handleGroupAnswer(group);
+      const joinedAnswers = answer === 'answer-joined' ? parseJoinedAnswers(answers) : null;
+      if (joinedAnswers) handleJoinedAnswer(joinedAnswers);
+      else if (group) handleGroupAnswer(group);
       else if (answer === 'approve' || answer === 'approve-always')
         handleApprove(answer === 'approve-always');
       else handleReject();
     };
-    askInPopup(request).then(
-      (answer) => {
+    askInPopupWith(request).then(
+      ({ answer, answers }) => {
+        if (inPopupRef.current?.head === head) inPopupRef.current = null;
         if (confQueueRef.current[0] !== head) return;
         if (head.evolustr) handleEvolustrAnswer(isEvolustrAnswer(answer) ? answer : 'deny');
-        else onRpcAnswer(answer);
+        else onRpcAnswer(answer, answers);
       },
       (e: Error) => setPopupError(e.message)
     );
@@ -223,6 +274,7 @@ export function useConfirmations({
     handleReject,
     handleEvolustrAnswer,
     handleGroupAnswer,
+    handleJoinedAnswer,
     stopsAsking,
   ]);
 
@@ -248,6 +300,7 @@ export function useConfirmations({
     handleReject,
     handleEvolustrAnswer,
     handleGroupAnswer,
+    handleJoinedAnswer,
     handleReviewInPopup,
     handleRejectHead,
   };

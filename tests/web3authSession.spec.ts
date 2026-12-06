@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
+  cookieExpiries,
   deleteSession,
   findSession,
   GLOBAL_SESSION,
@@ -149,3 +150,35 @@ pageTest(
     );
   }
 );
+
+// #273: a refresh cookie a sibling host set for the whole domain goes too.
+test('the cookie writes expire the host-only and the domain-wide cookie', async ({ page }) => {
+  expect(cookieExpiries('x', 'signer.test')).toHaveLength(1);
+  expect(cookieExpiries('x', 'localhost')).toHaveLength(1);
+  expect(cookieExpiries('x', '127.0.0.1')).toHaveLength(1);
+  expect(cookieExpiries('x', 'a.signer.shardsigner.com').slice(1)).toEqual([
+    'x=; Path=/; Max-Age=0; SameSite=Strict; Secure; Domain=signer.shardsigner.com',
+    'x=; Path=/; Max-Age=0; SameSite=Strict; Secure; Domain=shardsigner.com',
+  ]);
+
+  // In a browser, on a subdomain, with both cookies set.
+  const host = 'signer.shardsigner.test';
+  await page.route('**/*', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' })
+  );
+  await page.goto(`https://${host}/`);
+  const name = 'auth_store_global:refresh_token';
+  await page.evaluate((name) => {
+    // biome-ignore lint/suspicious/noDocumentCookie: the test sets them as Web3Auth would
+    document.cookie = `${name}=host; Path=/; Secure`;
+    // biome-ignore lint/suspicious/noDocumentCookie: as a sibling host would
+    document.cookie = `${name}=domain; Path=/; Secure; Domain=shardsigner.test`;
+  }, name);
+  expect(await page.evaluate(() => document.cookie)).toContain('domain');
+  for (const write of cookieExpiries(name, host))
+    await page.evaluate((w) => {
+      // biome-ignore lint/suspicious/noDocumentCookie: what browserSessionEnv writes
+      document.cookie = w;
+    }, write);
+  expect(await page.evaluate(() => document.cookie)).toBe('');
+});

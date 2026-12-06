@@ -9,7 +9,7 @@ export const groupMessages = defineMessages('groups', {
   lists: 'Lists and app data',
   chats: 'Private chats (NIP-17)',
   marmot: 'Encrypted group chats (Marmot)',
-  sync: 'Syncing your data',
+  sync: 'Syncing its data',
   profile: 'Profile and contacts',
   uploads: 'Uploads',
   relayLogin: 'Log in to {host}',
@@ -38,7 +38,7 @@ export const groupMessages = defineMessages('groups', {
     '{site} adds a device to your encrypted group chats. Members then send it their messages, also after you turn this off, until the device is removed.',
   'marmot:replace': 'Let {site} change where your group invitations go?',
   'marmot:replaceSummary': 'Invitations to group chats would go to the relays it chooses.',
-  'sync:create': 'Let {site} sync your data?',
+  'sync:create': 'Let {site} sync its data? It keeps an encrypted copy on your relays.',
   'sync:createSummary':
     '{site} gets a key for its own encrypted data, on your other devices too. Other apps’ data stays locked.',
   'sync:replace': 'Let {site} change how its data is locked?',

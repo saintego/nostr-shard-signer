@@ -3,6 +3,7 @@ import type { PendingConfirmation } from '../types';
 import type { useConfirmations } from '../useConfirmations';
 import { ConfirmView } from './ConfirmView';
 import { EvolustrPromptView } from './EvolustrPromptView';
+import { GroupBatchView } from './GroupBatchView';
 import { GroupQuestionView } from './GroupQuestionView';
 import { ReviewInPopupView } from './ReviewInPopupView';
 
@@ -45,6 +46,16 @@ export function ConfirmationView({ pending, confirmations, origin, ownPubkey, in
       />
     );
   const { target, question } = pending;
+  if (target && question && pending.also?.length)
+    return (
+      <GroupBatchView
+        key={pending.seq}
+        questions={[{ target, question }, ...pending.also]}
+        origin={origin}
+        waiting={pending.waiting}
+        onAnswer={confirmations.handleJoinedAnswer}
+      />
+    );
   if (target && question)
     return (
       <GroupQuestionView

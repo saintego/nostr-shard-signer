@@ -188,6 +188,17 @@ declare global {
      * NostrBridge.setTheme(). Pages can't pass colours.
      */
     theme?: "auto" | "light" | "dark";
+    /**
+     * The permission groups the app needs (#286): "posting", "lists", "chats",
+     * "marmot", "sync", "profile", "uploads", or NIP-46 permissions such as
+     * "sign_event:13" and "nip44_decrypt", mapped to their groups. With the
+     * first group question on a site, the signer asks the ones still unset on
+     * the same screen, so a restore asks once. Every group can be unticked; the
+     * signer words the question. Unknown entries are ignored, at most 20 are
+     * read. Only the signer's OAuth login uses it: extensions and bunkers keep
+     * their own rules.
+     */
+    permissions?: readonly string[] | string;
   }
 
   interface NostrBridgeAuthState {

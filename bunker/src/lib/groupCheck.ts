@@ -1,13 +1,15 @@
 // Gathers what the group rule (groupRule.ts) needs for one request (#272): the
 // event now at the address, a deletion's targets, the user's inbox relays,
 // whether a vault update only adds wraps (evolustr SPEC §5.5 rule 2, #76) and
-// whether a decrypt is a chat or this app's vault. Then decides.
+// whether a decrypt is a chat or this app's vault (checked after decrypting,
+// #287). Then decides.
 
 import { isProtectedEvent } from '@evolustr/signer';
 import { isChatDecrypt } from './chatAccess';
 import type { EvolustrSigner } from './evolustr';
 import { eventVerdict, otherVerdict, type Verdict } from './groupRule';
 import { groupOfKind, RELAY_LOGIN } from './groups';
+import { deletesOwn } from './ownDeletion';
 import { queryRelays } from './relayPublish';
 import {
   addressOf,
@@ -31,6 +33,7 @@ import {
   type SignRequest,
   trustDecision,
 } from './trustRule';
+import { isOwnVaultDecrypt } from './vaultDecrypt';
 
 export interface GroupDeps extends DecideDeps {
   /** This site is the account's own (#272 section 3). */
@@ -90,30 +93,24 @@ async function vaultKind(
   }
 }
 
-async function ownVaultDecrypt(method: string, params: string[], deps: GroupDeps) {
-  const [peer, ciphertext] = params;
-  if (method !== 'nip44_decrypt' || !deps.evolustr || typeof ciphertext !== 'string') return false;
-  if (typeof peer !== 'string' || peer.toLowerCase() !== deps.pubkey.toLowerCase()) return false;
-  try {
-    return await deps.evolustr.isOwnVaultCiphertext(callerOf(deps.origin), ciphertext);
-  } catch {
-    return false;
-  }
-}
-
 // ── Deletions of this site's own posts ────────────────────────────────────────
 
-/** Every target is something this site published: an event it signed, or an address it wrote last. */
-function deletesOwn(evt: SignRequest, deps: GroupDeps): boolean {
+const ownDeletion = (evt: SignRequest, deps: GroupDeps) => {
   const records = deviceRecords(deps.pubkey);
-  const targets = evt.tags.filter((t) => t[0] === 'e' || t[0] === 'a');
-  if (targets.length === 0) return false;
-  return targets.every((t) =>
-    t[0] === 'e'
-      ? deps.signedHere.has(t[1] ?? '')
-      : siteRecords(deps, records, t[1] ?? '').lastSignedId !== undefined
-  );
-}
+  return deletesOwn(evt, {
+    pubkey: deps.pubkey,
+    signedHere: deps.signedHere,
+    lastSignedAt: (address) => siteRecords(deps, records, address).lastSignedId,
+    currentIdAt: async (kind, d) => {
+      const now = await currentAt(
+        { kind, tags: [['d', d]], content: '', created_at: 0 },
+        deps.pubkey,
+        deps.relays
+      );
+      return now === null || now === undefined ? now : now.id;
+    },
+  });
+};
 
 // ── The decision ──────────────────────────────────────────────────────────────
 
@@ -160,7 +157,7 @@ async function signEventDecision(params: string[], deps: GroupDeps): Promise<Gro
       : {}),
     removes: removesEntries(current, evt, priv),
     own: deps.own,
-    deletesOwn: evt.kind === 5 && deletesOwn(evt, deps),
+    deletesOwn: evt.kind === 5 && (await ownDeletion(evt, deps)),
     inboxRelay: inbox,
     mediaHost: isAllowedUpload(evt.tags),
   });
@@ -179,7 +176,8 @@ export async function decideGroups(
 ): Promise<GroupDecision> {
   if (method === 'sign_event') return signEventDecision(params, deps);
   const chat = isChatDecrypt(method, params, deps.secretKey);
-  const vault = !chat && (await ownVaultDecrypt(method, params, deps));
+  const vault =
+    !chat && (await isOwnVaultDecrypt(method, params, { ...deps, caller: callerOf(deps.origin) }));
   return {
     verdict: otherVerdict({ method, chatDecrypt: chat, ownVaultDecrypt: vault }),
     created: false,
