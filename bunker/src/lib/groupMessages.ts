@@ -72,7 +72,8 @@ export const groupMessages = defineMessages('groups', {
   deny: 'Deny',
   stop: 'Stop asking this site',
   allowAll: 'Allow all: {group}',
-  askHint: '“Ask each time” lets this request through and asks for each next one.',
+  askHint:
+    '“Ask each time” lets this request through and asks again for each next one. Sites can ask often, for example for every message, so this can mean many questions.',
   changeLater: 'You can change this in Settings.',
 
   // Why a request asks on its own (#272 section 4).

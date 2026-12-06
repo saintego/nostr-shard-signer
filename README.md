@@ -951,7 +951,7 @@ The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an e
 
 **After three refusals in a row** for a group on a site, the next question's main button is "Stop asking this site" (Deny, changeable in Settings).
 
-**After "Ask each time"**, each request of the group asks on its own, with a secondary "Allow all: {group}" that sets the group to Allow and lets the waiting requests of that group through ([#279](https://github.com/saintego/nostr-shard-signer/issues/279)). Requests that always ask don't offer it.
+**"Ask each time"** is a text button under Allow and Deny, with a hint that it can mean many questions (a chat asks for every message) ([#283](https://github.com/saintego/nostr-shard-signer/issues/283)). After it, each request of the group asks on its own, with a secondary "Allow all: {group}" that sets the group to Allow and lets the waiting requests of that group through ([#279](https://github.com/saintego/nostr-shard-signer/issues/279)). Requests that always ask don't offer it.
 
 **Seeing what happened.** The avatar's border turns while the signer signs or decrypts, and a badge counts what was approved without a question since the user last looked; a click opens **Activity**, which lists what this site signed (with "first at this address" for data it created) and a line per other site. Settings lists each group's level, the sites that can read the identity's chats, and the chat devices (450) the site added: those stay in the user's groups until another of their devices removes them.
 
