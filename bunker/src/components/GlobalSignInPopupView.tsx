@@ -18,6 +18,8 @@ import { AccountQuestionView } from './AccountQuestionView';
 import { globalSignInMessages } from './GlobalSignInMessages';
 import {
   type AccountStep,
+  backAfter,
+  backTo,
   hostOf,
   type Reply,
   reasonOf,
@@ -134,7 +136,7 @@ export function GlobalSignInPopupView() {
   /** Answers the widget; false, and says so, when its frame changed since it asked (#144). */
   const send = (site: string, result: Parameters<Reply>[0]) => {
     if (replyRef.current?.(result)) return true;
-    setState({ step: 'failed', site, reason: m.openerChanged });
+    setState({ step: 'failed', site, reason: m.openerChanged, final: true });
     return false;
   };
 
@@ -164,6 +166,7 @@ export function GlobalSignInPopupView() {
       setState({ step: 'failed', site, reason: reasonOf(e) });
     } finally {
       accountRef.current = null;
+      lastAccountRef.current = null; // closed: Back can't return to its screen (#281)
       // Its writes sync to Evolu's relay before the window closes (#110).
       writes.track(account.close());
     }
@@ -463,12 +466,8 @@ export function GlobalSignInPopupView() {
           step={s.step}
           reason={s.step === 'failed' ? s.reason : ''}
           busy={busy}
-          toAccount={lastAccountRef.current !== null}
-          onBack={() =>
-            setState(
-              (s.step === 'failed' && lastAccountRef.current) || { step: 'ready', site: s.site }
-            )
-          }
+          back={backAfter(s, lastAccountRef.current !== null)}
+          onBack={() => setState(backTo(s, lastAccountRef.current))}
         />
         {s.step === 'done' && (
           <p className="np-message np-success">
@@ -490,9 +489,11 @@ export function GlobalSignInPopupView() {
       <h1 className="np-title">{m.title}</h1>
       <TestVersionNotice />
       {body}
-      <button type="button" className="np-button np-text global-close" onClick={close}>
-        {m.close}
-      </button>
+      {backAfter(state, false) !== 'close' && (
+        <button type="button" className="np-button np-text global-close" onClick={close}>
+          {m.close}
+        </button>
+      )}
     </main>
   );
 }

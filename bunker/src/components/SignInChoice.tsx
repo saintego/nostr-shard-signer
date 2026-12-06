@@ -74,13 +74,17 @@ export function StepFooter({
   step,
   reason,
   busy,
-  toAccount,
+  back,
   onBack,
 }: {
   step: string;
   reason: string;
   busy: boolean;
-  toAccount: boolean;
+  /**
+   * After a failure: Back to the account screen, Try again from the start, or
+   * Close when nothing can reach the site from this window any more (#281).
+   */
+  back: 'account' | 'retry' | 'close';
   onBack: () => void;
 }) {
   const m = useMessages(globalSignInMessages);
@@ -88,8 +92,12 @@ export function StepFooter({
     return (
       <>
         <p className="np-message np-error">{format(m.failed, { reason })}</p>
-        <button type="button" className="np-button np-filled" onClick={onBack}>
-          {toAccount ? m.back : m.retry}
+        <button
+          type="button"
+          className="np-button np-filled"
+          onClick={back === 'close' ? () => window.close() : onBack}
+        >
+          {{ account: m.back, retry: m.retry, close: m.close }[back]}
         </button>
       </>
     );
