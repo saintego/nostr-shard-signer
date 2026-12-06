@@ -265,7 +265,7 @@ In the errors below that turn off Google/Apple/X sign-in, an extension or bunker
 - Don't ask the user for their nsec or build a key-import UI. Users who have a key use an extension or a bunker through the widget.
 - Don't expect npub values. Pubkeys are hex. Use nostr-tools `nip19.npubEncode` for display.
 - Don't expect the bridge to publish events or talk to relays for the app.
-- Don't hide or cover the widget container `#nostr-signer-container`. The sign-in modal and signing confirmations open in it, also after `NostrBridge.login()`.
+- Don't hide or cover the widget container `#nostr-signer-container` (a `<dialog>` element). The sign-in modal and signing confirmations open in it, also after `NostrBridge.login()`. While it's open, it goes above your page's modal `<dialog>`s, so a request made from one can still be answered.
 
 <!-- #endregion errors -->
 ## 7. Security model (short)

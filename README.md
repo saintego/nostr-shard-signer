@@ -498,12 +498,12 @@ On every push to `main`, GitHub Actions deploys the signer to its own origin, th
 ## Testing
 
 ```bash
-npx playwright install chromium   # once
+npx playwright install chromium firefox webkit   # once
 npm test                          # builds the signer, type-checks the npm package, runs Playwright
 npm run test:e2e                  # Playwright only, against the existing bunker/dist build
 ```
 
-The Playwright smoke tests (`tests/`) serve the built signer and `nostr-bridge.js` on fake origins with no real network, and sign in through a fake NIP-07 extension, so they need no clientId. They cover the bridge ↔ signer round trip, login/logout, session restore, the protocol handshake and the npm loader. Web3Auth sign-in is not covered. CI runs them on every PR (`.github/workflows/test.yml`).
+The Playwright smoke tests (`tests/`) serve the built signer and `nostr-bridge.js` on fake origins with no real network, and sign in through a fake NIP-07 extension, so they need no clientId. They cover the bridge ↔ signer round trip, login/logout, session restore, the protocol handshake and the npm loader. They run in Chromium; the window.nostr.js test also runs in Firefox and WebKit. Web3Auth sign-in is not covered. CI runs them on every PR (`.github/workflows/test.yml`).
 
 ## Publishing the npm package
 

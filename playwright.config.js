@@ -25,5 +25,13 @@ export default defineConfig({
         },
       },
     },
+    // The bridge's hooks on window.nostr.js's storage behave differently in
+    // Firefox and Safari (#239). Only that test runs there.
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: /windowNostrJs\.spec\.js/,
+    },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /windowNostrJs\.spec\.js/ },
   ],
 });
