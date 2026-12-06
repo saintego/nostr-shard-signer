@@ -13,6 +13,7 @@ import {
   deriveEnvelopeKey,
   deriveEnvelopeOwner,
   deriveGlobalStoreKey,
+  deriveGrantsKey,
   deriveIdentity,
   deriveMarkerAddress,
   deriveMarkerKey,
@@ -48,6 +49,7 @@ test('derivation matches the frozen vectors', async () => {
       );
     }
     expect(hex(await deriveGlobalStoreKey(root))).toBe(v.globalStoreKey);
+    expect(hex(await deriveGrantsKey(root))).toBe(v.grantsKey);
     const login = bytes(v.globalLoginKey);
     expect(hex(await deriveEnvelopeKey(login))).toBe(v.linked.envelopeKey);
     expect(hex(await deriveEnvelopeOwner(login))).toBe(v.linked.envelopeOwner);

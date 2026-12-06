@@ -111,10 +111,12 @@ test('a first sign-in: identity 0, paired, no Welcome back; the login key is wip
   expect(account.list.map((i) => i.pubkey)).toEqual([id(0).pubkey]);
   await account.pair(id(0).pubkey);
   const grant = await account.grant(id(0).pubkey);
+  // Made here: this is the account's own site (#272).
   expect(grant.identities).toEqual([
-    { secretKey: id(0).secret, pubkey: id(0).pubkey, label: null },
+    { secretKey: id(0).secret, pubkey: id(0).pubkey, label: null, own: true },
   ]);
   expect(grant.storeKey).toBe(v.sites[0].storeKey);
+  expect(grant.grantsKey).toBe(v.grantsKey);
   expect(state.pairings).toEqual([{ origin: SITE, identityPubkey: id(0).pubkey }]);
   await account.close();
   expect(state.closed).toBe(true);

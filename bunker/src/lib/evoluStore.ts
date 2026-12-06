@@ -6,7 +6,10 @@
 //   - "site": one site's store (its identities' keys, settings, marker); owner
 //     from that site's store key (#81);
 //   - "settings": Amber and extension users' synced settings; owner from
-//     HKDF(M, settings) (#88).
+//     HKDF(M, settings) (#88);
+//   - "grants": what each site may do, which sites use which identity, the
+//     trust rule's records and the Activity log; owner from HKDF(root,
+//     grants), handed to every site with its grant (#272).
 // The tables are the v1 model; Evolu adds columns and tables without a
 // migration, so later steps extend them.
 //
@@ -24,6 +27,7 @@ import {
   NonNegativeInt,
   nullOr,
   OwnerSecret,
+  SqliteBoolean,
 } from '@evolu/common';
 import {
   type MutationOptions,
@@ -39,6 +43,10 @@ const SiteIdentityId = id('SiteIdentity');
 const SettingId = id('Setting');
 const LinkId = id('Link');
 const EnvelopeId = id('Envelope');
+const GrantId = id('Grant');
+const GrantSiteId = id('GrantSite');
+const RecordId = id('Record');
+export const ActivityId = id('Activity');
 
 /** The global list. */
 export const globalSchema = {
@@ -96,6 +104,61 @@ export const siteSchema = {
     secretKey: EvoluString,
   },
   setting: { id: SettingId, name: NonEmptyTrimmedString100, value: EvoluString },
+} as const;
+
+/**
+ * The grants store (#272): every site's rows, so each site's widget sees the
+ * others. Ids are fixed per site, identity and key (createIdFromString), so
+ * devices merge row by row.
+ */
+export const grantsSchema = {
+  grant: {
+    id: GrantId,
+    site: EvoluString,
+    pubkey: EvoluString,
+    /** `group:level` or `group@host` (groups.ts). */
+    key: EvoluString,
+    /** 'allow', 'ask' or 'deny'. */
+    access: EvoluString,
+    /** 'own', 'learned' or 'user'. */
+    basis: EvoluString,
+    at: DateIso,
+  },
+  grantSite: {
+    id: GrantSiteId,
+    site: EvoluString,
+    pubkey: EvoluString,
+    since: DateIso,
+    own: SqliteBoolean,
+  },
+  /** The trust rule's records (#61, #85): what each site signed last at an address, and added. */
+  record: {
+    id: RecordId,
+    site: EvoluString,
+    pubkey: EvoluString,
+    address: EvoluString,
+    lastSigned: EvoluString,
+    /** JSON list of entries (`tag:value`) this site added. */
+    added: EvoluString,
+    /** This site published the first event at the address. */
+    created: SqliteBoolean,
+  },
+  /** What was signed or decrypted in the user's name (#230), capped per site. */
+  activity: {
+    id: ActivityId,
+    site: EvoluString,
+    pubkey: EvoluString,
+    at: DateIso,
+    method: EvoluString,
+    kind: nullOr(NonNegativeInt),
+    eventId: nullOr(EvoluString),
+    /** A short preview of public content; never private text. */
+    summary: nullOr(EvoluString),
+    /** Approved without a question. */
+    silent: SqliteBoolean,
+    /** The first event at its address (who created app data there). */
+    created: SqliteBoolean,
+  },
 } as const;
 
 /** Amber and extension users' synced settings. */
@@ -218,6 +281,9 @@ export const openSiteStore = (ownerSecret: Uint8Array, options: StoreOptions = {
 
 export const openEnvelopeStore = (ownerSecret: Uint8Array, options: StoreOptions = {}) =>
   run.ok(createEvolu(envelopeSchema, config('envelope', ownerSecret, options)));
+
+export const openGrantsStore = (ownerSecret: Uint8Array, options: StoreOptions = {}) =>
+  run.ok(createEvolu(grantsSchema, config('grants', ownerSecret, options)));
 
 export const openSettingsStore = (ownerSecret: Uint8Array, options: StoreOptions = {}) =>
   run.ok(createEvolu(settingsSchema, config('settings', ownerSecret, options)));

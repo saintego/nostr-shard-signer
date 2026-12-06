@@ -62,6 +62,7 @@ const vectors = LOGIN_KEYS.map((loginHex) => {
       },
     })),
     globalStoreKey: hex(hkdf(root, `${P}global-store`)),
+    grantsKey: hex(hkdf(root, `${P}grants`)),
     // D25: keys of a linked sign-in, from that login's key (the global login key stands in here).
     linked: {
       envelopeKey: hex(hkdf(login, `${P}envelope`)),

@@ -18,6 +18,7 @@ import type { KeyInfo, UserProfile, ViewName } from './types';
 import { useBootstrap } from './useBootstrap';
 import { useConfirmations } from './useConfirmations';
 import { useEvolustr } from './useEvolustr';
+import { useGrants } from './useGrants'; // permission groups (#272)
 import { useKeyBackup } from './useKeyBackup';
 import { useOwnSigner } from './useOwnSigner';
 import { useProfileOffer } from './useProfileOffer';
@@ -175,12 +176,24 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     onBackupNeeded: () => setBackupAsk(true),
   });
 
+  // What this site may do, per group (#272). Only for keys the signer holds:
+  // an extension or bunker answers the page itself (D20).
+  const grants = useGrants({
+    origin: parentOrigin,
+    keyInfo,
+    external: wnjPubkey !== null,
+    grant: sharedSignIn.grant,
+    popupPrompts,
+  });
+  const [signing, setSigning] = useState(0); // the avatar shows it
+  const onSigning = useCallback((delta: number) => setSigning((n) => Math.max(0, n + delta)), []);
   const confirmations = useConfirmations({
     parentOrigin,
     keyInfo,
     passkeysRef,
     tabConnected: signerTab.connected,
     setView,
+    onGroupAnswer: (pk, target, access) => grants.setAccess(pk, target, access),
   });
   const { rejectAllConfirmations } = confirmations;
   const evolustr = useEvolustr({
@@ -194,6 +207,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     afterConfirmViewRef: confirmations.afterConfirmViewRef,
     askEvolustr: confirmations.askEvolustr,
     postToParent,
+    syncRef: grants.syncRef, // the app key's prompt follows the Sync group (#241)
   });
   const { lockEvolustr } = evolustr;
 
@@ -217,6 +231,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     evolustr,
     postToParent,
     noteSignedEvent: backup.noteSignedEvent,
+    grants,
+    onSigning,
     onWnjSession: (pk) => {
       setWnjPubkey(pk);
       setKeyInfo({ publicKeyHex: pk, nsecStr: '', npubStr: npubEncode(pk) });
@@ -388,6 +404,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       settings={settings}
       backup={backup}
       evolustr={evolustr}
+      grants={grants}
+      signing={signing > 0}
       signerTab={signerTab}
       identitySection={sharedSignIn.switcher ?? siteAccount.bringOver}
       onBackUp={shared ? sharedSignIn.backUp : undefined}

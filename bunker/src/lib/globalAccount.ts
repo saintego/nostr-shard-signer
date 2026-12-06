@@ -365,8 +365,10 @@ export async function openGlobalAccountFromRoot(
       if (!i) throw new Error('Not an identity of this account');
       // Identity 0 on a first sign-in (or an unsynced device) isn't in Evolu yet.
       const known = (await list.load()).some((r) => r.pubkey === pubkey);
+      // Where it was made is known only for a new account (#272: the own
+      // site); on a device whose list didn't sync, it stays unknown.
       if (!known && i.index !== null)
-        await list.addDerived(i.index, pubkey, i.createdOn ?? origin, i.label);
+        await list.addDerived(i.index, pubkey, i.createdOn ?? (isNew ? origin : null), i.label);
       await list.pair(pubkey, origin);
       // A new account gets its counter event at once: a witness on relays that
       // it exists (review 8, item 4); only after reading the relays' one.
@@ -407,11 +409,19 @@ export async function openGlobalAccountFromRoot(
       return grantFromRoot(
         root,
         origin,
-        chosen.map((i) =>
-          i.storedKey !== null
-            ? { storedKey: i.storedKey, label: i.label, usedElsewhere: i.usedElsewhere }
-            : { index: i.index as number, label: i.label, usedElsewhere: i.usedElsewhere }
-        ),
+        chosen.map((i) => {
+          // The account's own site (#272): only from the list's record of
+          // where it was made; a missing record means no own site (fail closed).
+          const marks = {
+            label: i.label,
+            usedElsewhere: i.usedElsewhere,
+            own: i.createdOn === origin,
+            pairedElsewhere: i.sites.some((s) => s !== origin),
+          };
+          return i.storedKey !== null
+            ? { storedKey: i.storedKey, ...marks }
+            : { index: i.index as number, ...marks };
+        }),
         activePubkey
       );
     },

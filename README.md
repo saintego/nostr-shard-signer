@@ -168,7 +168,7 @@ The hosted signer and registrar are free to use, and there is no server of your 
 No. The key only exists in the signer iframe on another origin, which the browser keeps apart from your page. Your page only receives the pubkey and signed events. The risks are the signer host itself (see the warning at the top) and the owner of the Web3Auth project, who can obtain users' keys (see "Is this a custodial login?").
 
 **Which signing requests need confirmation?**
-With OAuth login, ordinary public content is signed without asking: notes, reactions, comments, wiki articles, bookmarks, calendar events, app data (kind 30078) and media uploads to nostr.build. Users can turn each of these off per site in Settings. Lists, bookmarks and app data are replaced without asking only if this site wrote what's there, or only adds to it ([Auto-approve policy](#auto-approve-policy)). Profile, follow list and relay list changes, deletions, other kinds such as zaps, `nip04.encrypt` and decrypts show a confirmation in the widget. For private chats (NIP-17), the user can let a site read and send them without asking again. Extensions and bunkers apply their own rules.
+With OAuth login, the signer sorts requests by what they're for (posting, lists and app data, private chats, encrypted group chats, sync, profile and contacts, uploads, logins) and asks once per group and site: Allow, Ask each time or Deny ([Permission groups](#permission-groups)). On the site where the account was made, it asks nothing for what that site does itself. Posting is allowed on every site by default. Whatever the settings, it asks when a site would replace or delete what another app wrote, change where posts or private messages go, or read data the user encrypted for another app. Extensions and bunkers apply their own rules.
 
 **Does it work with React, Vue, Svelte or Next.js?**
 Yes. Use the [`nostr-shard-signer`](https://www.npmjs.com/package/nostr-shard-signer) npm package's `loadNostrBridge()` client-side, or the script tag in your HTML shell. [`llms-full.txt`](llms-full.txt) has framework notes.
@@ -917,35 +917,48 @@ The signer implements the [Evolustr Signer API](https://github.com/saintego/evol
 - **Protection of the signer's secret:** with Web3Auth, the user chooses on first use between their login (the nsec; the owner of the Web3Auth project could then derive the app keys too) and a passkey. With an extension or bunker, a passkey is required, and the signer's encrypted vault event is signed by the extension or bunker through the bridge.
 - **App keys don't depend on the signer's address** (#154): the signer's vault and every app wrap are bound to a fixed name, `https://signer.shardsigner.com` (`signerKey`, `lib/signerKey.ts`), on every origin of the hosted signer, so a second origin (#92) opens the same app data. A self-hosted copy uses its own origin, or `VITE_SIGNER_KEY`. **Passkeys do depend on it** (`rpId`): on another origin, users add a passkey again.
 - **Passkeys** run inside the iframe where the browser allows it (the bridge sets `allow="publickey-credentials-get; publickey-credentials-create"`), otherwise in a popup on the signer's origin, opened from a click in the signer.
-- **Auto-approve never signs Evolustr vault events** (kind 30078 with a `d` tag starting `evolustr:`), even with *App data* turned on. **With an extension or bunker, the extension signs them, not the signer** (the page's `signEvent` goes to it), so its own permissions decide: an extension told to always allow a site lets that site replace the user's vault event without asking, which can lock the user out of their app data (it still can't read app keys, which need the signer passkey). The widget's profile panel warns these users, under App data keys (#205). Refusing these events in the bridge wouldn't help: Evolustr has to keep working with extensions, and a hostile page can call the extension directly.
+- **Vault events** (kind 30078 with a `d` tag starting `evolustr:`) always ask, with one exception (Evolustr SPEC §5.5 rule 2, evolustr #76): with *Syncing your data* allowed for the site, an update that only adds wraps to **that app's own** vault is signed without a question. The signer computes the app from the page's origin, reads the current vault from every relay, and checks that every wrap, the mode and the header are unchanged (`checkVaultUpdate` in `@evolustr/signer`). The decrypt that opens the vault is silent only for ciphertext found in that vault. So turning on sync takes one approval (#241). **With an extension or bunker, the extension signs them, not the signer** (the page's `signEvent` goes to it), so its own permissions decide: an extension told to always allow a site lets that site replace the user's vault event without asking, which can lock the user out of their app data (it still can't read app keys, which need the signer passkey). The widget's profile panel warns these users, under App data keys (#205). Refusing these events in the bridge wouldn't help: Evolustr has to keep working with extensions, and a hostile page can call the extension directly.
 
 The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an exact version in `bunker/package.json` (#53). It runs next to the user's keys, so read each update's changes before merging it; Dependabot opens them one by one, outside the grouped updates.
 
-### Auto-approve policy
+### Permission groups
 
-Approval settings are stored per host site. Confirmations are queued and shown one at a time.
+([#272](https://github.com/saintego/nostr-shard-signer/issues/272)) The signer recognizes what a request is for and asks by group, in plain words. Apps keep using NIP-07: there is no new API. Each group has two levels, **Create** (new events, and replaceable data where none exists yet) and **Replace or delete** (changing what's there). For each site and identity, each level is **Allow** (no question), **Ask** (a question per request, worded by group), **Deny** (refused at once with `Refused: not allowed on this site`), or not set (the first request asks for the group: Allow, Ask each time or Deny).
 
-| Action                                                                                                   | Behaviour                                 |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Kinds 1, 7, 1111, 30818, 10003, 30003, 31922, 31923, 30078                                               | Auto-approved by default (user can untick) |
-| Kind 27235 (NIP-98) for `https://nostr.build` and its subdomains                                         | Auto-approved by default (user can untick) |
-| Kinds 6, 42                                                                                              | Confirmation modal (user can tick, or "Don't ask again") |
-| Kind 0 (profile), 3 (follows), 10002 (relays), 5 (deletion), 27235 for other hosts                       | Always a confirmation modal               |
-| Kind 30078 with a `d` tag starting `evolustr:` (Evolustr data keys)                                      | Always a confirmation modal               |
-| Other kinds, and 22242 (relay login)                                                                     | Confirmation modal; the user can tick "Don't ask again" for the kind |
-| Zap requests (9734), group moderation (9000–9020), `nip04_encrypt`, any other decrypt                    | Confirmation modal                        |
-| Private chats (NIP-17): `nip44_decrypt` of a seal or the message inside one, and signing a seal (kind 13)  | Confirmation modal; the user can tick "Don't ask again" for the site |
-| `get_public_key`, `nip44_encrypt`                                                                        | No confirmation                           |
-| Kind 24242 (Blossom auth), 62 (request to vanish, with its own warning)                                  | Always a confirmation modal               |
-| Any event dated more than 5 minutes in the future                                                        | Refused                                   |
-| Kind 5 aimed (`a` tag) at an Evolustr vault or at another key's address (the signer's own records)       | Refused                                   |
-| An event whose `pubkey` is another identity than the active one                                          | Refused                                   |
+| Group | Create | Replace or delete |
+| ----- | ------ | ----------------- |
+| Posting | kinds 1, 6, 7, 16, 1111, 30023, 30818, 31922, 31923, 31925 | replacing this site's own posts; deleting (5) events this site signed |
+| Lists and app data | a new NIP-51 list, entries added to one, app data (30078) at a new address | removing entries or replacing app data this site wrote (the trust rule below) |
+| Private chats (NIP-17) | sealing (13); decrypting a seal or the message inside one; relay logins to the user's inbox relays (10050) | — |
+| Encrypted group chats (Marmot) | this device's key (450), key packages (443, 30443) | — |
+| Syncing your data | this app's Evolustr key, a first or additive update of its own vault, the decrypt that opens it | — |
+| Profile and contacts | a first profile, follow list or relay list (0, 3, 10002) | replacing a profile or follow list this site wrote |
+| Uploads | Blossom auth (24242) to upload, get or list; NIP-98 (27235) to known media hosts (nostr.build) | Blossom delete |
+| Logins | per host: relay logins (22242), and NIP-98 to any other host | — |
 
-**Private chats** ([#252](https://github.com/saintego/nostr-shard-signer/issues/252)): the permission is per site and identity, and Settings turns it off. The signer checks the decrypted text before the page gets it, so reading covers chat messages only; data the user encrypted to themselves, such as app keys, always asks. "Don't ask again" starts ticked only for an account used on one site.
+**Defaults.**
 
-**"Don't ask again" for a kind** ([#257](https://github.com/saintego/nostr-shard-signer/issues/257)): also per site and identity, listed in Settings, where it can be turned off. It starts ticked only for an account used on one site. It adds the kind to those the site may sign without asking, so the rules below for replaceable data still apply. With relay logins allowed, the site can log in to any relay as the user and read what that relay shows only to them.
+- **Posting** is allowed on every site until the user changes it; the avatar shows it (below).
+- **The account's own site** (where the identity was made, recorded in the account list, never claimed by a page): for a site-only account (the site's own `clientId`), everything is allowed: the site's owner can get the key anyway. For a global account, every group the site uses in its first week is allowed; after that a new group asks once there. Once another site uses the identity, the own site's **chats** and **Marmot** permissions ask once again ("This account is now also used on B. Keep letting A read all your private chats?"). The user can treat another site the same way from Settings, confirmed in the signer's own window. If the record of where it was made is missing, no site is own.
+- **Other sites:** nothing is set. Chats, Marmot and sync ask in the signer's popup; the chat question names the other sites that can read these chats.
 
-**Replaceable and addressable data** (lists, bookmarks, app data, kinds 10000–19999 and 30000–39999) is signed without asking only when the site may replace what's there ([#61](https://github.com/saintego/nostr-shard-signer/issues/61)):
+**Always asked, whatever the settings** (in the popup with shared sign-in): replacing or deleting what another site wrote (lists, app data, posts, another app's vault); changing where things go: replacing a relay list (10002, 10050, 10051), or creating a first one on a site that isn't own; a request to vanish (62); decrypts that are neither chat nor this app's vault; vault updates that drop or change a wrap; an identity whose key is also used elsewhere (exported, brought over), for replaceable data.
+
+**Refused:** events dated more than 5 minutes ahead; kind 5 aimed at an Evolustr vault or another key's address (the signer's own records); an event whose `pubkey` isn't the active identity.
+
+**Not grouped:** kinds the signer has no group for (zap requests 9734, NIP-29 moderation 9000–9020, channel messages 42, …) keep a question per kind, with "Don't ask again" for the kind on this site; `nip04_encrypt` asks; `get_public_key` and `nip44_encrypt` don't.
+
+**After three refusals in a row** for a group on a site, the next question's main button is "Stop asking this site" (Deny, changeable in Settings).
+
+**Seeing what happened.** The avatar's border turns while the signer signs or decrypts, and a badge counts what was approved without a question since the user last looked; a click opens **Activity**, which lists what this site signed (with "first at this address" for data it created) and a line per other site. Settings lists each group's level, the sites that can read the identity's chats, and the chat devices (450) the site added: those stay in the user's groups until another of their devices removes them.
+
+**Where it's kept.** With the global account, in its **grants store**: an Evolu owner `HKDF(root, "nostr-shard-signer/v1/grants")`, handed to every site with its grant, so each site's widget sees what other sites may do and the choices follow the user to other devices. It also holds the trust rule's records (below) and the Activity log (the last 200 requests per site). A copy of one site's storage therefore also shows the account's other sites and their permissions. Site-only accounts keep them on the device, in that site's storage.
+
+**Advanced mode** (Settings, per site): every request asks unless "Don't ask again" was ticked for its kind, with the per-kind settings, as before #272.
+
+**Extensions, bunkers and NIP-46.** With an extension or a bunker (Amber, nsecBunker…), the bridge calls the user's own signer, whose rules apply (D20): none of this applies. The signer itself answers pages only through `window.nostr`; it doesn't serve NIP-46 connections.
+
+**The trust rule: replaceable and addressable data** (lists, bookmarks, app data, kinds 10000–19999 and 30000–39999) counts as this site's own, and goes by its group, only when the site may replace what's there ([#61](https://github.com/saintego/nostr-shard-signer/issues/61)); otherwise it asks:
 
 - nothing exists yet at that address, or the event now on the relays (the signer's and the user's NIP-65 write relays) is the one this site signed last; if the relays don't answer, it asks;
 - lists (NIP-51) may only add entries, or remove entries this site added itself (an entry already in the list doesn't count); private entries are decrypted and compared, and it asks if they can't be;

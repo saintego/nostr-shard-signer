@@ -256,6 +256,8 @@ export function useSharedSignIn({
   );
 
   return {
+    /** This site's grant (#272: its grants key and own-site marks), when signed in with it. */
+    grant: session?.cache ?? null,
     restore,
     openSheet,
     startWith,

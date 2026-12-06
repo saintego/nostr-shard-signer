@@ -9,8 +9,10 @@
 // Same pattern as src/lib/passkeyPopup.ts: the popup only serves its opener,
 // and only when the opener is this same origin.
 
-import type { EvolustrAnswer, EvolustrPrompt } from '../types';
+import type { EvolustrAnswer, EvolustrPrompt, GroupQuestion } from '../types';
 import type { BackupMethod } from './backup';
+import type { GroupAskReason } from './groupRule';
+import type { GrantTarget } from './groups';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
 import type { RememberRequest } from './remember';
 
@@ -25,13 +27,33 @@ export type ConfirmPopupRequest =
       params: string[];
       ownPubkey?: string;
       remember?: RememberRequest;
+      /** Permission groups (#272): the request's group, a question for it, why it asks. */
+      target?: GrantTarget;
+      question?: GroupQuestion;
+      reason?: GroupAskReason;
+      stopAsking?: boolean;
     }
   | { kind: 'evolustr'; origin: string; prompt: EvolustrPrompt }
+  /** "Treat this site like my account's own site" (#272): only confirmed here. */
+  | { kind: 'own-site'; origin: string }
   /** Key export; `privateKeyHex` lets the popup encrypt a backup itself. */
   | { kind: 'export'; nsecStr: string; npubStr: string; privateKeyHex: string; shared: boolean };
 
-/** `approve-always`: approve, and don't ask again for requests like it (lib/remember.ts). */
-export type ConfirmPopupAnswer = 'approve' | 'approve-always' | 'reject' | EvolustrAnswer | 'done';
+/**
+ * `approve-always`: approve, and don't ask again for requests like it
+ * (lib/remember.ts). `*-group`: a group question's answer, `stop-asking`: Deny
+ * after refusals (#272).
+ */
+export type ConfirmPopupAnswer =
+  | 'approve'
+  | 'approve-always'
+  | 'reject'
+  | 'allow-group'
+  | 'ask-group'
+  | 'deny-group'
+  | 'stop-asking'
+  | EvolustrAnswer
+  | 'done';
 
 /** Sent while the popup stays open (key export). */
 export type ConfirmPopupEvent = { backedUp: BackupMethod };

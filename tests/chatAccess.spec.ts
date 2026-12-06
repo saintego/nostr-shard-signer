@@ -76,16 +76,14 @@ test.describe('in the widget', () => {
     const reviewOpened = page.waitForEvent('popup');
     await signer.getByRole('button', { name: /^Review this request/ }).click();
     const review = await reviewOpened;
+    // The chats group's question (#272), in the popup: this isn't the account's own site.
     await expect(review.getByRole('heading')).toHaveText(
-      'Let localhost:4173 read and send your private chats?'
+      'Let localhost:4173 read all your private chats, also those from other sites, and send messages as you to anyone?'
     );
-    const remember = review.getByRole('checkbox');
-    await expect(remember).not.toBeChecked(); // the account works on several sites
-    await remember.check();
     await Promise.all([
       review.waitForEvent('close'),
       review
-        .getByRole('button', { name: 'Approve' })
+        .getByRole('button', { name: 'Allow', exact: true })
         .click()
         .catch(() => {}),
     ]);

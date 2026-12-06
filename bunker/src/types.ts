@@ -1,3 +1,5 @@
+import type { GroupAskReason } from './lib/groupRule';
+import type { GrantTarget } from './lib/groups';
 import type { RememberRequest } from './lib/remember';
 
 export interface UserProfile {
@@ -39,10 +41,35 @@ export interface PendingConfirmation {
   evolustr?: EvolustrPrompt;
   /** Set when the prompt offers "don't ask again" (#252, #257). */
   remember?: RememberRequest;
+  /** The identity asked (#272: answers are kept per identity). */
+  pubkey?: string;
+  /** The request's group (#272): set to Ask, or asked about with `question`. */
+  target?: GrantTarget;
+  /** A question for the group: Allow, Ask each time or Deny (#272). */
+  question?: GroupQuestion;
+  /** Why the request asks on its own whatever the settings say (#272 section 4). */
+  reason?: GroupAskReason;
+  /** Shown in the signer's popup, where the page can't cover it (#62). */
+  popup?: boolean;
+  /** Refused several times in a row: the main button is "Stop asking this site" (#272 C). */
+  stopAsking?: boolean;
   /** How many more confirmations wait behind this one. */
   waiting?: number;
   /** Counts prompts, so each one mounts fresh (its click guard starts over, #62). */
   seq?: number;
+}
+
+/** A question for a group (#272). The page supplies none of its text. */
+export interface GroupQuestion {
+  /**
+   * The account's own site, asked again because another site now uses the
+   * identity: "This account is now also used on B. Keep letting A…?"
+   */
+  readonly reconfirm: boolean;
+  /** Other sites that use the identity (hosts). */
+  readonly otherSites: readonly string[];
+  /** Other sites that may read the identity's private chats ("Site A can also read these chats"). */
+  readonly alsoReading: readonly string[];
 }
 
 export type ViewName =

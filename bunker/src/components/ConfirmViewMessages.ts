@@ -3,6 +3,7 @@ import { defineMessages } from '../lib/i18n';
 
 export const confirmViewMessages = defineMessages('confirmView', {
   asks: '{site} asks:',
+  asksPrefix: 'Asking:',
   details: 'Show details',
   reject: 'Reject',
   approve: 'Approve',

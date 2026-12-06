@@ -17,10 +17,23 @@ export interface GrantedIdentity {
    * replaceable data and lists then ask.
    */
   readonly usedElsewhere?: true;
+  /**
+   * The identity was created on this site (the global list's `createdOn`,
+   * #272): the account's own site, which asks less. Never from the page.
+   */
+  readonly own?: true;
+  /** It was also paired with another site when the grant was made (#272). */
+  readonly pairedElsewhere?: true;
 }
 
 export interface SiteGrant {
   readonly storeKey: string;
+  /**
+   * The grants store's Evolu owner secret, HKDF(root, grants) (#272): every
+   * site's permissions and records, so the widget can tell what other sites
+   * may do. Missing in caches made before it.
+   */
+  readonly grantsKey?: string;
   readonly identities: readonly GrantedIdentity[];
   /** Pubkey of the identity the site uses now (D14). */
   readonly active: string;
@@ -38,6 +51,8 @@ function parseIdentity(value: unknown): GrantedIdentity | null {
     pubkey: v.pubkey,
     label,
     ...(v.usedElsewhere === true ? { usedElsewhere: true as const } : {}),
+    ...(v.own === true ? { own: true as const } : {}),
+    ...(v.pairedElsewhere === true ? { pairedElsewhere: true as const } : {}),
   };
 }
 
@@ -51,7 +66,12 @@ export function parseSiteGrant(value: unknown): SiteGrant | null {
   const ok = identities as GrantedIdentity[];
   if (new Set(ok.map((i) => i.pubkey)).size !== ok.length || !ok.some((i) => i.pubkey === v.active))
     return null;
-  return { storeKey: v.storeKey, identities: ok, active: v.active };
+  return {
+    storeKey: v.storeKey,
+    ...(isHex64(v.grantsKey) ? { grantsKey: v.grantsKey } : {}),
+    identities: ok,
+    active: v.active,
+  };
 }
 
 /** The active identity of a grant. */

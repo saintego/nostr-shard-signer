@@ -25,6 +25,11 @@ export const evolustrSettingsMessages = defineMessages('evolustrSettings', {
   // A relay that keeps refusing blocks a first setup (#177). {relays}: their addresses.
   relaysSilent:
     '{relays} didn’t answer. Remove it from your relays in Settings, or try again later.',
+  relayAsksLogin: '{relay} didn’t answer (it asks for a login).',
+  relayRestricted: '{relay} didn’t answer (it serves only some users).',
+  relayBusy: '{relay} didn’t answer (it’s busy).',
+  relayNoAnswer: '{relay} didn’t answer.',
+  relaysWhatToDo: 'Remove it from your relays in Settings, or try again later.',
   addAnotherPasskey: 'Add another passkey',
   appsHint: 'Apps you allowed on this site (forgetting one makes it ask again):',
   forget: 'Forget',

@@ -6,7 +6,7 @@
 
 import { npubEncode, nsecEncode } from 'nostr-tools/nip19';
 import { getPublicKey } from 'nostr-tools/pure';
-import { deriveIdentity, deriveRoot, deriveStoreKey } from './derive';
+import { deriveGrantsKey, deriveIdentity, deriveRoot, deriveStoreKey } from './derive';
 import type { SiteGrant } from './siteGrant';
 import type { KeyMaterial } from './web3auth';
 
@@ -33,12 +33,17 @@ export async function sharedIdentity(login: KeyMaterial, index = 0): Promise<Key
   }
 }
 
-/** An identity to hand a site: derived (by index) and its label. */
 /** An identity to hand a site: derived (by index) or stored (D9: its key), and its label. */
 export type ChosenIdentity = (
   | { readonly index: number; readonly label: string | null }
   | { readonly storedKey: string; readonly label: string | null }
-) & { readonly usedElsewhere?: boolean };
+) & {
+  readonly usedElsewhere?: boolean;
+  /** Created on this site (#272). */
+  readonly own?: boolean;
+  /** Also paired with another site (#272). */
+  readonly pairedElsewhere?: boolean;
+};
 
 const hexToBytes = (h: string) =>
   Uint8Array.from(h.match(/../g) ?? [], (x) => Number.parseInt(x, 16));
@@ -50,7 +55,11 @@ const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2,
  * not wiped here.
  */
 /** The grant's "used elsewhere" flag, only when set (D13). */
-const elsewhere = (c: ChosenIdentity) => (c.usedElsewhere ? { usedElsewhere: true as const } : {});
+const elsewhere = (c: ChosenIdentity) => ({
+  ...(c.usedElsewhere ? { usedElsewhere: true as const } : {}),
+  ...(c.own ? { own: true as const } : {}),
+  ...(c.pairedElsewhere ? { pairedElsewhere: true as const } : {}),
+});
 
 export async function grantFromRoot(
   root: Uint8Array,
@@ -81,12 +90,15 @@ export async function grantFromRoot(
     key.fill(0);
   }
   const storeKey = await deriveStoreKey(root, site);
+  const grantsKey = await deriveGrantsKey(root);
   const grant = {
     storeKey: toHex(storeKey),
+    grantsKey: toHex(grantsKey),
     identities: granted,
     active: activePubkey ?? (granted[0]?.pubkey as string),
   };
   storeKey.fill(0);
+  grantsKey.fill(0);
   if (!granted.some((g) => g.pubkey === grant.active))
     throw new Error('The active identity is not among them');
   return grant;

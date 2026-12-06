@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { SetView } from '../hookTypes';
 import { safariNoticeDue } from '../lib/safariNotice';
 import type { KeyInfo, UserProfile, ViewName } from '../types';
 import type { useConfirmations } from '../useConfirmations';
 import type { useEvolustr } from '../useEvolustr';
+import type { Grants } from '../useGrants';
 import type { useKeyBackup } from '../useKeyBackup';
 import type { useSignerSettings } from '../useSignerSettings';
 import type { useSignerTab } from '../useSignerTab';
@@ -31,6 +32,10 @@ interface Props {
   readonly settings: ReturnType<typeof useSignerSettings>;
   readonly backup: ReturnType<typeof useKeyBackup>;
   readonly evolustr: ReturnType<typeof useEvolustr>;
+  /** Permission groups for this site (#272). */
+  readonly grants: Grants;
+  /** Signing or decrypting now: the avatar shows it. */
+  readonly signing: boolean;
   readonly signerTab: ReturnType<typeof useSignerTab>;
   readonly identitySection?: ReactNode;
   readonly onBackUp?: () => void;
@@ -53,12 +58,16 @@ export function SignedInView({
   settings,
   backup,
   evolustr,
+  grants,
+  signing,
   signerTab,
   identitySection,
   onBackUp,
   onSaveProfile,
   onLogout,
 }: Props) {
+  // The badge's click opens Activity (#272).
+  const [openAt, setOpenAt] = useState<'account' | 'activity'>('account');
   if (view === 'confirm' && confirmations.pendingConf)
     return (
       <ConfirmationView
@@ -103,6 +112,9 @@ export function SignedInView({
         onLogout={onLogout}
         onRelaysChange={settings.handleRelaysChange}
         onAutoApproveChange={settings.handleAutoApproveChange}
+        grants={grants}
+        popupPrompts={popupPrompts}
+        initialTab={openAt}
         onClose={() => setView('avatar')}
         onOpenTab={signerTab.open}
         identitySection={identitySection}
@@ -129,7 +141,13 @@ export function SignedInView({
     <AvatarView
       avatarUrl={avatarUrl}
       attention={backup.backupAsk || (holdsKey && safariNoticeDue())}
-      onClick={() => setView('profile')}
+      unseen={holdsKey ? grants.unseen : 0}
+      signing={signing}
+      onClick={() => {
+        setOpenAt(holdsKey && grants.unseen > 0 ? 'activity' : 'account');
+        grants.markSeen();
+        setView('profile');
+      }}
     />
   );
 }
