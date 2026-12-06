@@ -15,6 +15,17 @@ const text = (m: GroupMessages, key: string, values: Record<string, string>) =>
 export const groupName = (target: GrantTarget, m: GroupMessages): string =>
   format(m[target.group as GroupId & Key], { host: target.host ?? '' });
 
+/**
+ * A request that asks only because its group is on "Ask each time" (#279): it
+ * has a group and no reason of its own. Its prompt also offers Allow for the
+ * whole group. Requests that always ask have no group, so Allow never covers them.
+ */
+export const offersAllowAll = (c: {
+  readonly target?: GrantTarget;
+  readonly reason?: unknown;
+  readonly question?: unknown;
+}): c is { readonly target: GrantTarget } => !!c.target && !c.reason && !c.question;
+
 export interface QuestionText {
   readonly title: string;
   readonly summary: string;

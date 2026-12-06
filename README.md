@@ -951,6 +951,8 @@ The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an e
 
 **After three refusals in a row** for a group on a site, the next question's main button is "Stop asking this site" (Deny, changeable in Settings).
 
+**After "Ask each time"**, each request of the group asks on its own, with a secondary "Allow all: {group}" that sets the group to Allow and lets the waiting requests of that group through ([#279](https://github.com/saintego/nostr-shard-signer/issues/279)). Requests that always ask don't offer it.
+
 **Seeing what happened.** The avatar's border turns while the signer signs or decrypts, and a badge counts what was approved without a question since the user last looked; a click opens **Activity**, which lists what this site signed (with "first at this address" for data it created) and a line per other site. Settings lists each group's level, the sites that can read the identity's chats, and the chat devices (450) the site added: those stay in the user's groups until another of their devices removes them.
 
 **Where it's kept.** With the global account, in its **grants store**: an Evolu owner `HKDF(root, "nostr-shard-signer/v1/grants")`, handed to every site with its grant, so each site's widget sees what other sites may do and the choices follow the user to other devices. It also holds the trust rule's records (below) and the Activity log (the last 200 requests per site). A copy of one site's storage therefore also shows the account's other sites and their permissions. Site-only accounts keep them on the device, in that site's storage.
