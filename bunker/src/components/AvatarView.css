@@ -1,4 +1,4 @@
-/* AvatarView: the signed-in widget's avatar, its dot, badge and signing ring (#272). */
+/* AvatarView: the signed-in widget's avatar, its dots and signing ring (#272). */
 #view-avatar {
   position: relative;
   width: 48px;
@@ -29,17 +29,14 @@
   object-fit: cover;
 }
 /* Approved without a question since the user last looked (#272): fits in the 48px widget. */
-.avatar-badge {
+.avatar-new {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  min-width: 18px;
-  padding: 0 var(--np-space-1);
-  font-size: var(--np-text-xs);
-  line-height: 1.4;
-  justify-content: center;
+  right: 1px;
+  bottom: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--np-radius-full);
   background: var(--np-color-primary);
-  color: var(--np-color-on-primary);
   border: 2px solid var(--np-color-surface);
 }
 /* The signer is signing or decrypting: the border turns. */

@@ -164,3 +164,33 @@ export function grantsOf(
 export function nextRefusals(count: number | undefined, refused: boolean): number {
   return refused ? (count ?? 0) + 1 : 0;
 }
+
+/** What `firstUseSince` reads from an Activity row. */
+export interface ActivityFacts {
+  readonly site: string;
+  readonly pubkey: string;
+  /** ISO date. */
+  readonly at: string;
+  readonly silent: boolean;
+  readonly group: string | null;
+}
+
+/**
+ * Whether a grant was first used without a question on this site after `seen`
+ * (ISO date, '' for never): the avatar's dot (#272). Later uses of the same
+ * grant don't count, so a busy site doesn't keep it lit.
+ */
+export function firstUseSince(
+  activity: readonly ActivityFacts[],
+  site: string,
+  pubkey: string,
+  seen: string
+): boolean {
+  const first = new Map<string, string>();
+  for (const a of activity) {
+    if (a.site !== site || a.pubkey !== pubkey || !a.silent || !a.group) continue;
+    const had = first.get(a.group);
+    if (had === undefined || a.at < had) first.set(a.group, a.at);
+  }
+  return [...first.values()].some((at) => at > seen);
+}

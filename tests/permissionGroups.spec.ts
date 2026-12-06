@@ -21,6 +21,7 @@ import { hostTarget, levelTarget, parseGrantKey } from '../bunker/src/lib/groups
 import {
   type AccountContext,
   accessVerdict,
+  firstUseSince,
   type GrantRow,
   LEARNING_MS,
   sitesWithChats,
@@ -281,6 +282,31 @@ test.describe('what each site may do', () => {
     expect(accessVerdict(chats, row('allow'), global(), now, true).action).toBe('sign');
     expect(accessVerdict(chats, row('ask'), global(), now, true).action).toBe('ask-request');
     expect(accessVerdict(chats, row('deny'), global(), now, true).action).toBe('refuse');
+  });
+
+  test('the avatar’s dot: a grant’s first use without a question, not every use', () => {
+    const use = (at: string, group: string | null, silent = true) => ({
+      site: 'https://b.example',
+      pubkey: 'pk',
+      at,
+      silent,
+      group,
+    });
+    const posts = [
+      use('2026-01-01T00:00:00Z', 'posting:create'),
+      use('2026-01-02T00:00:00Z', 'posting:create'),
+    ];
+    const site = 'https://b.example';
+    expect(firstUseSince(posts, site, 'pk', '')).toBe(true);
+    // Looked after the first post: more posts don't light it again.
+    expect(firstUseSince(posts, site, 'pk', '2026-01-01T12:00:00Z')).toBe(false);
+    // A new grant used for the first time does.
+    const upload = [...posts, use('2026-01-03T00:00:00Z', 'uploads:create')];
+    expect(firstUseSince(upload, site, 'pk', '2026-01-01T12:00:00Z')).toBe(true);
+    // Questions the user answered, and other sites, don't count.
+    const asked = [...posts, use('2026-01-03T00:00:00Z', null, false)];
+    expect(firstUseSince(asked, site, 'pk', '2026-01-01T12:00:00Z')).toBe(false);
+    expect(firstUseSince(posts, 'https://c.example', 'pk', '')).toBe(false);
   });
 
   test('“Site A can also read these chats”', () => {

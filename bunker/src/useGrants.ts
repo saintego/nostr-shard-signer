@@ -9,6 +9,7 @@ import {
   type AccountContext,
   accessVerdict,
   findGrant,
+  firstUseSince,
   type GrantRow,
   otherSitesOf,
   sitesWithChats,
@@ -78,8 +79,11 @@ export interface Grants {
   readonly log: (row: Omit<ActivityRow, 'id' | 'site'>) => void;
   /** Events this site signed (Activity), for deletions of its own posts. */
   readonly signedHere: (pubkey: string) => ReadonlySet<string>;
-  /** Approved without a question on this site since the user last looked. */
-  readonly unseen: number;
+  /**
+   * A grant was first used without a question on this site (not the account's
+   * own) since the user last looked: the avatar's dot.
+   */
+  readonly unseen: boolean;
   readonly markSeen: () => void;
   /** "Treat this site like the account's own" (#272): only from the signer's popup. */
   readonly markOwn: (pubkey: string, own: boolean) => void;
@@ -177,12 +181,10 @@ export function useGrants({ origin, keyInfo, external, grant, popupPrompts }: De
 
   const unseen = useMemo(
     () =>
-      pubkey
-        ? snapshot.activity.filter(
-            (a) => a.site === origin && a.pubkey === pubkey && a.silent && a.at > seen
-          ).length
-        : 0,
-    [snapshot, origin, pubkey, seen]
+      !!pubkey &&
+      !account(pubkey).own &&
+      firstUseSince(snapshot.activity, origin, pubkey, seen),
+    [account, snapshot, origin, pubkey, seen]
   );
 
   const grants: Grants = {

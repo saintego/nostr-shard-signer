@@ -58,7 +58,7 @@ interface Props {
   grants: Grants;
   /** Shared sign-in: sensitive choices go through the signer's popup. */
   popupPrompts?: boolean;
-  /** The tab to open at: Activity from the avatar's badge (#272). */
+  /** The tab to open at: Activity from the avatar's dot (#272). */
   initialTab?: (typeof TABS)[number];
 }
 

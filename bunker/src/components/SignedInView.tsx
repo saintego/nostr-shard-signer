@@ -66,7 +66,7 @@ export function SignedInView({
   onSaveProfile,
   onLogout,
 }: Props) {
-  // The badge's click opens Activity (#272).
+  // With the dot, the avatar's click opens Activity (#272).
   const [openAt, setOpenAt] = useState<'account' | 'activity'>('account');
   if (view === 'confirm' && confirmations.pendingConf)
     return (
@@ -141,10 +141,10 @@ export function SignedInView({
     <AvatarView
       avatarUrl={avatarUrl}
       attention={backup.backupAsk || (holdsKey && safariNoticeDue())}
-      unseen={holdsKey ? grants.unseen : 0}
+      unseen={holdsKey && grants.unseen}
       signing={signing}
       onClick={() => {
-        setOpenAt(holdsKey && grants.unseen > 0 ? 'activity' : 'account');
+        setOpenAt(holdsKey && grants.unseen ? 'activity' : 'account');
         grants.markSeen();
         setView('profile');
       }}
