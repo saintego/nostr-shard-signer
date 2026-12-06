@@ -6,6 +6,7 @@
 //   marker key    = HKDF(root, "nostr-shard-signer/v1/site-marker/" + canonical origin)
 //   store key     = HKDF(root, "nostr-shard-signer/v1/site-store/" + canonical origin)
 //   global store  = HKDF(root, "nostr-shard-signer/v1/global-store")  (the global list's Evolu owner, D11)
+//   grants store  = HKDF(root, "nostr-shard-signer/v1/grants")  (every site's permissions, #272)
 //   counter, config, backup keys: HKDF(root, "nostr-shard-signer/v1/<name>")
 //   envelope, envelope-owner, pointer-d = HKDF(linked login key, "…/v1/<name>"); pointer key the same with /retry  (D25)
 //   marker address = HKDF(site login key, "nostr-shard-signer/v1/marker-address/" + canonical origin)  (D7)
@@ -45,6 +46,7 @@ export const labels = {
   siteStore: (origin: string) => `${LABEL_PREFIX}site-store/${canonicalOrigin(origin)}`,
   markerAddress: (origin: string) => `${LABEL_PREFIX}marker-address/${canonicalOrigin(origin)}`,
   globalStore: `${LABEL_PREFIX}global-store`,
+  grants: `${LABEL_PREFIX}grants`,
   envelope: `${LABEL_PREFIX}envelope`,
   envelopeOwner: `${LABEL_PREFIX}envelope-owner`,
   pointer: `${LABEL_PREFIX}pointer`,
@@ -108,6 +110,12 @@ export const deriveMarkerAddress = async (siteLoginKey: Uint8Array, origin: stri
     x.toString(16).padStart(2, '0')
   ).join('');
 export const deriveGlobalStoreKey = (root: Uint8Array) => hkdf(root, labels.globalStore);
+/**
+ * Evolu owner secret of the grants store (#272): what each site may do, which
+ * sites use which identity, the trust rule's records and the Activity log.
+ * Handed to every site with its grant; never the root.
+ */
+export const deriveGrantsKey = (root: Uint8Array) => hkdf(root, labels.grants);
 
 // A linked sign-in (D25, #98): keys from that login's own key, never from the root.
 /** AES-GCM key of the envelope (the root, or a restricted link's identities). */

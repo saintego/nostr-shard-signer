@@ -2,10 +2,13 @@ import { useState } from 'react';
 import type { PendingConfirmation } from '../types';
 import { describeRequest, kindLabel } from '../lib/approval';
 import { approvalMessages } from '../lib/approvalMessages';
+import { groupMessages } from '../lib/groupMessages';
+import { groupName, reasonText } from '../lib/groupText';
 import { format } from '../lib/i18n';
 import { useMessages } from '../lib/useMessages';
 import { confirmViewMessages } from './ConfirmViewMessages';
 import { GuardedButton } from './GuardedButton';
+import { RequestDetails } from './RequestDetails';
 
 interface Props {
   confirmation: PendingConfirmation;
@@ -16,25 +19,24 @@ interface Props {
   /** `always`: the user ticked "don't ask again" (lib/remember.ts). */
   onApprove: (always: boolean) => void;
   onReject: () => void;
+  /** "Stop asking this site" after refusals in a row (#272): Deny for the request's group. */
+  onStopAsking?: () => void;
 }
 
-export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReject }: Props) {
-  const { method, params, remember, waiting = 0 } = confirmation;
+export function ConfirmView({
+  confirmation,
+  origin,
+  ownPubkey,
+  onApprove,
+  onReject,
+  onStopAsking,
+}: Props) {
+  const { method, params, remember, target, reason, stopAsking, waiting = 0 } = confirmation;
+  const gm = useMessages(groupMessages);
   const m = useMessages(confirmViewMessages);
   const requestText = useMessages(approvalMessages);
   const [always, setAlways] = useState(remember?.preselected ?? false);
   const isChat = remember?.what === 'chats';
-
-  let detail: string;
-  try {
-    if (method === 'sign_event') {
-      detail = JSON.stringify(JSON.parse(params[0]), null, 2);
-    } else {
-      detail = `Method: ${method}\n\nParams:\n${JSON.stringify(params, null, 2)}`;
-    }
-  } catch (_) {
-    detail = `Method: ${method}`;
-  }
 
   let site = origin;
   try {
@@ -48,16 +50,18 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
       }
     : describeRequest(method, params, { ownPubkey, site }, requestText);
 
+  // Permission groups (#272): which group it belongs to, and why it asks on its own.
+  const why = reasonText(reason, site, gm);
+  const stop = stopAsking && target && onStopAsking;
   return (
     <div id="view-confirm" className="view active">
       <p className="np-hint">{format(m.asks, { site })}</p>
+      {target && <span className="np-chip confirm-group">{groupName(target, gm)}</span>}
       <h3>{title}</h3>
       {summary && <p className="confirm-summary">{summary}</p>}
       {warning && <p className="np-message np-warning">⚠️&ensp;{warning}</p>}
-      <details className="confirm-details">
-        <summary>{m.details}</summary>
-        <pre id="confirm-detail">{detail}</pre>
-      </details>
+      {why && why !== warning && <p className="np-message np-warning">{why}</p>}
+      <RequestDetails method={method} params={params} />
       {remember && (
         <label className="np-checkbox">
           <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} />
@@ -67,11 +71,16 @@ export function ConfirmView({ confirmation, origin, ownPubkey, onApprove, onReje
         </label>
       )}
       <div className="confirm-actions">
+        {stop && (
+          <button type="button" className="np-button np-filled" onClick={onStopAsking}>
+            {gm.stop}
+          </button>
+        )}
         <button type="button" className="np-button np-outlined" onClick={onReject}>
           {m.reject}
         </button>
         <GuardedButton
-          className="np-button np-filled"
+          className={`np-button ${stop ? 'np-outlined' : 'np-filled'}`}
           onClick={() => onApprove(!!remember && always)}
         >
           {m.approve}

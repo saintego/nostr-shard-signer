@@ -47,36 +47,7 @@ body {
   font-size: var(--np-text-lg);
 }
 
-/* ── Avatar ── */
-#view-avatar {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  cursor: pointer;
-  justify-content: center;
-  outline: none;
-}
-#view-avatar:focus-visible {
-  box-shadow: var(--np-focus-ring);
-  border-radius: var(--np-radius-full);
-}
-.avatar-dot {
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--np-radius-full);
-  background: var(--np-color-warning);
-  border: 2px solid var(--np-color-surface);
-}
-#avatar-img {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--np-radius-full);
-  border: 2px solid var(--np-color-primary);
-  object-fit: cover;
-}
+/* ── Avatar: AvatarView.css ── */
 
 /* ── Cards: profile, export, prompts ── */
 .modal-view,

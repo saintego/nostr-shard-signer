@@ -1,0 +1,24 @@
+/* GrantsSetting (#272): groups, their levels and Allow / Ask / Deny. Layout only. */
+.grants-setting .grant-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--np-space-1);
+  padding-top: var(--np-space-2);
+}
+.grants-setting h5 {
+  margin: 0;
+  font-size: var(--np-text-md);
+  font-weight: 600;
+}
+.grant-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--np-space-2);
+}
+.grant-level {
+  min-width: 7em;
+  font-size: var(--np-text-sm);
+  color: var(--np-color-on-surface-variant);
+  overflow-wrap: anywhere;
+}

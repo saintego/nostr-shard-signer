@@ -63,10 +63,11 @@ declare global {
     /** Returns the user's public key as 64-char lowercase hex (not npub). */
     getPublicKey(): Promise<string>;
     /**
-     * Signs an event. With Web3Auth login, ordinary public content (kinds 1, 7,
-     * 1111, 30818, 10003, 30003, 31922, 31923, 30078 except Evolustr data keys,
-     * and 27235 for nostr.build) is auto-approved by default and other kinds show a confirmation prompt
-     * inside the signer (extensions and bunkers apply their own rules). Rejects
+     * Signs an event. With Web3Auth login, the signer asks once per permission
+     * group and site (posting, lists, chats, sync, profile, uploads, logins…):
+     * Allow, Ask each time or Deny. Posting is allowed by default; a denied group
+     * rejects with `Refused: not allowed on this site` (extensions and bunkers
+     * apply their own rules). Rejects
      * after 30 s without an answer from the signer; a call waiting on the user's
      * confirmation waits until they answer.
      */

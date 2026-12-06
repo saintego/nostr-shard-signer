@@ -27,6 +27,17 @@ export interface ConsentDeps {
   readonly signer: () => EvolustrSigner;
   readonly ask: (prompt: EvolustrPrompt) => Promise<EvolustrAnswer>;
   readonly onAllowed: (appId: string) => void;
+  /**
+   * The asking site's Sync group (#241, #272): Allow gives the app its key
+   * without a question when nothing else needs setting up, Deny refuses, and
+   * the answer to the prompt sets it.
+   */
+  readonly sync?: Ref<SyncGrant | null>;
+}
+
+export interface SyncGrant {
+  readonly access: () => 'allow' | 'deny' | undefined;
+  readonly set: (access: 'allow' | 'deny') => void;
 }
 
 function setCustody(d: ConsentDeps, custody: Custody): void {
@@ -68,9 +79,16 @@ async function protectWithPasskey(d: ConsentDeps): Promise<void> {
 }
 
 async function confirmAppKey(d: ConsentDeps, appId: string): Promise<boolean> {
+  const sync = d.sync?.current ?? null;
+  if (sync?.access() === 'deny') return false;
   const setup = await neededSetup(d);
   if (setup === 'none' && loadAllowedApps(d.pubkey).includes(appId)) return true;
+  if (setup === 'none' && sync?.access() === 'allow') {
+    d.onAllowed(appId);
+    return true;
+  }
   const answer = await d.ask({ kind: 'appKey', appId, setup, shared: d.shared });
+  sync?.set(answer === 'deny' ? 'deny' : 'allow');
   if (answer === 'deny') return false;
   if (answer === 'allow-sk') setCustody(d, 'sk');
   if (answer === 'allow-passkey') await protectWithPasskey(d);

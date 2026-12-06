@@ -4,6 +4,12 @@ import type { PostToParent, SecretKeyRef } from './hookTypes';
 import { chatRequest } from './lib/chatAccess'; // #252
 import { processRpc } from './lib/crypto';
 import { answerEvolustr, isEvolustrMethod } from './lib/evolustr';
+import { decideGroups } from './lib/groupCheck'; // #272
+import { legacyGrant } from './lib/groupLegacy';
+import { DENIED } from './lib/groupQueue';
+import { type GrantTarget, POPUP_GROUPS, POSTING_KINDS } from './lib/groups';
+import { needsTopLevelPrompt } from './lib/approval';
+import { accessVerdict } from './lib/grantsModel';
 import { kindRequest, loadRememberedKinds } from './lib/remember'; // #257
 import {
   type Decision,
@@ -13,9 +19,10 @@ import {
 } from './lib/trustCheck'; // the trust rule (#85)
 import type { AskReason } from './lib/trustRule';
 import { acceptedWnjPubkey } from './lib/wnjSession';
-import type { KeyInfo } from './types';
+import type { KeyInfo, PendingConfirmation } from './types';
 import type { useConfirmations } from './useConfirmations';
 import type { useEvolustr } from './useEvolustr';
+import type { Grants } from './useGrants';
 
 interface Deps {
   readonly parentOrigin: string;
@@ -28,6 +35,10 @@ interface Deps {
   readonly evolustr: Pick<ReturnType<typeof useEvolustr>, 'evolustrRef' | 'waitForEvolustr'>;
   readonly postToParent: PostToParent;
   readonly noteSignedEvent: (pubkey: string) => void;
+  /** Permission groups for this site (#272). */
+  readonly grants: Grants;
+  /** The signer is signing or decrypting (+1), or done (-1): the avatar shows it. */
+  readonly onSigning: (delta: number) => void;
   /** The user signed in with an extension or bunker on the page. */
   readonly onWnjSession: (pubkey: string) => void;
   readonly onWnjDisconnect: () => void;
@@ -46,6 +57,34 @@ interface SignedIn {
   readonly pubkey: string;
 }
 type Recorder = Decision['record'];
+
+/**
+ * Questions about this request alone that go to the popup (#62): chats,
+ * Marmot and sync on a site that isn't own, and what always did (decrypts,
+ * profile, follows, relay lists, deletions, vaults, seals).
+ */
+const needsPopup = ({ method, params }: PageRequest, own: boolean, target: GrantTarget) =>
+  (!own && POPUP_GROUPS.has(target.group)) || needsTopLevelPrompt(method, params);
+
+/** What Activity keeps of a request: the kind, the event's id, and public text only. */
+function activityOf(method: string, result: string) {
+  const at = new Date().toISOString();
+  if (method !== 'sign_event') return { at, method, kind: null, eventId: null, summary: null };
+  try {
+    const evt = JSON.parse(result) as { id?: unknown; kind?: unknown; content?: unknown };
+    const kind = typeof evt.kind === 'number' ? evt.kind : null;
+    const text = typeof evt.content === 'string' ? evt.content.replace(/\s+/g, ' ').trim() : '';
+    return {
+      at,
+      method,
+      kind,
+      eventId: typeof evt.id === 'string' ? evt.id : null,
+      summary: kind !== null && POSTING_KINDS.has(kind) && text ? text.slice(0, 80) : null,
+    };
+  } catch {
+    return { at, method, kind: null, eventId: null, summary: null };
+  }
+}
 
 /** A message object from the page that embeds the signer, and nobody else. */
 const isFromPage = (event: MessageEvent, parentOrigin: string): boolean =>
@@ -67,6 +106,8 @@ export function useSignerMessages({
   evolustr: { evolustrRef, waitForEvolustr },
   postToParent,
   noteSignedEvent,
+  grants,
+  onSigning,
   onWnjSession,
   onWnjDisconnect,
   onOpenLogin,
@@ -76,12 +117,39 @@ export function useSignerMessages({
   const handleMessageRef = useRef<(event: MessageEvent) => void>(() => {});
 
   useEffect(() => {
-    /** Signs or decrypts, answers the page, and records it for the trust rule. */
-    const run = async ({ id, method, params }: PageRequest, user: SignedIn, record?: Recorder) => {
-      const result = await processRpc(method, params, user.secretKey, user.pubkey);
-      postToParent({ id, result, error: null });
-      record?.(result);
-      if (method === 'sign_event') noteSignedEvent(user.pubkey);
+    /** Signs or decrypts, answers the page, records it for the trust rule and Activity. */
+    const run = async (
+      { id, method, params }: PageRequest,
+      user: SignedIn,
+      record?: Recorder,
+      seen: { readonly silent: boolean; readonly created?: boolean } = { silent: false }
+    ) => {
+      onSigning(1);
+      try {
+        const result = await processRpc(method, params, user.secretKey, user.pubkey);
+        postToParent({ id, result, error: null });
+        record?.(result);
+        if (method === 'sign_event') noteSignedEvent(user.pubkey);
+        grants.log({
+          pubkey: user.pubkey,
+          ...activityOf(method, result),
+          silent: seen.silent,
+          created: seen.created === true,
+        });
+      } finally {
+        onSigning(-1);
+      }
+    };
+
+    /** Queues a question (#272) and waits for the user's answer. */
+    const enqueue = async (
+      { id, method, params }: PageRequest,
+      extra: Partial<PendingConfirmation>
+    ) => {
+      if (confirmations.isFull())
+        throw new Error('Too many confirmations are waiting for the user');
+      postToParent({ type: 'CONFIRM_PENDING', requestId: id });
+      await confirmations.enqueue({ method, params, ...extra });
     };
 
     /** Queues the confirmation and waits for the user's answer. */
@@ -101,6 +169,74 @@ export function useSignerMessages({
       await confirmations.enqueue({ method, params, remember });
     };
 
+    /** A request whose group decides (#272): its setting for this site, or a question. */
+    const answerGrant = async (request: PageRequest, user: SignedIn, target: GrantTarget) => {
+      const account = grants.account(user.pubkey);
+      const verdict = accessVerdict(
+        target,
+        grants.row(user.pubkey, target.key) ?? legacyGrant(parentOrigin, user.pubkey, target),
+        account,
+        Date.now(),
+        popupPrompts
+      );
+      const sensitive = popupPrompts && needsPopup(request, account.own, target);
+      switch (verdict.action) {
+        case 'learn':
+          grants.setAccess(user.pubkey, target, 'allow', true);
+          return true;
+        case 'sign':
+          return true;
+        case 'refuse':
+          throw new Error(DENIED);
+        case 'ask-request':
+          await enqueue(request, { pubkey: user.pubkey, target, popup: sensitive });
+          return false;
+        case 'ask-group':
+          await enqueue(request, {
+            pubkey: user.pubkey,
+            target,
+            popup: verdict.popup || sensitive,
+            question: {
+              reconfirm: verdict.reconfirm,
+              otherSites: account.otherSites,
+              alsoReading: grants.alsoReading(user.pubkey),
+            },
+          });
+          return false;
+      }
+    };
+
+    /** Permission groups (#272): what the request is for decides. */
+    const answerGroups = async (request: PageRequest, user: SignedIn) => {
+      const account = grants.account(user.pubkey);
+      const { verdict, record, created } = await decideGroups(request.method, request.params, {
+        autoApproveKinds: new Set(),
+        pubkey: user.pubkey,
+        secretKey: user.secretKey,
+        relays: publishRelays,
+        origin: parentOrigin,
+        records: grants.records(user.pubkey),
+        own: account.own,
+        evolustr: evolustrRef.current,
+        signedHere: grants.signedHere(user.pubkey),
+      });
+      if (verdict.action === 'kind') return answerRequest(request, user); // a kind it doesn't know
+      /** Whether it runs without a question; throws when refused. */
+      const pass = async () => {
+        if (verdict.action === 'refuse') throw new Error(refusalMessage(verdict.reason));
+        if (verdict.action === 'grant') return answerGrant(request, user, verdict.target);
+        if (verdict.action !== 'ask') return true;
+        const popup = popupPrompts && verdict.popup;
+        await enqueue(request, { pubkey: user.pubkey, reason: verdict.reason, popup });
+        return false;
+      };
+      try {
+        await run(request, user, record, { silent: await pass(), created });
+      } catch (e) {
+        postToParent({ id: request.id, result: null, error: (e as Error).message });
+      }
+    };
+
     // The trust rule (#73 D13, #85): sign, ask, or refuse.
     const answerRequest = async (request: PageRequest, user: SignedIn) => {
       const { decision, record } = await decideRequest(request.method, request.params, {
@@ -112,12 +248,13 @@ export function useSignerMessages({
         secretKey: user.secretKey,
         relays: publishRelays,
         origin: parentOrigin,
+        records: grants.records(user.pubkey),
       });
       // Always reply to the parent, even if the user rejects.
       try {
         if (decision.action === 'refuse') throw new Error(refusalMessage(decision.reason));
         if (decision.action === 'ask') await ask(request, user, decision.reason);
-        await run(request, user, record);
+        await run(request, user, record, { silent: decision.action === 'sign' });
       } catch (e) {
         postToParent({ id: request.id, result: null, error: (e as Error).message });
       }
@@ -160,10 +297,17 @@ export function useSignerMessages({
       if (typeof method !== 'string') return;
       const request: PageRequest = { id, method, params };
       if (isEvolustrMethod(method)) return answerEvolustrRequest(request, event.origin);
+      answerSigned(request);
+    };
+
+    /** A request to sign or decrypt with the key the signer holds. */
+    const answerSigned = (request: PageRequest) => {
       const secretKey = privateKeyRef.current;
-      if (secretKey && keyInfo)
-        return answerRequest(request, { secretKey, pubkey: keyInfo.publicKeyHex });
-      postToParent({ id, error: 'Not authenticated', result: null });
+      if (!secretKey || !keyInfo)
+        return postToParent({ id: request.id, error: 'Not authenticated', result: null });
+      const user = { secretKey, pubkey: keyInfo.publicKeyHex };
+      // Advanced mode (#272 section 5): today's question per kind.
+      return grants.advanced ? answerRequest(request, user) : answerGroups(request, user);
     };
   });
 

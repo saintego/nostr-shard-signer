@@ -1,11 +1,18 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { serveConfirmPopup, type ServedRequest } from '../lib/confirmPopup';
+import {
+  type ConfirmPopupAnswer,
+  type ConfirmPopupRequest,
+  serveConfirmPopup,
+  type ServedRequest,
+} from '../lib/confirmPopup';
 import { ClickGuardContext } from '../lib/clickGuard';
 import { encryptKeyBackup } from '../lib/backup';
 import { hexToBytes } from '../lib/hex';
 import { ConfirmView } from './ConfirmView';
 import { EvolustrPromptView } from './EvolustrPromptView';
+import { GroupQuestionView } from './GroupQuestionView';
 import { KeyExportView } from './KeyExportView';
+import { OwnSiteQuestion } from './OwnSiteQuestion';
 import { confirmPopupMessages } from './ConfirmPopupMessages';
 import { useMessages } from '../lib/useMessages';
 
@@ -54,19 +61,9 @@ export function ConfirmPopupView({
   } else {
     const { request, answer, event } = served;
     if (request.kind === 'rpc') {
-      content = (
-        <ConfirmView
-          confirmation={{
-            method: request.method,
-            params: request.params,
-            ...(request.remember ? { remember: request.remember } : {}),
-          }}
-          origin={request.origin}
-          {...(request.ownPubkey ? { ownPubkey: request.ownPubkey } : {})}
-          onApprove={(always) => answer(always ? 'approve-always' : 'approve')}
-          onReject={() => answer('reject')}
-        />
-      );
+      content = <RpcRequest request={request} answer={answer} />;
+    } else if (request.kind === 'own-site') {
+      content = <OwnSiteQuestion origin={request.origin} onAnswer={answer} />;
     } else if (request.kind === 'evolustr') {
       content = (
         <EvolustrPromptView
@@ -94,5 +91,49 @@ export function ConfirmPopupView({
     <ClickGuardContext.Provider value={false}>
       <div className="popup-view">{content}</div>
     </ClickGuardContext.Provider>
+  );
+}
+
+type RpcPopupRequest = Extract<ConfirmPopupRequest, { kind: 'rpc' }>;
+
+/** A request to sign or decrypt: a group's question (#272), or the request itself. */
+function RpcRequest({
+  request,
+  answer,
+}: {
+  readonly request: RpcPopupRequest;
+  readonly answer: (a: ConfirmPopupAnswer) => void;
+}) {
+  const { target, question } = request;
+  if (target && question)
+    return (
+      <GroupQuestionView
+        confirmation={{
+          method: request.method,
+          params: request.params,
+          target,
+          question,
+          ...(request.stopAsking ? { stopAsking: true } : {}),
+        }}
+        origin={request.origin}
+        onAnswer={(a) => answer(a === 'stop' ? 'stop-asking' : `${a}-group`)}
+      />
+    );
+  return (
+    <ConfirmView
+      confirmation={{
+        method: request.method,
+        params: request.params,
+        ...(request.remember ? { remember: request.remember } : {}),
+        ...(target ? { target } : {}),
+        ...(request.reason ? { reason: request.reason } : {}),
+        ...(request.stopAsking ? { stopAsking: true } : {}),
+      }}
+      origin={request.origin}
+      {...(request.ownPubkey ? { ownPubkey: request.ownPubkey } : {})}
+      onApprove={(always) => answer(always ? 'approve-always' : 'approve')}
+      onReject={() => answer('reject')}
+      onStopAsking={() => answer('stop-asking')}
+    />
   );
 }

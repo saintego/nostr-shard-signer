@@ -94,6 +94,11 @@ export interface TrustContext {
   } | null;
   /** Seconds since 1970. */
   readonly now: number;
+  /**
+   * Permission groups (#272): the group layer (groupRule.ts) decides profile,
+   * follows, relay lists, deletions and logins, so they don't always ask here.
+   */
+  readonly groups?: boolean;
 }
 
 export const isReplaceable = (kind: number) =>
@@ -117,6 +122,20 @@ const removed = (before: readonly string[], after: readonly string[]) => {
   const kept = new Set(after);
   return before.filter((e) => !kept.has(e));
 };
+
+/**
+ * Whether a list change takes entries out, public or private (#272: the Replace
+ * or delete level); adding only is the Create level.
+ */
+export function removesEntries(
+  current: CurrentEvent | null | undefined,
+  next: SignRequest,
+  privateEntries?: TrustContext['privateEntries']
+): boolean {
+  if (!current) return false;
+  if (removed(listEntries(current.tags), listEntries(next.tags)).length > 0) return true;
+  return !!privateEntries && removed(privateEntries.before, privateEntries.after).length > 0;
+}
 
 /** Entries a request adds: not in the current list. Recorded as "added by this site". */
 export function addedEntries(
@@ -171,9 +190,10 @@ function fixedDecision(evt: SignRequest, ctx: TrustContext): TrustDecision | nul
   if (evt.created_at > ctx.now + FUTURE_SKEW_S) return { action: 'refuse', reason: 'future' };
   if (deletesProtected(evt, ctx)) return { action: 'refuse', reason: 'protected-delete' };
   if (evt.kind === VANISH_KIND) return { action: 'ask', reason: 'vanish' };
-  if (ALWAYS_ASK.has(evt.kind)) return { action: 'ask', reason: 'always' };
+  if (!ctx.groups && ALWAYS_ASK.has(evt.kind)) return { action: 'ask', reason: 'always' };
   if (ctx.isProtected) return { action: 'ask', reason: 'protected' };
-  if (evt.kind === 27235 && !ctx.isAllowedUpload) return { action: 'ask', reason: 'always' };
+  if (!ctx.groups && evt.kind === 27235 && !ctx.isAllowedUpload)
+    return { action: 'ask', reason: 'always' };
   const replaceable = isReplaceable(evt.kind) || isAddressable(evt.kind);
   if (replaceable && evt.tags.some((t) => t[0] === 'expiration'))
     return { action: 'ask', reason: 'expiration' };

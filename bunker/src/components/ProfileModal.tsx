@@ -8,9 +8,20 @@ import { OpenInTab } from './OpenInTab';
 import { profileModalMessages } from './ProfileModalMessages';
 import { ProfileTab } from './ProfileTab';
 import { SettingsTab } from './SettingsTab';
+import { ActivityTab } from './ActivityTab';
+import { activityMessages } from './ActivityMessages';
+import type { Grants } from '../useGrants';
 import { useProfileForm } from './useProfileForm';
 
-const TABS = ['account', 'profile', 'keys', 'settings'] as const;
+const hostOf = (origin: string) => {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return origin;
+  }
+};
+
+const TABS = ['account', 'profile', 'keys', 'settings', 'activity'] as const;
 
 interface Props {
   keyInfo: KeyInfo;
@@ -43,6 +54,12 @@ interface Props {
   identitySection?: ReactNode;
   /** The identity's profile is still being read from the relays. */
   profileLoading?: boolean;
+  /** Permission groups for this site (#272). */
+  grants: Grants;
+  /** Shared sign-in: sensitive choices go through the signer's popup. */
+  popupPrompts?: boolean;
+  /** The tab to open at: Activity from the avatar's badge (#272). */
+  initialTab?: (typeof TABS)[number];
 }
 
 export function ProfileModal({
@@ -67,9 +84,13 @@ export function ProfileModal({
   evolustrSection,
   identitySection,
   profileLoading = false,
+  grants,
+  popupPrompts = false,
+  initialTab = 'account',
 }: Props) {
   const m = useMessages(profileModalMessages);
-  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('account');
+  const am = useMessages(activityMessages);
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>(initialTab);
   const form = useProfileForm(profile, onSaveProfile);
   const [nsecVisible, setNsecVisible] = useState(false);
   const tabNames = {
@@ -77,6 +98,7 @@ export function ProfileModal({
     profile: m.tabProfile,
     keys: m.tabKeys,
     settings: m.tabSettings,
+    activity: am.tab,
   };
 
   return (
@@ -157,6 +179,16 @@ export function ProfileModal({
               onRelaysChange={onRelaysChange}
               onAutoApproveChange={onAutoApproveChange}
               evolustrSection={evolustrSection}
+              grants={grants}
+              popupPrompts={popupPrompts}
+            />
+          )}
+          {activeTab === 'activity' && (
+            <ActivityTab
+              origin={origin}
+              pubkey={keyInfo.publicKeyHex}
+              site={hostOf(origin)}
+              grants={grants}
             />
           )}
         </>

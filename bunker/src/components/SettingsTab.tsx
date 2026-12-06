@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import type { KeyInfo } from '../types';
 import { AutoApproveSetting } from './AutoApproveSetting';
 import { ChatAccessSetting } from './ChatAccessSetting';
+import { GrantsSetting } from './GrantsSetting';
+import type { Grants } from '../useGrants';
 import { PublishRelaysSetting } from './PublishRelaysSetting';
 import { TrustSetting } from './TrustSetting';
 
@@ -15,6 +17,9 @@ interface Props {
   readonly onAutoApproveChange: (kinds: Set<number>) => void;
   /** App data keys (Evolustr). */
   readonly evolustrSection?: ReactNode;
+  /** Permission groups for this site (#272). */
+  readonly grants: Grants;
+  readonly popupPrompts: boolean;
 }
 
 const hostOf = (origin: string): string => {
@@ -34,26 +39,42 @@ export function SettingsTab({
   onRelaysChange,
   onAutoApproveChange,
   evolustrSection,
+  grants,
+  popupPrompts,
 }: Props) {
   const site = hostOf(origin);
+  const pubkey = keyInfo.publicKeyHex;
   return (
     <div className="tab-content">
-      <AutoApproveSetting
-        key={`kinds-${keyInfo.publicKeyHex}`}
+      <GrantsSetting
+        key={`grants-${pubkey}`}
         origin={origin}
-        pubkey={keyInfo.publicKeyHex}
+        pubkey={pubkey}
         site={site}
-        autoApproveKinds={autoApproveKinds}
-        onChange={onAutoApproveChange}
+        grants={grants}
+        popupPrompts={popupPrompts}
       />
+      {/* Advanced mode (#272 section 5): the per-kind settings. */}
+      {grants.advanced && (
+        <AutoApproveSetting
+          key={`kinds-${keyInfo.publicKeyHex}`}
+          origin={origin}
+          pubkey={keyInfo.publicKeyHex}
+          site={site}
+          autoApproveKinds={autoApproveKinds}
+          onChange={onAutoApproveChange}
+        />
+      )}
 
       <TrustSetting key={keyInfo.publicKeyHex} pubkey={keyInfo.publicKeyHex} site={site} />
-      <ChatAccessSetting
-        key={`chat-${keyInfo.publicKeyHex}`}
-        origin={origin}
-        pubkey={keyInfo.publicKeyHex}
-        site={site}
-      />
+      {grants.advanced && (
+        <ChatAccessSetting
+          key={`chat-${keyInfo.publicKeyHex}`}
+          origin={origin}
+          pubkey={keyInfo.publicKeyHex}
+          site={site}
+        />
+      )}
 
       <PublishRelaysSetting relays={publishRelays} onChange={onRelaysChange} />
 

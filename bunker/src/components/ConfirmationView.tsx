@@ -3,6 +3,7 @@ import type { PendingConfirmation } from '../types';
 import type { useConfirmations } from '../useConfirmations';
 import { ConfirmView } from './ConfirmView';
 import { EvolustrPromptView } from './EvolustrPromptView';
+import { GroupQuestionView } from './GroupQuestionView';
 import { ReviewInPopupView } from './ReviewInPopupView';
 
 interface Props {
@@ -18,8 +19,10 @@ interface Props {
 export function ConfirmationView({ pending, confirmations, origin, ownPubkey, inWindow }: Props) {
   const sensitive = pending.evolustr
     ? pending.evolustr.kind === 'appKey'
-    : // "Don't ask again" lasts, so the page mustn't be able to cover it.
-      !!pending.remember || needsTopLevelPrompt(pending.method, pending.params);
+    : // Permission groups (#272) decide where their questions go; otherwise
+      // "Don't ask again" lasts, so the page mustn't be able to cover it.
+      (pending.popup ??
+      (!!pending.remember || needsTopLevelPrompt(pending.method, pending.params)));
   if (inWindow && sensitive)
     return (
       <ReviewInPopupView
@@ -41,6 +44,16 @@ export function ConfirmationView({ pending, confirmations, origin, ownPubkey, in
         onAnswer={confirmations.handleEvolustrAnswer}
       />
     );
+  const { target, question } = pending;
+  if (target && question)
+    return (
+      <GroupQuestionView
+        key={pending.seq}
+        confirmation={{ ...pending, target, question }}
+        origin={origin}
+        onAnswer={confirmations.handleGroupAnswer}
+      />
+    );
   return (
     <ConfirmView
       key={pending.seq}
@@ -49,6 +62,7 @@ export function ConfirmationView({ pending, confirmations, origin, ownPubkey, in
       {...(ownPubkey ? { ownPubkey } : {})}
       onApprove={confirmations.handleApprove}
       onReject={confirmations.handleReject}
+      onStopAsking={() => confirmations.handleGroupAnswer('stop')}
     />
   );
 }

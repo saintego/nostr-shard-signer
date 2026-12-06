@@ -28,7 +28,7 @@ import {
 const QUERY_TIMEOUT_MS = 4000;
 const MEDIA_UPLOAD_HOSTS = ['nostr.build'];
 
-interface Records {
+export interface Records {
   lastSigned: Record<string, string>;
   added: Record<string, string[]>;
   trusted?: boolean;
@@ -110,7 +110,7 @@ async function relaysFor(pool: SimplePool, pubkey: string, base: string[]): Prom
 }
 
 /** The newest event at the address; null if none; undefined if the relays didn't answer. */
-async function currentAt(
+export async function currentAt(
   evt: SignRequest,
   pubkey: string,
   relays: string[]
@@ -152,7 +152,7 @@ function privateEntries(content: string, secretKey: Uint8Array, pubkey: string):
   }
 }
 
-function isAllowedUpload(tags: readonly (readonly string[])[]): boolean {
+export function isAllowedUpload(tags: readonly (readonly string[])[]): boolean {
   const u = tags.find((t) => t[0] === 'u')?.[1];
   try {
     const url = new URL(u ?? '');
@@ -186,9 +186,27 @@ export interface DecideDeps {
   readonly origin: string;
   /** The identity was exported, brought over or imported (D9). */
   readonly usedElsewhere?: boolean;
+  /**
+   * The grants store's records for this site (#272), so they follow the user
+   * to a new device. This device's records count too.
+   */
+  readonly records?: RecordsIO;
 }
 
-function parseRequest(params: string[]): SignRequest | null {
+/** This site's records at an address, in the grants store. */
+export interface RecordsIO {
+  readonly at: (
+    address: string
+  ) => { readonly lastSigned: string; readonly added: readonly string[] } | undefined;
+  readonly save: (
+    address: string,
+    lastSigned: string,
+    added: readonly string[],
+    created: boolean
+  ) => void;
+}
+
+export function parseRequest(params: string[]): SignRequest | null {
   try {
     const raw = JSON.parse(params[0] ?? '') as Partial<SignRequest>;
     const tags = Array.isArray(raw.tags) ? raw.tags : [];
@@ -204,7 +222,7 @@ function parseRequest(params: string[]): SignRequest | null {
 }
 
 /** Private entries before and after, for lists that have any; null if unreadable. */
-function privateChange(
+export function privateChange(
   evt: SignRequest,
   current: CurrentEvent | null | undefined,
   deps: DecideDeps
@@ -218,7 +236,7 @@ function privateChange(
 }
 
 /** Remembers what this site signed at the address, and which entries it added. */
-function recorder(
+export function recorder(
   deps: DecideDeps,
   address: string,
   current: CurrentEvent | null | undefined,
@@ -236,6 +254,7 @@ function recorder(
       for (const e of priv ? priv.after.filter((x) => !priv.before.includes(x)) : []) added.add(e);
       next.added[address] = [...added];
       saveRecords(deps.pubkey, next);
+      deps.records?.save(address, signed.id, [...added], current === null);
     } catch {
       // not a signed event: nothing to record
     }
@@ -248,7 +267,7 @@ function recorder(
  * when they couldn't be checked (the deletion still asks); undefined when the
  * request deletes nothing by id.
  */
-async function deletionTargets(evt: SignRequest, deps: DecideDeps) {
+export async function deletionTargets(evt: SignRequest, deps: DecideDeps) {
   if (evt.kind !== 5) return undefined;
   const ids = evt.tags
     .filter((t) => t[0] === 'e' && /^[0-9a-f]{64}$/.test(t[1] ?? ''))
@@ -269,6 +288,18 @@ function decideOther(method: string, params: string[], deps: DecideDeps): TrustD
     !(areChatsAllowed(deps.origin, deps.pubkey) && isChatDecrypt(method, params, deps.secretKey));
   return ask ? { action: 'ask', reason: 'always' } : { action: 'sign' };
 }
+
+/** What this site signed last at the address and added there: this device's and the store's. */
+export function siteRecords(deps: DecideDeps, records: Records, address: string) {
+  const stored = deps.records?.at(address);
+  return {
+    lastSignedId: stored?.lastSigned ?? records.lastSigned[address],
+    addedBySite: new Set([...(records.added[address] ?? []), ...(stored?.added ?? [])]),
+  };
+}
+
+/** This device's records for the identity, on this site. */
+export const deviceRecords = (pubkey: string): Records => loadRecords(pubkey);
 
 /** Whether a request may run without asking, must ask, or is refused. */
 export async function decideRequest(
@@ -301,8 +332,7 @@ export async function decideRequest(
     usedElsewhere: deps.usedElsewhere ?? isMarkedUsedElsewhere(deps.pubkey),
     trusted: records.trusted === true,
     current,
-    lastSignedId: records.lastSigned[address],
-    addedBySite: new Set(records.added[address] ?? []),
+    ...siteRecords(deps, records, address),
     privateEntries: priv,
     now: Math.floor(Date.now() / 1000),
   });

@@ -1,0 +1,19 @@
+/* ActivityTab (#230, #272): layout only. */
+.activity-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--np-space-1);
+}
+.activity-title {
+  font-weight: 600;
+}
+.activity-summary {
+  overflow-wrap: anywhere;
+  font-size: var(--np-text-sm);
+}
+.activity-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--np-space-1);
+}

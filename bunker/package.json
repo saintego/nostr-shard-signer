@@ -12,8 +12,8 @@
   "dependencies": {
     "@evolu/common": "^8.30.0",
     "@evolu/web": "^3.9.1",
-    "@evolustr/core": "0.1.0",
-    "@evolustr/signer": "0.1.0",
+    "@evolustr/core": "0.1.2",
+    "@evolustr/signer": "0.1.2",
     "@web3auth/modal": "^11.4.3",
     "buffer": "6.0.3",
     "nostr-tools": "^2.26.1",

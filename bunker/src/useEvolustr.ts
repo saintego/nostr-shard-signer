@@ -14,8 +14,8 @@ import {
   signerPasskeys,
   signThroughBridge,
 } from './lib/evolustr';
-import { confirmWithUser, selfCaller } from './lib/evolustrConfirm';
-import { explainRelayError } from './lib/evolustrRelays';
+import { confirmWithUser, selfCaller, type SyncGrant } from './lib/evolustrConfirm';
+import { explainRelayError, unansweredRelays } from './lib/evolustrRelays';
 import type { GestureReason } from './lib/passkeyRules';
 import type { EvolustrAnswer, EvolustrPrompt, KeyInfo, ViewName } from './types';
 import { useSyncedApps } from './useSyncedApps';
@@ -32,6 +32,8 @@ interface Deps {
   readonly afterConfirmViewRef: RefObject<ViewName>;
   readonly askEvolustr: (prompt: EvolustrPrompt) => Promise<EvolustrAnswer>;
   readonly postToParent: PostToParent;
+  /** This site's Sync group (#241, #272). */
+  readonly syncRef?: RefObject<SyncGrant | null>;
 }
 
 export function useEvolustr({
@@ -45,6 +47,7 @@ export function useEvolustr({
   afterConfirmViewRef,
   askEvolustr,
   postToParent,
+  syncRef,
 }: Deps) {
   const evolustrRef = useRef<EvolustrSigner | null>(null);
   // Requests that arrived right after sign-in, before the signer was created.
@@ -127,6 +130,7 @@ export function useEvolustr({
         ask: askEvolustr,
         // Also syncs, M being unlocked now (#88).
         onAllowed: (appId) => void allowedAppsRef.current.allow(appId),
+        ...(syncRef ? { sync: syncRef } : {}),
       }),
       requestGesture: askGesture,
     });
@@ -145,6 +149,7 @@ export function useEvolustr({
     shared,
     privateKeyRef,
     passkeysRef,
+    syncRef,
   ]);
 
   // Status for the settings: read when they open.
@@ -190,7 +195,9 @@ export function useEvolustr({
     enrollConsentRef.current = true;
     try {
       const r = await evolustr.enrollPasskey();
-      if (!r.ok) throw new Error(r.error.message);
+      // The relays that didn't answer travel with it (evolustr #70).
+      if (!r.ok)
+        throw Object.assign(new Error(r.error.message), { relays: unansweredRelays(r.error) });
       if (oauth) saveCustody(pubkey, 'passkey');
       setEvolustrMsg('Passkey added ✓');
       const caps = await evolustr.capabilities(selfCaller);
@@ -205,7 +212,13 @@ export function useEvolustr({
       custodyRef.current = before;
       // Names the relays that keep refusing, when they blocked it (#177).
       setEvolustrMsg(
-        `Error: ${await explainRelayError((e as Error).message, publishRelays, document.documentElement.lang)}`
+        `Error: ${await explainRelayError(
+          (e as Error).message,
+          publishRelays,
+          document.documentElement.lang,
+          undefined,
+          unansweredRelays(e)
+        )}`
       );
     } finally {
       enrollConsentRef.current = false;

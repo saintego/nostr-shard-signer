@@ -1,0 +1,60 @@
+/* AvatarView: the signed-in widget's avatar, its dot, badge and signing ring (#272). */
+#view-avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  cursor: pointer;
+  justify-content: center;
+  outline: none;
+}
+#view-avatar:focus-visible {
+  box-shadow: var(--np-focus-ring);
+  border-radius: var(--np-radius-full);
+}
+.avatar-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--np-radius-full);
+  background: var(--np-color-warning);
+  border: 2px solid var(--np-color-surface);
+}
+#avatar-img {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--np-radius-full);
+  border: 2px solid var(--np-color-primary);
+  object-fit: cover;
+}
+/* Approved without a question since the user last looked (#272): fits in the 48px widget. */
+.avatar-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: 18px;
+  padding: 0 var(--np-space-1);
+  font-size: var(--np-text-xs);
+  line-height: 1.4;
+  justify-content: center;
+  background: var(--np-color-primary);
+  color: var(--np-color-on-primary);
+  border: 2px solid var(--np-color-surface);
+}
+/* The signer is signing or decrypting: the border turns. */
+#view-avatar.signing #avatar-img {
+  border-color: var(--np-color-tertiary);
+  border-style: dashed;
+  animation: avatar-signing 1.2s linear infinite;
+}
+@keyframes avatar-signing {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-avatar.signing #avatar-img {
+    animation: none;
+  }
+}

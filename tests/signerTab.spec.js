@@ -15,13 +15,16 @@ test('the tab connects to the widget, takes its prompts, and stops when the site
   await page.evaluate((bunkerOrigin) => NostrBridge.init({ bunkerOrigin }), BUNKER);
   await waitForAuth(page, true);
   const signer = page.frameLocator('#nostr-signer-iframe');
-  // The widget may still be settling after sign-in (profile from relays): retry the click.
+  // The widget may still be settling after sign-in (profile from relays): retry the
+  // click, but only while the panel is closed (it hides the avatar once open).
+  const profile = signer.locator('#view-profile');
   await expect(async () => {
-    await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
-    await expect(page.locator('#nostr-signer-container')).toHaveCSS('height', '580px', {
-      timeout: 1000,
-    }); // the panel's size
+    if (!(await profile.isVisible())) {
+      await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
+    }
+    await expect(profile).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 15000 });
+  await expect(page.locator('#nostr-signer-container')).toHaveCSS('height', '580px'); // the panel's size
 
   const tabOpened = context.waitForEvent('page');
   await signer.getByRole('button', { name: 'Open in a new tab' }).click();
