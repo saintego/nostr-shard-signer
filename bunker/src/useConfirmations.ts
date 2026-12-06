@@ -121,6 +121,8 @@ export function useConfirmations({
 
   const showNextConfirmation = useCallback(() => {
     const queue = confQueueRef.current;
+    // A declared group (#286) is asked only next to a request's question.
+    while (queue[0]?.declared) queue.shift()?.resolve();
     if (queue.length === 0) {
       setPendingConf(null);
       setView((v) => (v === 'confirm' ? afterConfirmViewRef.current : v));

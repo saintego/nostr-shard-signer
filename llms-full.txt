@@ -134,7 +134,7 @@ The script tag can carry the config; the bridge then calls `init()` itself:
         data-client-id="YOUR_WEB3AUTH_CLIENT_ID" data-layout="floating"></script>
 ```
 
-Attributes map to the `init()` options: `data-client-id`, `data-nostr-only`, `data-bunker-origin`, `data-layout`, `data-button-size`, `data-mount-selector`, `data-locale`, `data-theme`, `data-sign-in-ui`, `data-force-iframe` and `data-powered-by` (`"true"`/`"false"`). Any of them starts init, so `data-layout="floating"` alone gives the defaults (shared sign-in), and `data-nostr-only="true"` alone gives Nostr-only sign-in. An explicit `init()` afterwards returns the same promise; `NostrBridge.ready` resolves when it is done.
+Attributes map to the `init()` options: `data-client-id`, `data-nostr-only`, `data-bunker-origin`, `data-layout`, `data-button-size`, `data-mount-selector`, `data-locale`, `data-theme`, `data-sign-in-ui`, `data-permissions` (comma-separated), `data-force-iframe` and `data-powered-by` (`"true"`/`"false"`). Any of them starts init, so `data-layout="floating"` alone gives the defaults (shared sign-in), and `data-nostr-only="true"` alone gives Nostr-only sign-in. An explicit `init()` afterwards returns the same promise; `NostrBridge.ready` resolves when it is done.
 
 <!-- #endregion start -->
 <!-- #region api -->
@@ -155,6 +155,7 @@ Attributes map to the `init()` options: `data-client-id`, `data-nostr-only`, `da
 | `poweredBy`     | boolean                             | `true`                                               | `false`: hide the "Powered by nostr-shard-signer" link at the bottom of the sign-in sheet |
 | `locale`        | string                              | the browser's language                               | Language code for the widget (`"es"`, `"pt-BR"`). Used only if the signer has that language, else the browser's, else English. Pages can't supply or change the signer's text. |
 | `theme`         | `"auto"` \| `"light"` \| `"dark"`     | `"auto"`                                             | The widget light or dark. `"auto"` follows the system setting. Change it later with `NostrBridge.setTheme()` (a page with its own dark-mode toggle). The signer's windows follow the system. Pages can't pass colours. |
+| `permissions`   | string[] \| string                  | none                                                 | Permission groups the app needs (#286): `"posting"`, `"lists"`, `"chats"`, `"marmot"`, `"sync"`, `"profile"`, `"uploads"`, or NIP-46 permissions (`"sign_event:13"`, `"nip44_decrypt"`). The unset ones are asked on the same screen as the first group question, so a restore asks once. The user can untick any. Ignored by extensions and bunkers. |
 | `signInUi`      | `"panel"` \| `"buttons"`           | `"panel"`                                            | Shared sign-in: Web3Auth's own panel in the widget (every provider the project offers, wallets hidden, Web3Auth's languages) or the signer's own Google, Apple, Facebook and X buttons in the sign-in window (the signer's languages and design) |
 
 Rejects if `bunkerOrigin` is not a valid URL (a corrected call may then retry). Later calls return the first call's promise and ignore their config. On load it:

@@ -7,6 +7,7 @@ import { SignedInView } from './components/SignedInView';
 import { SignInView } from './components/SignInView';
 import { shouldAskForBackup, syncBackupMarker } from './lib/backup';
 import type { SignerPasskeys } from './lib/evolustr';
+import type { GrantTarget } from './lib/groups';
 import { publishProfile } from './lib/nostr';
 import type { Provider } from './lib/popupLogin';
 import { profileRelays, readProfile } from './lib/profileRead';
@@ -45,6 +46,7 @@ interface AppProps {
     ownSigner?: boolean; // the page remembers a sign-in here ("Sign in again", #149)
     globalLogin: GlobalLogin;
     signInUi?: 'buttons'; // own buttons, not Web3Auth's panel (#113)
+    declared?: readonly GrantTarget[]; // the groups the app says it needs (#286)
   };
 }
 
@@ -238,6 +240,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     postToParent,
     noteSignedEvent: backup.noteSignedEvent,
     grants,
+    declared: urlParams.declared ?? [],
     onSigning,
     onWnjSession: (pk) => {
       setWnjPubkey(pk);

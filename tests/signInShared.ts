@@ -11,7 +11,9 @@ interface Fixtures {
 
 export async function signInShared(
   { context, page, pages }: Fixtures,
-  secretKey: Uint8Array
+  secretKey: Uint8Array,
+  /** More init() options (e.g. `permissions`, #286). */
+  options: Record<string, unknown> = {}
 ): Promise<FrameLocator> {
   const pubkey = getPublicKey(secretKey);
   await context.addInitScript(() =>
@@ -23,9 +25,10 @@ export async function signInShared(
   pages.set('/', bridgePage);
   await page.goto(`${LOCAL_APP}/`);
   await page.evaluate(
-    // biome-ignore lint/suspicious/noExplicitAny: the bridge's globals
-    (bunkerOrigin) => (window as any).NostrBridge.init({ bunkerOrigin, signInUi: 'buttons' }),
-    SECURE_BUNKER
+    ([bunkerOrigin, more]) =>
+      // biome-ignore lint/suspicious/noExplicitAny: the bridge's globals
+      (window as any).NostrBridge.init({ bunkerOrigin, signInUi: 'buttons', ...more }),
+    [SECURE_BUNKER, options] as const
   );
   const signer = page.frameLocator('#nostr-signer-iframe');
   await signer.getByRole('button', { name: 'Sign in' }).click();

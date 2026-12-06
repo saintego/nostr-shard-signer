@@ -791,6 +791,7 @@ For a self-hosted signer, pass `bunkerOrigin`. Without it, the bridge uses the h
     locale: "es", // the widget's language, if the signer has it (default: the browser's, then English)
     theme: "auto", // light or dark: "auto" (the system's, default), "light" or "dark"; NostrBridge.setTheme() changes it later
     signInUi: "panel", // shared sign-in: Web3Auth's panel in the widget, or "buttons" (the signer's own, in its window)
+    permissions: ["chats", "marmot", "sync"], // permission groups the app needs, asked together once (see Permission groups)
   });
 </script>
 ```
@@ -953,6 +954,8 @@ The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an e
 
 **"Ask each time"** is a text button under Allow and Deny, with a hint that it can mean many questions (a chat asks for every message) ([#283](https://github.com/saintego/nostr-shard-signer/issues/283)). After it, each request of the group asks on its own, with a secondary "Allow all: {group}" that sets the group to Allow and lets the waiting requests of that group through ([#279](https://github.com/saintego/nostr-shard-signer/issues/279)). Requests that always ask don't offer it.
 
+**Declared permissions** ([#286](https://github.com/saintego/nostr-shard-signer/issues/286)): an app can name the groups it needs, `NostrBridge.init({ permissions: ["chats", "marmot", "sync"] })` (or `data-permissions="chats,marmot,sync"`). It also takes NIP-46 permission strings, so an app declares its needs the same way for a bunker: `sign_event:<kind>` counts as that kind's group, `nip44_decrypt` and `nip04_decrypt` as private chats. Logins (per host) can't be declared, unknown entries are ignored and at most 20 are read. Nothing is asked up front: with the first group question on the site, the declared groups that are still unset join it on the same screen, so a later restore asks nothing. A declared group that belongs in the popup joins only a question there. The page only picks from the signer's groups: the signer words the question, every group can be unticked, and requests that always ask still ask. Extensions and bunkers ignore it.
+
 **Several groups at once** ([#285](https://github.com/saintego/nostr-shard-signer/issues/285)): while a group's question is open, a request for another group (same identity) joins it, in the widget or in the open popup, without waiting. The screen lists each group with a tick: **Allow selected** (unticked ones are denied), **Deny all**, or "Ask each time" for all of them. Each answer is kept per group. Requests that ask on their own (a redirect, another app's data, deleting what the site didn't publish) and passkey prompts stay separate questions, and a question that belongs in the popup never joins one in the widget. When the list grows, Allow waits again before it takes a click. This only gathers requests the app starts together: an app that waits for each answer before its next request still asks one group at a time.
 
 **Seeing what happened.** The avatar's border turns while the signer signs or decrypts, and a badge counts what was approved without a question since the user last looked; a click opens **Activity**, which lists what this site signed (with "first at this address" for data it created) and a line per other site. Settings lists each group's level, the sites that can read the identity's chats, and the chat devices (450) the site added: those stay in the user's groups until another of their devices removes them.
@@ -1105,6 +1108,13 @@ If you are contributing or using this in production, please be aware of the foll
 <!-- #region changelog -->
 
 Changes to `nostr-bridge.js` and the signer reach every page that loads them from the hosted signer, without a release on the page's side. Behaviour changes are listed first. Each npm release copies its entry into the GitHub release notes.
+
+### Unreleased
+
+**Added:**
+
+- `permissions` option and `data-permissions` attribute ([#286](https://github.com/saintego/nostr-shard-signer/issues/286)): the permission groups the app needs (or NIP-46 permissions), asked together with the first group question. See [Permission groups](#permission-groups).
+- Questions for other groups that arrive while one is open join it as one screen ([#285](https://github.com/saintego/nostr-shard-signer/issues/285)).
 
 ### 0.2.0: shared sign-in
 

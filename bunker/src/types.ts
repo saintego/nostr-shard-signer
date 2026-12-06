@@ -47,6 +47,8 @@ export interface PendingConfirmation {
   target?: GrantTarget;
   /** A question for the group: Allow, Ask each time or Deny (#272). */
   question?: GroupQuestion;
+  /** A group the app declared (#286): no request waits on it; asked only with another. */
+  declared?: boolean;
   /** Questions for other groups shown with this one (#285). */
   also?: readonly JoinedQuestion[];
   /** Why the request asks on its own whatever the settings say (#272 section 4). */
