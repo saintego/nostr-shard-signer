@@ -1,9 +1,9 @@
-import type { PendingConfirmation } from '../types';
 import { groupMessages } from '../lib/groupMessages';
-import { format } from '../lib/i18n';
 import type { Access, GrantTarget } from '../lib/groups';
 import { questionText } from '../lib/groupText';
+import { format } from '../lib/i18n';
 import { useMessages } from '../lib/useMessages';
+import type { PendingConfirmation } from '../types';
 import { confirmViewMessages } from './ConfirmViewMessages';
 import { GuardedButton } from './GuardedButton';
 import { RequestDetails } from './RequestDetails';
@@ -52,9 +52,6 @@ export function GroupQuestionView({ confirmation, origin, onAnswer }: Props) {
         <button type="button" className="np-button np-outlined" onClick={() => onAnswer('deny')}>
           {m.deny}
         </button>
-        <GuardedButton className="np-button np-outlined" onClick={() => onAnswer('ask')}>
-          {m.ask}
-        </GuardedButton>
         <GuardedButton
           className={`np-button ${stopAsking ? 'np-outlined' : 'np-filled'}`}
           onClick={() => onAnswer('allow')}
@@ -62,6 +59,10 @@ export function GroupQuestionView({ confirmation, origin, onAnswer }: Props) {
           {m.allow}
         </GuardedButton>
       </div>
+      {/* Less prominent than Allow and Deny: it can mean a question per message (#283). */}
+      <GuardedButton className="np-button np-text group-ask" onClick={() => onAnswer('ask')}>
+        {m.ask}
+      </GuardedButton>
       <p className="np-hint">
         {m.askHint} {m.changeLater}
       </p>
