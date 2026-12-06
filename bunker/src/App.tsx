@@ -22,6 +22,7 @@ import { useGrants } from './useGrants'; // permission groups (#272)
 import { useKeyBackup } from './useKeyBackup';
 import { useOwnSigner } from './useOwnSigner';
 import { useProfileOffer } from './useProfileOffer';
+import { useReturning } from './useReturning';
 import { useSharedSignIn } from './useSharedSignIn';
 import { useSignerErrors } from './useSignerErrors';
 import { useSignerMessages } from './useSignerMessages';
@@ -56,6 +57,11 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   );
   // Sensitive prompts in a popup the page can't cover (#62): in shared mode any
   // site may embed the signer; self-hosters can turn it on everywhere.
+  // "Sign in again" / "Continue with Google": the address, then the bridge's message (#277).
+  const returning = useReturning(
+    { returning: !!urlParams.returning, provider: urlParams.provider },
+    parentOrigin
+  );
   const popupPrompts = shared || import.meta.env.VITE_POPUP_CONFIRM === 'always';
 
   // ── View routing ──────────────────────────────────────────────────────────
@@ -151,7 +157,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     publishRelays,
     onBackedUp: () => setBackupAsk(false),
     signInUi: urlParams.signInUi,
-    provider: urlParams.provider,
+    provider: returning.provider,
   });
   const ownSignerFlow = useOwnSigner({
     ownSigner: !!urlParams.ownSigner,
@@ -380,7 +386,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
         clientId={clientId}
         nostrSigner={nostrSigner}
         poweredBy={poweredBy}
-        returning={urlParams.returning}
+        returning={returning.returning}
         setupError={errors.setupError}
         sharedSignIn={sharedSignIn}
         ownSignerLink={ownSignerFlow.link}

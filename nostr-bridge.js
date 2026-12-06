@@ -561,10 +561,17 @@
     };
   }
 
+  // What the frame's address said about a remembered sign-in, sent again once
+  // it has loaded (#277): Safari, and sometimes Chrome, reloads a restored
+  // tab's frame at its earlier address (the first visit, signed out), so the
+  // widget said "Sign in" where it should say "Sign in again".
+  let frameReturning = null;
+
   function buildIframeSrc() {
     const base = config.bunkerOrigin.replace(/\/$/, '');
     const url = new URL(`${base}/signer.html`);
-    const params = Object.assign(pageParams(), returningParams(), signInParams());
+    frameReturning = returningParams();
+    const params = Object.assign(pageParams(), frameReturning, signInParams());
     Object.keys(params).forEach((key) => {
       if (params[key]) url.searchParams.set(key, params[key]);
     });
@@ -818,6 +825,11 @@
   function onAuthState(data) {
     noteSignerSession(data.loggedIn && data.pubkey);
     if (data.loggedIn) sessionRestoreProtect = false;
+    // The signer's restore is over and found nothing (`settled`, #277): Safari
+    // wiped its storage, or the session expired. End the wait now instead of
+    // holding the widget at avatar size, over a login button, for 10 s.
+    else if (data.settled === true && sessionRestoreProtect && activeMode === MODE_IFRAME)
+      return endSessionRestore();
     else if (keepsSession()) return;
     if (!leftOwnSigner(data.loggedIn)) applyAuthState(data);
   }
@@ -945,6 +957,17 @@
 
   function onSignerHello(data) {
     signerHello = true;
+    // Its app is listening now; its address may be stale (#277).
+    const cw = iframeWindow();
+    if (cw && frameReturning)
+      cw.postMessage(
+        {
+          type: 'RETURNING',
+          returning: frameReturning.returning === '1',
+          provider: frameReturning.provider || null,
+        },
+        config._bunkerMessageOrigin
+      );
     // Signers older than the handshake never send it; they speak protocol 1.
     if (data.protocol !== PROTOCOL_VERSION)
       console.warn(

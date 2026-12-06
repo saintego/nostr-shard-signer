@@ -881,7 +881,7 @@ Separately, `NostrBridge.apiVersion` versions the page-facing API that `nostr-br
 | -------------------------------------------------------------- | -------------------------------------- |
 | `{ type: "SIGNER_PING", nonce: string }` | Firefox only, before anything else: the signer checks that this page embeds it. `nostr-bridge.js` answers `{ type: "SIGNER_PONG", nonce }`; a page that loads the signer some other way must too, within 2 s, or the signer reports `NOT_EMBEDDED` |
 | `{ type: "SIGNER_HELLO", protocol: number, oauth: "own"\|"shared"\|"none" }` | On load, once the protocol is accepted. `oauth`: the page's own `clientId`, [shared sign-in](#shared-sign-in-no-clientid), or no Google/Apple/X sign-in (signers from before shared sign-in don't send it) |
-| `{ type: "AUTH_STATE", loggedIn: bool, pubkey: string\|null }` | On iframe load (passive session check) |
+| `{ type: "AUTH_STATE", loggedIn: bool, pubkey: string\|null, settled?: true }` | On iframe load (passive session check). `settled: true` with `loggedIn: false`: the signer finished restoring and has no session for this page, so a page that saved one stops waiting for it (otherwise it waits up to 10 s) |
 | `{ type: "AUTH_SUCCESS", pubkey: string }`                     | After user completes OAuth flow        |
 | `{ type: "RESIZE", state: "button"\|"avatar"\|"modal" }`       | On every view transition               |
 | `{ type: "EVOLUSTR_SIGN", requestId, event }`                  | Extension/bunker mode: the signer asks the bridge to sign its Evolustr vault (kind 30078, `d` starting `evolustr:v1:signer:`); the bridge answers `{ type: "EVOLUSTR_SIGN_RESULT", requestId, event \| error }` |
@@ -892,6 +892,7 @@ Separately, `NostrBridge.apiVersion` versions the page-facing API that `nostr-br
 | ------------------------ | ----------------------- | -------------------------------------------- |
 | `{ type: "OPEN_LOGIN" }` | `NostrBridge.login()`   | Opens the sign-in modal (as the button does) |
 | `{ type: "LOGOUT" }`     | `NostrBridge.logout()`  | Logs out of Web3Auth, replies `AUTH_STATE`   |
+| `{ type: "RETURNING", returning: bool, provider: string\|null }` | `nostr-bridge.js`, on `SIGNER_HELLO` | Repeats the address's `returning=` and `provider=` (#149): a restored tab can reload the frame at an earlier address, from before the sign-in (#277). Only the Sign in button's label, and readying the provider's window |
 
 ### Crypto requests (NIP-46 RPC, parent → iframe)
 

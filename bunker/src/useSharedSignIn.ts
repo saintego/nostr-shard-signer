@@ -3,7 +3,7 @@
 // the sign-in sheet, and the global popup opened from the user's click in it.
 // On sites with their own clientId, useSiteAccount points it at the site
 // login's cache slot and marker address (`target`).
-import { createElement, useCallback, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useRef, useState } from 'react';
 import { IdentitySwitcher } from './components/IdentitySwitcher';
 import { SharedSignInSheet } from './components/SharedSignInSheet';
 import { recordBackup } from './lib/backup';
@@ -30,7 +30,7 @@ export interface GlobalTarget {
 
 type View = 'login' | 'connecting' | 'signing-in' | 'working';
 type ParentMessage =
-  | { type: 'AUTH_STATE'; loggedIn: false; pubkey: null }
+  | { type: 'AUTH_STATE'; loggedIn: false; pubkey: null; settled?: true }
   | { type: 'RESIZE'; state: 'modal' | 'button' }
   | { type: 'OPEN_NOSTR_SIGNER' }
   | { type: 'SIGN_IN_PROVIDER'; provider: string | null };
@@ -78,9 +78,15 @@ export function useSharedSignIn({
   const [session, setSession] = useState<SharedSession | null>(null);
   // For Sign out: the page may ask as soon as it hears "signed in", before a re-render (#238).
   const hasSessionRef = useRef(false);
+  // The restore found nothing: a provider the page names later is readied too (#277).
+  const signedOutRef = useRef(false);
+  useEffect(() => {
+    if (provider && signInUi !== 'buttons' && signedOutRef.current) prewarmRef.current();
+  }, [provider, signInUi]);
   const signedIn = useCallback(
     async (s: SharedSession) => {
       hasSessionRef.current = true;
+      signedOutRef.current = false;
       setSession(s);
       await onSignedIn(s.km);
       if (!s.backedUp) return;
@@ -107,9 +113,12 @@ export function useSharedSignIn({
       if (isCancelled()) return;
       if (restored) await signedIn(restored);
       else {
+        signedOutRef.current = true;
         if (provider && signInUi !== 'buttons') prewarmRef.current();
         setView('login');
-        postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null });
+        // Nothing to restore here (Safari wiped it, or never signed in): the page
+        // stops waiting for its saved session at once, not after 10 s (#277).
+        postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null, settled: true });
       }
     },
     [signedIn, setView, postToParent, provider, signInUi]

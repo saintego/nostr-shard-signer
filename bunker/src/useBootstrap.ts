@@ -114,9 +114,10 @@ async function isBlocked({ blockedBuiltIn, shared, parentOrigin }: Run): Promise
   return isBlockedBySignedList(parentOrigin, ROOT_PUBKEY_HEX, REGISTRY_RELAYS);
 }
 
+/** The restore is over and found no session: `settled` lets the page stop waiting for one (#277). */
 function showLogin({ setView, postToParent }: Run): void {
   setView('login');
-  postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null });
+  postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null, settled: true });
 }
 
 const denyDomain = ({ failSetup, parentOrigin, m }: Run): void =>

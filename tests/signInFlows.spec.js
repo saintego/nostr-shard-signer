@@ -6,6 +6,7 @@
 // and the window share the test build's Evolu stores, which stay on the device
 // with sync off. Real users always go through memory and Evolu's sync: that
 // part, and a second site, aren't covered here.
+import { readFileSync } from 'node:fs';
 import { devices } from '@playwright/test';
 import {
   expect,
@@ -609,6 +610,49 @@ test('a sign-in the browser forgot (Safari quit) shows "Sign in again"; a first 
   await expect(signer.getByRole('button', { name: 'Sign in again' })).toBeVisible({
     timeout: 15000,
   });
+  // The signer found nothing to restore and said so (#277): the page is signed
+  // out and the widget is button-sized at once, not after the bridge's 10 s wait.
+  await expect.poll(() => page.evaluate(() => window.auth.at(-1)), { timeout: 4000 }).toBeNull();
+  await expect
+    .poll(() => page.locator('#nostr-signer-container').evaluate((el) => el.offsetWidth), {
+      timeout: 4000,
+    })
+    .toBeGreaterThan(120);
+});
+
+// A restored tab (Safari after a quit, sometimes Chrome) reloads the frame at
+// its earlier address, from before the sign-in: no returning= or provider=.
+// The bridge says it again once the signer is up (#277).
+async function staleFrameAddress(page) {
+  await page.route(`${SECURE_BUNKER}/nostr-bridge.js`, async (route) => {
+    const body = readFileSync(new URL('../nostr-bridge.js', import.meta.url), 'utf8');
+    const patched = body.replace(
+      'Object.assign(pageParams(), frameReturning, signInParams())',
+      'Object.assign(pageParams(), signInParams())'
+    );
+    if (patched === body) throw new Error('bridge patch did not apply');
+    await route.fulfill({ body: patched, contentType: 'text/javascript' });
+  });
+}
+
+test('a frame reloaded at a stale address still says "Sign in again" (#277)', async ({
+  page,
+  pages,
+}) => {
+  await staleFrameAddress(page);
+  let signer = await openApp(page, pages);
+  await expect(signer.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'nostr-bridge:session',
+      JSON.stringify({ pubkey: 'ab'.repeat(32), mode: 'iframe' })
+    )
+  );
+  await page.reload();
+  signer = await openApp(page, pages);
+  await expect(signer.getByRole('button', { name: 'Sign in again' })).toBeVisible({
+    timeout: 15000,
+  });
 });
 
 test.describe('a remembered provider in Safari (#149)', () => {
@@ -650,6 +694,25 @@ test.describe('a remembered provider in Safari (#149)', () => {
     await signer.getByRole('button', { name: 'Continue with Google' }).click();
     await expect.poll(() => pubkey(page), { timeout: 15000 }).toBe(first);
     await expect(panel).toHaveCount(0);
+  });
+
+  test('a frame reloaded at a stale address still offers "Continue with Google" (#277)', async ({
+    page,
+    pages,
+  }) => {
+    await staleFrameAddress(page);
+    let signer = await openApp(page, pages);
+    await signUp(page, signer);
+    const first = await pubkey(page);
+    await expect.poll(() => remembered(page)).toBe('google');
+    await logOut(page, signer);
+    await page.evaluate(() => localStorage.setItem('nostr-bridge:provider', 'google'));
+    await page.reload();
+    signer = await openApp(page, pages);
+    const button = signer.getByRole('button', { name: 'Continue with Google' });
+    await expect(button).toBeVisible({ timeout: 15000 });
+    await button.click();
+    await expect.poll(() => pubkey(page), { timeout: 15000 }).toBe(first);
   });
 });
 
