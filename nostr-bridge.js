@@ -818,6 +818,11 @@
   function onAuthState(data) {
     noteSignerSession(data.loggedIn && data.pubkey);
     if (data.loggedIn) sessionRestoreProtect = false;
+    // The signer's restore is over and found nothing (`settled`, #277): Safari
+    // wiped its storage, or the session expired. End the wait now instead of
+    // holding the widget at avatar size, over a login button, for 10 s.
+    else if (data.settled === true && sessionRestoreProtect && activeMode === MODE_IFRAME)
+      return endSessionRestore();
     else if (keepsSession()) return;
     if (!leftOwnSigner(data.loggedIn)) applyAuthState(data);
   }

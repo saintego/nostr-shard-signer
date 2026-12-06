@@ -609,6 +609,16 @@ test('a sign-in the browser forgot (Safari quit) shows "Sign in again"; a first 
   await expect(signer.getByRole('button', { name: 'Sign in again' })).toBeVisible({
     timeout: 15000,
   });
+  // The signer found nothing to restore and said so (#277): the page is signed
+  // out and the widget is button-sized at once, not after the bridge's 10 s wait.
+  await expect
+    .poll(() => page.evaluate(() => window.auth.at(-1)), { timeout: 4000 })
+    .toBeNull();
+  await expect
+    .poll(() => page.locator('#nostr-signer-container').evaluate((el) => el.offsetWidth), {
+      timeout: 4000,
+    })
+    .toBeGreaterThan(120);
 });
 
 test.describe('a remembered provider in Safari (#149)', () => {

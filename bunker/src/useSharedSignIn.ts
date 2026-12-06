@@ -30,7 +30,7 @@ export interface GlobalTarget {
 
 type View = 'login' | 'connecting' | 'signing-in' | 'working';
 type ParentMessage =
-  | { type: 'AUTH_STATE'; loggedIn: false; pubkey: null }
+  | { type: 'AUTH_STATE'; loggedIn: false; pubkey: null; settled?: true }
   | { type: 'RESIZE'; state: 'modal' | 'button' }
   | { type: 'OPEN_NOSTR_SIGNER' }
   | { type: 'SIGN_IN_PROVIDER'; provider: string | null };
@@ -109,7 +109,9 @@ export function useSharedSignIn({
       else {
         if (provider && signInUi !== 'buttons') prewarmRef.current();
         setView('login');
-        postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null });
+        // Nothing to restore here (Safari wiped it, or never signed in): the page
+        // stops waiting for its saved session at once, not after 10 s (#277).
+        postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null, settled: true });
       }
     },
     [signedIn, setView, postToParent, provider, signInUi]
