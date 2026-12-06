@@ -44,6 +44,8 @@ export interface ActivityRow {
   /** A short preview of public content; never private text. */
   readonly summary: string | null;
   readonly silent: boolean;
+  /** The grant that let it through without a question (`group:level` or `group@host`). */
+  readonly group: string | null;
   /** The first event at its address. */
   readonly created: boolean;
 }
@@ -216,6 +218,7 @@ const activityRows = q((db) =>
       'eventId',
       'summary',
       'silent',
+      'group',
       'created',
     ])
     .where('isDeleted', 'is not', sqliteTrue)
@@ -283,6 +286,7 @@ const parseActivityRow = (x: Loose<ActivityRow>): ActivityRow[] =>
           eventId: str(x.eventId) ? x.eventId : null,
           summary: str(x.summary) ? x.summary : null,
           silent: x.silent === sqliteTrue,
+          group: str(x.group) ? x.group : null,
           created: x.created === sqliteTrue,
         },
       ]
@@ -385,6 +389,7 @@ export async function openEvoluGrants(secret: Uint8Array): Promise<GrantsStore> 
           eventId: row.eventId === null ? null : text(row.eventId),
           summary: row.summary === null ? null : text(row.summary),
           silent: bool(row.silent),
+          group: row.group === null ? null : text(row.group),
           created: bool(row.created),
         });
         for (const old of overCap(snap.activity, row.site, ACTIVITY_PER_SITE - 1))

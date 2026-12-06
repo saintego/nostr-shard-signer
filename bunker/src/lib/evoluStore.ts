@@ -156,6 +156,8 @@ export const grantsSchema = {
     summary: nullOr(EvoluString),
     /** Approved without a question. */
     silent: SqliteBoolean,
+    /** The grant that let it through without a question (`group:level` or `group@host`). */
+    group: nullOr(EvoluString),
     /** The first event at its address (who created app data there). */
     created: SqliteBoolean,
   },

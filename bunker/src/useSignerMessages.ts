@@ -126,7 +126,12 @@ export function useSignerMessages({
       { id, method, params }: PageRequest,
       user: SignedIn,
       record?: Recorder,
-      seen: { readonly silent: boolean; readonly created?: boolean } = { silent: false }
+      seen: {
+        readonly silent: boolean;
+        readonly created?: boolean;
+        /** The grant that let it through without a question. */
+        readonly group?: string;
+      } = { silent: false }
     ) => {
       onSigning(1);
       try {
@@ -138,6 +143,7 @@ export function useSignerMessages({
           pubkey: user.pubkey,
           ...activityOf(method, result),
           silent: seen.silent,
+          group: seen.silent ? (seen.group ?? null) : null,
           created: seen.created === true,
         });
       } finally {
@@ -268,7 +274,9 @@ export function useSignerMessages({
         return false;
       };
       try {
-        await run(request, user, record, { silent: await pass(), created });
+        const silent = await pass();
+        const group = verdict.action === 'grant' ? verdict.target.key : undefined;
+        await run(request, user, record, { silent, created, ...(group ? { group } : {}) });
       } catch (e) {
         postToParent({ id: request.id, result: null, error: (e as Error).message });
       }
