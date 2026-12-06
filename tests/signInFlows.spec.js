@@ -562,6 +562,13 @@ test("#144: the window sends nothing once the site navigated the widget's frame"
   await expect(
     popup.getByText(/changed while you were signing in, so nothing was sent/)
   ).toBeVisible();
+  // Nothing can reach the site from this window any more: Close, not a Back to
+  // a screen whose account is already closed (#281).
+  await expect(popup.getByRole('button', { name: 'Back' })).toHaveCount(0);
+  await Promise.all([
+    popup.waitForEvent('close'),
+    popup.getByRole('button', { name: 'Close' }).click(),
+  ]);
 });
 
 test.describe('in Safari (#75 day 8)', () => {

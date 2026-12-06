@@ -34,7 +34,8 @@ export type State =
       /** The version of an envelope the candidate already has (a link left half-done). */
       after?: number;
     } & Omit<AccountStep, 'step'>)
-  | { step: 'failed'; site: string; reason: string }
+  /** `final`: nothing can reach the site from this window any more (#281), only Close. */
+  | { step: 'failed'; site: string; reason: string; final?: true }
   | { step: 'done'; site: string; broughtOver?: boolean }
   // After a bring-over: back up, or skip knowingly (#137).
   | (Omit<AccountStep, 'step'> & { step: 'stored-backup'; site: string });
@@ -48,3 +49,11 @@ export const hostOf = (origin: string) => {
 };
 
 export const reasonOf = (e: unknown) => (e as Error)?.message ?? String(e);
+
+/** What the button after a failure does (#281): Close when nothing can reach the site any more. */
+export const backAfter = (s: State, toAccount: boolean): 'account' | 'retry' | 'close' =>
+  s.step === 'failed' && s.final ? 'close' : toAccount ? 'account' : 'retry';
+
+/** Where Back goes: after a failure, the account screen last shown; else the sign-in. */
+export const backTo = (s: State & { site: string }, lastAccount: State | null): State =>
+  (s.step === 'failed' && lastAccount) || { step: 'ready', site: s.site };
