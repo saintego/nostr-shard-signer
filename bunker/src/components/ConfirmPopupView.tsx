@@ -134,6 +134,7 @@ function RpcRequest({
       onApprove={(always) => answer(always ? 'approve-always' : 'approve')}
       onReject={() => answer('reject')}
       onStopAsking={() => answer('stop-asking')}
+      onAllowGroup={() => answer('allow-group')}
     />
   );
 }

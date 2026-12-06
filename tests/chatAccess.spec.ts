@@ -1,5 +1,6 @@
 // "Read private chats without asking" (#252): chat content only, per site and
 // identity, and never without the user's choice.
+import type { Page } from '@playwright/test';
 import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getEventHash, getPublicKey } from 'nostr-tools/pure';
 import { isChatContent, isSealRequest } from '../bunker/src/lib/chatAccess.ts';
@@ -115,6 +116,64 @@ test.describe('in the widget', () => {
         .click()
         .catch(() => {}),
     ]);
+    expect(await own).toMatch(/^error: /);
+  });
+
+  test('after “Ask each time”, a request offers “Allow all” for its group (#279)', async ({
+    context,
+    page,
+    pages,
+  }) => {
+    const signer = await signInShared({ context, page, pages }, userKey);
+    const ask = (peer: string, ciphertext: string) =>
+      page.evaluate(
+        ([p, c]) =>
+          // biome-ignore lint/suspicious/noExplicitAny: window.nostr
+          (window as any).nostr.nip44.decrypt(p, c).catch((e: Error) => `error: ${e.message}`),
+        [peer, ciphertext]
+      );
+    const message = () => {
+      const text = JSON.stringify(rumor(FRIEND));
+      return { text, cipher: encrypt(friendKey, USER, text) };
+    };
+    const review = async () => {
+      const opened = page.waitForEvent('popup');
+      await signer.getByRole('button', { name: /^Review this request/ }).click();
+      return opened;
+    };
+    const click = (popup: Page, name: string | RegExp) =>
+      Promise.all([
+        popup.waitForEvent('close'),
+        popup
+          .getByRole('button', { name, exact: typeof name === 'string' })
+          .click()
+          .catch(() => {}),
+      ]);
+
+    // The group's question: "Ask each time" lets this one through.
+    const first = message();
+    const firstAnswer = ask(FRIEND, first.cipher);
+    await click(await review(), 'Ask each time');
+    expect(await firstAnswer).toBe(first.text);
+
+    // The next one asks on its own, and offers Allow for the whole group.
+    const second = message();
+    const secondAnswer = ask(FRIEND, second.cipher);
+    const prompt = await review();
+    await expect(prompt.getByRole('button', { name: 'Approve' })).toBeVisible();
+    await click(prompt, 'Allow all: Private chats (NIP-17)');
+    expect(await secondAnswer).toBe(second.text);
+
+    // From now on without asking.
+    const third = message();
+    expect(await ask(FRIEND, third.cipher)).toBe(third.text);
+
+    // A request that always asks has no group: no "Allow all".
+    const own = ask(USER, encrypt(userKey, USER, 'the key to another app'));
+    const ownReview = await review();
+    await expect(ownReview.getByRole('button', { name: 'Reject' })).toBeVisible();
+    await expect(ownReview.getByRole('button', { name: /^Allow all/ })).toHaveCount(0);
+    await click(ownReview, 'Reject');
     expect(await own).toMatch(/^error: /);
   });
 });

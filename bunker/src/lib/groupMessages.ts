@@ -71,6 +71,7 @@ export const groupMessages = defineMessages('groups', {
   ask: 'Ask each time',
   deny: 'Deny',
   stop: 'Stop asking this site',
+  allowAll: 'Allow all: {group}',
   askHint: '“Ask each time” lets this request through and asks for each next one.',
   changeLater: 'You can change this in Settings.',
 

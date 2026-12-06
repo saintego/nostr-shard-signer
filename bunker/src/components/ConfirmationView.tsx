@@ -63,6 +63,7 @@ export function ConfirmationView({ pending, confirmations, origin, ownPubkey, in
       onApprove={confirmations.handleApprove}
       onReject={confirmations.handleReject}
       onStopAsking={() => confirmations.handleGroupAnswer('stop')}
+      onAllowGroup={() => confirmations.handleGroupAnswer('allow')}
     />
   );
 }

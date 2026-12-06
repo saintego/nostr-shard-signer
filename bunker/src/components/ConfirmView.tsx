@@ -3,7 +3,7 @@ import type { PendingConfirmation } from '../types';
 import { describeRequest, kindLabel } from '../lib/approval';
 import { approvalMessages } from '../lib/approvalMessages';
 import { groupMessages } from '../lib/groupMessages';
-import { groupName, reasonText } from '../lib/groupText';
+import { groupName, offersAllowAll, reasonText } from '../lib/groupText';
 import { format } from '../lib/i18n';
 import { useMessages } from '../lib/useMessages';
 import { confirmViewMessages } from './ConfirmViewMessages';
@@ -21,6 +21,8 @@ interface Props {
   onReject: () => void;
   /** "Stop asking this site" after refusals in a row (#272): Deny for the request's group. */
   onStopAsking?: () => void;
+  /** "Allow all: Posting" (#279): Allow for the request's group, this request included. */
+  onAllowGroup?: () => void;
 }
 
 export function ConfirmView({
@@ -30,6 +32,7 @@ export function ConfirmView({
   onApprove,
   onReject,
   onStopAsking,
+  onAllowGroup,
 }: Props) {
   const { method, params, remember, target, reason, stopAsking, waiting = 0 } = confirmation;
   const gm = useMessages(groupMessages);
@@ -86,11 +89,29 @@ export function ConfirmView({
           {m.approve}
         </GuardedButton>
       </div>
+      <AllowAll confirmation={confirmation} onAllowGroup={onAllowGroup} />
       {waiting > 0 && (
         <p className="np-hint confirm-waiting">
           {waiting === 1 ? m.waitingOne : format(m.waitingMany, { count: String(waiting) })}
         </p>
       )}
     </div>
+  );
+}
+
+/** "Allow all: Private chats" (#279), for a request that asks only because of its group's setting. */
+function AllowAll({
+  confirmation,
+  onAllowGroup,
+}: {
+  readonly confirmation: PendingConfirmation;
+  readonly onAllowGroup: (() => void) | undefined;
+}) {
+  const gm = useMessages(groupMessages);
+  if (!onAllowGroup || !offersAllowAll(confirmation)) return null;
+  return (
+    <GuardedButton className="np-button np-text confirm-allow-all" onClick={onAllowGroup}>
+      {format(gm.allowAll, { group: groupName(confirmation.target, gm) })}
+    </GuardedButton>
   );
 }
