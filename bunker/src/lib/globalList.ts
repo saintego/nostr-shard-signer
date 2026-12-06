@@ -47,6 +47,13 @@ const pairingsQuery = query((db) =>
     .select(['id', 'origin', 'identityPubkey'])
     .where('isDeleted', 'is not', sqliteTrue)
 );
+// Unpaired sites (#273): rows deleted by `unpair`.
+const unpairedQuery = query((db) =>
+  db
+    .selectFrom('pairedSite')
+    .select(['id', 'origin', 'identityPubkey'])
+    .where('isDeleted', 'is', sqliteTrue)
+);
 
 const linksQuery = query((db) =>
   db
@@ -109,6 +116,10 @@ export async function openGlobalList(
   return {
     synced,
     load,
+    unpaired: async () =>
+      (await evolu.loadQuery(unpairedQuery)).flatMap((p) =>
+        p.origin && p.identityPubkey ? [{ pubkey: p.identityPubkey, origin: p.origin }] : []
+      ),
     addDerived: (index, pubkey, createdOn, label) =>
       stored((options) =>
         evolu.insert(

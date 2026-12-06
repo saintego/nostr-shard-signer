@@ -88,6 +88,25 @@ export function deleteSession(names: SessionNames, env: SessionEnv): void {
   stateStore(names, env).removeItem(stateKey(names));
 }
 
+/**
+ * The `document.cookie` writes that expire `name` on `hostname` (#273): the
+ * host-only cookie, and on a subdomain one set for each parent domain down to
+ * the registrable one (`Domain=shardsigner.com` on `signer.shardsigner.com`).
+ * A sibling host could set such a cookie, and the sweep would otherwise find
+ * it at every load and never remove it. No public suffix list: a write for a
+ * suffix (`co.uk`) is refused by the browser and does nothing.
+ */
+export function cookieExpiries(name: string, hostname: string): string[] {
+  const base = `${name}=; Path=/; Max-Age=0; SameSite=Strict; Secure`;
+  const labels = hostname.split('.');
+  const isIp = /^[\d.]+$/.test(hostname) || hostname.includes(':');
+  const parents =
+    isIp || labels.length < 3
+      ? []
+      : labels.slice(1, -1).map((_, i) => labels.slice(i + 1).join('.'));
+  return [base, ...parents.map((d) => `${base}; Domain=${d}`)];
+}
+
 /** The page's own storage. */
 export const browserSessionEnv = (): SessionEnv => ({
   local: localStorage,
@@ -96,8 +115,10 @@ export const browserSessionEnv = (): SessionEnv => ({
   expireCookie: (name) => {
     // Web3Auth writes it with Path=/ (CookieStorage's default), through
     // document.cookie; the async Cookie Store API isn't in every browser.
-    // biome-ignore lint/suspicious/noDocumentCookie: matches how Web3Auth writes it
-    document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Strict; Secure`;
+    for (const write of cookieExpiries(name, location.hostname)) {
+      // biome-ignore lint/suspicious/noDocumentCookie: matches how Web3Auth writes it
+      document.cookie = write;
+    }
   },
 });
 

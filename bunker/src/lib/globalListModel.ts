@@ -27,6 +27,12 @@ export interface IdentityRow {
   readonly usedElsewhere: string | null;
 }
 
+/** An identity paired with a site. */
+export interface Pairing {
+  readonly pubkey: string;
+  readonly origin: string;
+}
+
 export interface PairingRow {
   readonly origin: string | null;
   readonly identityPubkey: string | null;
@@ -177,6 +183,11 @@ export interface GlobalList {
   /** How the first sync went: anything but Synced means the list may be incomplete. */
   readonly synced: SyncResult;
   readonly load: () => Promise<ListedIdentity[]>;
+  /**
+   * Pairings removed by the user (#273): Evolu keeps them as deleted rows.
+   * /restore doesn't put these back from an older backup.
+   */
+  readonly unpaired: () => Promise<Pairing[]>;
   /** `createdOn`: null when unknown (an identity put back from a backup, #137). */
   readonly addDerived: (
     index: number,

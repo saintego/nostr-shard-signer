@@ -56,6 +56,7 @@ function fakeList(
       );
     },
     addStored: async () => {},
+    unpaired: async () => [],
     links: async () => [],
     saveLink: async () => {},
     markUsedElsewhere: async (pubkey) => {

@@ -48,6 +48,8 @@ export const restoreMessages = defineMessages('restore', {
   putBackTitle: 'Put this backup back into your account',
   putBackMissing:
     'Your account’s list is missing {identities} identities and {sites} site pairings that this backup has. The service that keeps the list may have been reset. Identities you brought over or imported come back with their keys.',
+  putBackMarked:
+    '{n} of your identities were used outside this signer (exported or opened elsewhere), and your account no longer shows it. Putting the backup back marks them again, so sites ask before changing data that belongs to them.',
   putBackButton: 'Put them back into my account',
   putBackWorking: 'Saving to your account…',
   putBackDone: 'Done: your account has them again. Sign in on a site to use them.',

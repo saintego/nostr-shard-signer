@@ -163,6 +163,7 @@ function fakeList(rows: IdentityRow[] = [], pairs: PairingRow[] = []): GlobalLis
     },
     addStored: async () => {},
     unpair: async () => {},
+    unpaired: async () => [],
     links: async () => [],
     saveLink: async () => {},
     markUsedElsewhere: async () => {},
