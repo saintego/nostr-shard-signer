@@ -181,9 +181,7 @@ export function useGrants({ origin, keyInfo, external, grant, popupPrompts }: De
 
   const unseen = useMemo(
     () =>
-      !!pubkey &&
-      !account(pubkey).own &&
-      firstUseSince(snapshot.activity, origin, pubkey, seen),
+      !!pubkey && !account(pubkey).own && firstUseSince(snapshot.activity, origin, pubkey, seen),
     [account, snapshot, origin, pubkey, seen]
   );
 
