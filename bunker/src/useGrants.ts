@@ -4,13 +4,12 @@
 // App.tsx doesn't grow (AGENTS.md, Files).
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SyncGrant } from './lib/evolustrConfirm';
-import { type Access, type GrantKey, type GrantTarget, levelTarget } from './lib/groups';
 import {
   type AccountContext,
   accessVerdict,
+  accountContext,
   findGrant,
   type GrantRow,
-  otherSitesOf,
   sitesWithChats,
 } from './lib/grantsModel';
 import {
@@ -21,6 +20,7 @@ import {
   localGrants,
   openEvoluGrants,
 } from './lib/grantsStore';
+import { type Access, type GrantKey, type GrantTarget, levelTarget } from './lib/groups';
 import { hexToBytes } from './lib/hex';
 import type { SiteGrant } from './lib/siteGrant';
 import type { RecordsIO } from './lib/trustCheck';
@@ -153,25 +153,7 @@ export function useGrants({ origin, keyInfo, external, grant, popupPrompts }: De
   }, [grant, store, origin]);
 
   const account = useCallback(
-    (pk: string): AccountContext => {
-      const identity = grant?.identities.find((i) => i.pubkey === pk);
-      const siteRow = snapshot.sites.find((r) => r.site === origin && r.pubkey === pk);
-      if (!identity) return { kind: 'site-only', own: true, ownSince: 0, otherSites: [] };
-      const others = otherSitesOf(snapshot.sites, origin, pk).map((s) => {
-        try {
-          return new URL(s).host;
-        } catch {
-          return s;
-        }
-      });
-      const since = siteRow ? Date.parse(siteRow.since) : Date.now();
-      return {
-        kind: 'global',
-        own: identity.own === true || siteRow?.own === true,
-        ownSince: Number.isFinite(since) ? since : Date.now(),
-        otherSites: others.length > 0 ? others : identity.pairedElsewhere ? ['*'] : [],
-      };
-    },
+    (pk: string): AccountContext => accountContext(grant, snapshot.sites, origin, pk, Date.now()),
     [grant, snapshot, origin]
   );
 

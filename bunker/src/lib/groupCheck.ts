@@ -8,6 +8,7 @@ import { isChatDecrypt } from './chatAccess';
 import type { EvolustrSigner } from './evolustr';
 import { eventVerdict, otherVerdict, type Verdict } from './groupRule';
 import { groupOfKind, RELAY_LOGIN } from './groups';
+import { deletesOwn } from './ownDeletion';
 import { queryRelays } from './relayPublish';
 import {
   addressOf,
@@ -103,17 +104,22 @@ async function ownVaultDecrypt(method: string, params: string[], deps: GroupDeps
 
 // ── Deletions of this site's own posts ────────────────────────────────────────
 
-/** Every target is something this site published: an event it signed, or an address it wrote last. */
-function deletesOwn(evt: SignRequest, deps: GroupDeps): boolean {
+const ownDeletion = (evt: SignRequest, deps: GroupDeps) => {
   const records = deviceRecords(deps.pubkey);
-  const targets = evt.tags.filter((t) => t[0] === 'e' || t[0] === 'a');
-  if (targets.length === 0) return false;
-  return targets.every((t) =>
-    t[0] === 'e'
-      ? deps.signedHere.has(t[1] ?? '')
-      : siteRecords(deps, records, t[1] ?? '').lastSignedId !== undefined
-  );
-}
+  return deletesOwn(evt, {
+    pubkey: deps.pubkey,
+    signedHere: deps.signedHere,
+    lastSignedAt: (address) => siteRecords(deps, records, address).lastSignedId,
+    currentIdAt: async (kind, d) => {
+      const now = await currentAt(
+        { kind, tags: [['d', d]], content: '', created_at: 0 },
+        deps.pubkey,
+        deps.relays
+      );
+      return now === null || now === undefined ? now : now.id;
+    },
+  });
+};
 
 // ── The decision ──────────────────────────────────────────────────────────────
 
@@ -160,7 +166,7 @@ async function signEventDecision(params: string[], deps: GroupDeps): Promise<Gro
       : {}),
     removes: removesEntries(current, evt, priv),
     own: deps.own,
-    deletesOwn: evt.kind === 5 && deletesOwn(evt, deps),
+    deletesOwn: evt.kind === 5 && (await ownDeletion(evt, deps)),
     inboxRelay: inbox,
     mediaHost: isAllowedUpload(evt.tags),
   });
