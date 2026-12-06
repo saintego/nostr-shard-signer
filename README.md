@@ -892,6 +892,7 @@ Separately, `NostrBridge.apiVersion` versions the page-facing API that `nostr-br
 | ------------------------ | ----------------------- | -------------------------------------------- |
 | `{ type: "OPEN_LOGIN" }` | `NostrBridge.login()`   | Opens the sign-in modal (as the button does) |
 | `{ type: "LOGOUT" }`     | `NostrBridge.logout()`  | Logs out of Web3Auth, replies `AUTH_STATE`   |
+| `{ type: "RETURNING", returning: bool, provider: string\|null }` | `nostr-bridge.js`, on `SIGNER_HELLO` | Repeats the address's `returning=` and `provider=` (#149): a restored tab can reload the frame at an earlier address, from before the sign-in (#277). Only the Sign in button's label, and readying the provider's window |
 
 ### Crypto requests (NIP-46 RPC, parent → iframe)
 

@@ -3,7 +3,7 @@
 // the sign-in sheet, and the global popup opened from the user's click in it.
 // On sites with their own clientId, useSiteAccount points it at the site
 // login's cache slot and marker address (`target`).
-import { createElement, useCallback, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useRef, useState } from 'react';
 import { IdentitySwitcher } from './components/IdentitySwitcher';
 import { SharedSignInSheet } from './components/SharedSignInSheet';
 import { recordBackup } from './lib/backup';
@@ -78,9 +78,15 @@ export function useSharedSignIn({
   const [session, setSession] = useState<SharedSession | null>(null);
   // For Sign out: the page may ask as soon as it hears "signed in", before a re-render (#238).
   const hasSessionRef = useRef(false);
+  // The restore found nothing: a provider the page names later is readied too (#277).
+  const signedOutRef = useRef(false);
+  useEffect(() => {
+    if (provider && signInUi !== 'buttons' && signedOutRef.current) prewarmRef.current();
+  }, [provider, signInUi]);
   const signedIn = useCallback(
     async (s: SharedSession) => {
       hasSessionRef.current = true;
+      signedOutRef.current = false;
       setSession(s);
       await onSignedIn(s.km);
       if (!s.backedUp) return;
@@ -107,6 +113,7 @@ export function useSharedSignIn({
       if (isCancelled()) return;
       if (restored) await signedIn(restored);
       else {
+        signedOutRef.current = true;
         if (provider && signInUi !== 'buttons') prewarmRef.current();
         setView('login');
         // Nothing to restore here (Safari wiped it, or never signed in): the page
