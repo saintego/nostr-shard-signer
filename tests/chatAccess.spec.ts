@@ -51,7 +51,7 @@ test.describe('isChatContent', () => {
         true
       );
     // The user's own copies: the chat kinds, deletions and edits included.
-    for (const kind of [5, 1009, 14])
+    for (const kind of [5, 1009, 14, 43, 44, 78])
       expect(isChatContent(JSON.stringify(rumor(USER, kind)), USER, USER), `${kind}`).toBe(true);
   });
 

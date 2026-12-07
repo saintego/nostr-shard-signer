@@ -12,7 +12,7 @@ const FRIEND = getPublicKey(friendKey);
 
 test.skip(!SHARED_SIGN_IN, 'needs shared sign-in in the build');
 
-test('a login request joins the open chats question; unticked, it stays not set', async ({
+test('a login request joins the open chats question; left not set, it is refused this time', async ({
   context,
   page,
   pages,
@@ -51,13 +51,17 @@ test('a login request joins the open chats question; unticked, it stays not set'
   await expect(review.getByRole('heading')).toHaveText('localhost:4173 asks for:');
   // Chats on a site that isn't trusted: no default, Allow or Deny first (#295).
   const chats = review.getByRole('group', { name: 'Private chats (NIP-17)' });
-  const api = review.getByRole('checkbox', { name: 'Log in to api.example.com' });
-  await expect(api).toBeChecked();
+  // Every row is Allow or Deny (#297); the login starts with Allow.
+  const api = review
+    .getByRole('group', { name: 'Log in to api.example.com' })
+    .getByRole('button', { name: 'Allow' });
+  await expect(api).toHaveAttribute('aria-pressed', 'true');
   const allowSelected = review.getByRole('button', { name: 'Allow selected' });
   await review.waitForTimeout(1000); // past the click guard: only the open row disables it
   await expect(allowSelected).toBeDisabled();
   await chats.getByRole('button', { name: 'Allow' }).click();
-  await api.uncheck();
+  await api.click(); // again: Not set
+  await expect(api).toHaveAttribute('aria-pressed', 'false');
   await Promise.all([
     review.waitForEvent('close'),
     review

@@ -7,20 +7,12 @@
   flex-direction: column;
   gap: var(--np-space-3);
 }
-.group-batch-list .np-checkbox {
-  align-items: flex-start;
-  font-weight: 600;
-}
-.group-batch-list .np-checkbox input {
-  margin-top: var(--np-space-1);
-  flex: none;
-}
 .group-batch-summary {
   margin: var(--np-space-1) 0 0;
   font-size: var(--np-text-sm);
   color: var(--np-color-on-surface-variant);
 }
-/* Chats, Marmot and sync on a site that isn't trusted: Allow or Deny, no default (#295). */
+/* Each row: its name, and Allow or Deny (#297). */
 .group-batch-choose {
   display: flex;
   flex-wrap: wrap;
