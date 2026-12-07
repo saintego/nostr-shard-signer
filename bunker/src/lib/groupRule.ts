@@ -41,7 +41,7 @@ export type GroupAskReason =
   | 'redirect'
   /** Deletes something this site didn't publish (or Activity no longer shows). */
   | 'not-own-delete'
-  /** Decrypts something that is neither a chat nor this app's vault. */
+  /** Decrypts something that is neither a chat nor this site's own data. */
   | 'private-data';
 
 export type Verdict =
@@ -166,6 +166,8 @@ export interface OtherFacts {
   readonly chatDecrypt?: boolean;
   /** Ciphertext found in this app's own vault, to the user's own key (#241, #76). */
   readonly ownVaultDecrypt?: boolean;
+  /** Text this site encrypted to the user, marked when it was encrypted (#294). */
+  readonly siteData?: boolean;
 }
 
 /** The verdict for decrypts, encrypts and the public key. */
@@ -177,7 +179,7 @@ export function otherVerdict(f: OtherFacts): Verdict {
     case 'nip44_decrypt':
     case 'nip04_decrypt':
       if (f.chatDecrypt) return grant('chats');
-      if (f.ownVaultDecrypt) return grant('sync');
+      if (f.ownVaultDecrypt || f.siteData) return grant('sync');
       return ask('private-data');
     default:
       // nip04_encrypt (a NIP-04 message) and unknown methods: today's question.

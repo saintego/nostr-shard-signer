@@ -135,7 +135,7 @@ export function useSignerMessages({
     ) => {
       onSigning(1);
       try {
-        const result = await processRpc(method, params, user.secretKey, user.pubkey);
+        const result = await processRpc(method, params, user.secretKey, user.pubkey, parentOrigin);
         postToParent({ id, result, error: null });
         record?.(result);
         if (method === 'sign_event') noteSignedEvent(user.pubkey);
@@ -182,13 +182,13 @@ export function useSignerMessages({
     /**
      * The groups the app declared (#286) that are still unset, as questions
      * joining the one for `target` (#285). No request waits on them. A popup
-     * question joins only a question in the popup.
+     * question moves the whole question to the popup (#294).
      */
-    const askDeclared = (pubkey: string, target: GrantTarget, headPopup: boolean) => {
+    const askDeclared = (pubkey: string, target: GrantTarget) => {
       const account = grants.account(pubkey);
       const asks = declaredToAsk(
         declared,
-        { key: target.key, popup: headPopup },
+        { key: target.key },
         {
           account,
           row: (t) => grants.row(pubkey, t.key) ?? legacyGrant(parentOrigin, pubkey, t),
@@ -242,7 +242,7 @@ export function useSignerMessages({
               alsoReading: grants.alsoReading(user.pubkey),
             },
           });
-          askDeclared(user.pubkey, target, popup); // join this question (#286)
+          askDeclared(user.pubkey, target); // join this question (#286)
           await asked;
           return false;
         }

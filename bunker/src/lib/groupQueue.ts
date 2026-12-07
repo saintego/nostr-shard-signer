@@ -57,9 +57,9 @@ const isGroupQuestion = (q: Questioned | undefined): q is Questioned & { target:
 /**
  * The questions shown together (#285): the head, when it's a group question,
  * and the first question of each other group waiting for the same identity.
- * A question that needs the popup joins only a head shown there. Requests that
- * ask on their own and passkey prompts stay separate: joining them is how a
- * hostile page would slip one through.
+ * One that needs the popup moves them all there (`inPopup`, #294). Requests
+ * that ask on their own and passkey prompts stay separate: joining them is how
+ * a hostile page would slip one through.
  */
 export function joined<T extends Questioned>(queue: readonly T[]): T[] {
   const [head] = queue;
@@ -69,11 +69,25 @@ export function joined<T extends Questioned>(queue: readonly T[]): T[] {
   for (const item of queue.slice(1)) {
     if (!isGroupQuestion(item) || item.pubkey !== head.pubkey || keys.has(item.target.key))
       continue;
-    if (item.popup && !head.popup) continue;
     keys.add(item.target.key);
     out.push(item);
   }
   return out;
+}
+
+/** Whether the joined questions go to the popup: one of them needs it (#285, #294). */
+export const inPopup = (group: readonly Questioned[]): boolean => group.some((q) => q.popup);
+
+/**
+ * Only the answers the widget may give: a question that needs the popup is
+ * answered there (#62), even if the widget drew it before it moved (#294).
+ */
+export function widgetAnswers(
+  queue: readonly Questioned[],
+  answers: ReadonlyMap<string, Access>
+): Map<string, Access> {
+  const popup = new Set(joined(queue).flatMap((q) => (q.popup && q.target ? [q.target.key] : [])));
+  return new Map([...answers].filter(([key]) => !popup.has(key)));
 }
 
 /**

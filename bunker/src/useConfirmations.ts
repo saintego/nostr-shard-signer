@@ -4,7 +4,14 @@ import type { SetView } from './hookTypes';
 import { askInPopupWith, openConfirmPopup, updatePopupRequest } from './lib/confirmPopup';
 import type { SignerPasskeys } from './lib/evolustr';
 import { nextRefusals, STOP_ASKING_AFTER } from './lib/grantsModel';
-import { answerGroup, answerJoined, joined, parseJoinedAnswers } from './lib/groupQueue';
+import {
+  answerGroup,
+  answerJoined,
+  inPopup,
+  joined,
+  parseJoinedAnswers,
+  widgetAnswers,
+} from './lib/groupQueue';
 import type { Access, GrantTarget } from './lib/groups';
 import { approveHead } from './lib/remember';
 import type {
@@ -66,13 +73,20 @@ const popupRequest = (
   seq,
 });
 
-/** The other groups' questions shown with the head (#285), and how many others wait. */
+/**
+ * The other groups' questions shown with the head (#285), how many others
+ * wait, and whether one of them moves the question to the popup (#294).
+ */
 function headGroup(queue: readonly PendingConfirmation[]) {
   const group = joined(queue);
   const also = group
     .slice(1)
     .flatMap((q) => (q.target && q.question ? [{ target: q.target, question: q.question }] : []));
-  return { also, waiting: Math.max(0, queue.length - Math.max(1, group.length)) };
+  return {
+    also,
+    waiting: Math.max(0, queue.length - Math.max(1, group.length)),
+    popup: inPopup(group),
+  };
 }
 
 const refusalKey = (item: { pubkey?: string; target?: GrantTarget }) =>
@@ -131,11 +145,12 @@ export function useConfirmations({
     promptSeqRef.current += 1;
     setPopupError('');
     const { resolve: _resolve, reject: _reject, ...head } = queue[0];
-    const { also, waiting } = headGroup(queue);
+    const { also, waiting, popup } = headGroup(queue);
     setPendingConf({
       ...head,
       stopAsking: stopsAsking(head),
       ...(also.length > 0 ? { also } : {}),
+      ...(popup ? { popup } : {}),
       waiting,
       seq: promptSeqRef.current,
     });
@@ -158,9 +173,14 @@ export function useConfirmations({
         const queue = confQueueRef.current;
         queue.push({ ...item, resolve, reject });
         if (queue.length === 1) return showNextConfirmation();
-        // A question for another group joins the one on screen (#285).
-        const { also, waiting } = headGroup(queue);
-        setPendingConf((p) => (p ? { ...p, ...(also.length > 0 ? { also } : {}), waiting } : p));
+        // A question for another group joins the one on screen (#285); one
+        // that needs the popup moves it there: "Review in the signer's window" (#294).
+        const { also, waiting, popup } = headGroup(queue);
+        setPendingConf((p) =>
+          p
+            ? { ...p, ...(also.length > 0 ? { also } : {}), ...(popup ? { popup } : {}), waiting }
+            : p
+        );
         if (inPopupRef.current?.head === queue[0]) inPopupRef.current.send(also);
       }),
     [showNextConfirmation]
@@ -206,10 +226,15 @@ export function useConfirmations({
     [onGroupAnswer, countAnswer, handleReject, showNextConfirmation]
   );
 
-  /** Joined questions' answers (#285), per group key: only the groups shown. */
+  /**
+   * Joined questions' answers (#285), per group key: only the groups shown.
+   * `fromPopup`: the signer's popup answered; the widget can't answer for a
+   * group that needs the popup.
+   */
   const handleJoinedAnswer = useCallback(
-    (answers: ReadonlyMap<string, Access>) => {
+    (given: ReadonlyMap<string, Access>, fromPopup = false) => {
       const queue = confQueueRef.current;
+      const answers = fromPopup ? given : widgetAnswers(queue, given);
       for (const q of joined(queue)) {
         const access = q.target && answers.get(q.target.key);
         if (!access || !q.target || !q.pubkey) continue;
@@ -252,7 +277,7 @@ export function useConfirmations({
     const onRpcAnswer = (answer: string, answers: unknown) => {
       const group = GROUP_ANSWERS[answer];
       const joinedAnswers = answer === 'answer-joined' ? parseJoinedAnswers(answers) : null;
-      if (joinedAnswers) handleJoinedAnswer(joinedAnswers);
+      if (joinedAnswers) handleJoinedAnswer(joinedAnswers, true);
       else if (group) handleGroupAnswer(group);
       else if (answer === 'approve' || answer === 'approve-always')
         handleApprove(answer === 'approve-always');

@@ -1,8 +1,8 @@
 // Gathers what the group rule (groupRule.ts) needs for one request (#272): the
 // event now at the address, a deletion's targets, the user's inbox relays,
 // whether a vault update only adds wraps (evolustr SPEC §5.5 rule 2, #76) and
-// whether a decrypt is a chat or this app's vault (checked after decrypting,
-// #287). Then decides.
+// whether a decrypt is a chat, this app's vault (checked after decrypting,
+// #287) or text this site encrypted to the user (#294). Then decides.
 
 import { isProtectedEvent } from '@evolustr/signer';
 import { isChatDecrypt } from './chatAccess';
@@ -33,6 +33,7 @@ import {
   type SignRequest,
   trustDecision,
 } from './trustRule';
+import { isSiteDataDecrypt } from './siteData';
 import { isOwnVaultDecrypt } from './vaultDecrypt';
 
 export interface GroupDeps extends DecideDeps {
@@ -176,10 +177,14 @@ export async function decideGroups(
 ): Promise<GroupDecision> {
   if (method === 'sign_event') return signEventDecision(params, deps);
   const chat = isChatDecrypt(method, params, deps.secretKey);
+  const siteData =
+    !chat && (await isSiteDataDecrypt(method, params, deps.secretKey, deps.pubkey, deps.origin));
   const vault =
-    !chat && (await isOwnVaultDecrypt(method, params, { ...deps, caller: callerOf(deps.origin) }));
+    !chat &&
+    !siteData &&
+    (await isOwnVaultDecrypt(method, params, { ...deps, caller: callerOf(deps.origin) }));
   return {
-    verdict: otherVerdict({ method, chatDecrypt: chat, ownVaultDecrypt: vault }),
+    verdict: otherVerdict({ method, chatDecrypt: chat, ownVaultDecrypt: vault, siteData }),
     created: false,
   };
 }
