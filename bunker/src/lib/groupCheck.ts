@@ -136,7 +136,7 @@ async function signEventDecision(params: string[], deps: GroupDeps): Promise<Gro
     isProtected,
     isAllowedUpload: true,
     usedElsewhere: deps.usedElsewhere ?? isMarkedUsedElsewhere(deps.pubkey),
-    trusted: records.trusted === true,
+    trusted: false, // replacing what other apps wrote always asks (#295)
     current,
     ...siteRecords(deps, records, address),
     privateEntries: priv,

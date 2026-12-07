@@ -7,5 +7,6 @@ export const groupBatchMessages = defineMessages('groupBatch', {
   allowSelected: 'Allow selected',
   denyAll: 'Deny all',
   askAll: 'Ask each time for all of these',
-  hint: 'Unticked ones are denied. You can change each one later in Settings.',
+  hint: 'Unticked ones stay not set: you’re asked again when the site needs them. You can change each one later in Settings.',
+  chooseHint: 'Choose Allow or Deny for each group that has the two buttons.',
 });

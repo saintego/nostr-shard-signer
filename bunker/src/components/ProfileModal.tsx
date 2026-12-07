@@ -27,7 +27,6 @@ interface Props {
   keyInfo: KeyInfo;
   profile: UserProfile;
   publishRelays: string[];
-  autoApproveKinds: Set<number>;
   /** The host page; auto-approve settings apply to it only. */
   origin: string;
   isWnjMode?: boolean;
@@ -44,7 +43,6 @@ interface Props {
   onBackUp?: () => void;
   onLogout: () => void;
   onRelaysChange: (relays: string[]) => void;
-  onAutoApproveChange: (kinds: Set<number>) => void;
   onClose: () => void;
   /** App data keys (Evolustr), shown in the settings. */
   evolustrSection?: ReactNode;
@@ -66,7 +64,6 @@ export function ProfileModal({
   keyInfo,
   profile,
   publishRelays,
-  autoApproveKinds,
   origin,
   isWnjMode = false,
   shared = false,
@@ -79,7 +76,6 @@ export function ProfileModal({
   onLogout,
   onOpenTab,
   onRelaysChange,
-  onAutoApproveChange,
   onClose,
   evolustrSection,
   identitySection,
@@ -175,9 +171,7 @@ export function ProfileModal({
               keyInfo={keyInfo}
               origin={origin}
               publishRelays={publishRelays}
-              autoApproveKinds={autoApproveKinds}
               onRelaysChange={onRelaysChange}
-              onAutoApproveChange={onAutoApproveChange}
               evolustrSection={evolustrSection}
               grants={grants}
               popupPrompts={popupPrompts}

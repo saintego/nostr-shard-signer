@@ -8,6 +8,7 @@ import { declaredToAsk } from './lib/declaredPermissions'; // #286
 import { answerEvolustr, isEvolustrMethod } from './lib/evolustr';
 import { accessVerdict } from './lib/grantsModel';
 import { decideGroups } from './lib/groupCheck'; // #272
+import { decidingRow, needsTouch } from './lib/groupParts'; // #295
 import { legacyGrant } from './lib/groupLegacy';
 import { DENIED } from './lib/groupQueue';
 import { type GrantTarget, POPUP_GROUPS, POSTING_KINDS } from './lib/groups';
@@ -191,7 +192,9 @@ export function useSignerMessages({
         { key: target.key },
         {
           account,
-          row: (t) => grants.row(pubkey, t.key) ?? legacyGrant(parentOrigin, pubkey, t),
+          row: (t) =>
+            decidingRow(t, (k) => grants.row(pubkey, k), Date.now()) ??
+            legacyGrant(parentOrigin, pubkey, t),
           now: Date.now(),
           popupPrompts,
         }
@@ -202,20 +205,26 @@ export function useSignerMessages({
           reconfirm,
           otherSites: account.otherSites,
           alsoReading: grants.alsoReading(pubkey),
+          choose: !account.own && POPUP_GROUPS.has(t.group),
         };
         const item = { method: 'declared', params: [], pubkey, target: t, popup, question };
         confirmations.enqueue({ ...item, declared: true }).catch(() => {}); // nothing waits on it
       }
     };
 
-    /** A request whose group decides (#272): its setting for this site, or a question. */
+    /**
+     * A request whose group decides (#272): its setting for this site, or a
+     * question. Its part's setting comes first, then its group's (#295).
+     */
     const answerGrant = async (request: PageRequest, user: SignedIn, target: GrantTarget) => {
       const account = grants.account(user.pubkey);
+      const now = Date.now();
+      const row = decidingRow(target, (k) => grants.row(user.pubkey, k), now);
       const verdict = accessVerdict(
         target,
-        grants.row(user.pubkey, target.key) ?? legacyGrant(parentOrigin, user.pubkey, target),
+        row ?? legacyGrant(parentOrigin, user.pubkey, target),
         account,
-        Date.now(),
+        now,
         popupPrompts
       );
       const sensitive = popupPrompts && needsPopup(request, account.own, target);
@@ -224,6 +233,8 @@ export function useSignerMessages({
           grants.setAccess(user.pubkey, target, 'allow', true);
           return true;
         case 'sign':
+          // In use: an Allow unused for months goes back to Not set (#295).
+          if (row && needsTouch(row, now)) grants.touch(user.pubkey, row);
           return true;
         case 'refuse':
           throw new Error(DENIED);
@@ -240,6 +251,7 @@ export function useSignerMessages({
               reconfirm: verdict.reconfirm,
               otherSites: account.otherSites,
               alsoReading: grants.alsoReading(user.pubkey),
+              choose: !account.own && POPUP_GROUPS.has(target.group),
             },
           });
           askDeclared(user.pubkey, target); // join this question (#286)
@@ -351,8 +363,7 @@ export function useSignerMessages({
       if (!secretKey || !keyInfo)
         return postToParent({ id: request.id, error: 'Not authenticated', result: null });
       const user = { secretKey, pubkey: keyInfo.publicKeyHex };
-      // Advanced mode (#272 section 5): today's question per kind.
-      return grants.advanced ? answerRequest(request, user) : answerGroups(request, user);
+      return answerGroups(request, user);
     };
   });
 

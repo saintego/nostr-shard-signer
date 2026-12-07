@@ -70,7 +70,7 @@ test.describe('isChatContent', () => {
       });
       expect(verdict, `${kind} from ${author === USER ? 'self' : 'friend'}`).toEqual({
         action: 'grant',
-        target: levelTarget('chats', 'create'),
+        target: { ...levelTarget('chats', 'create'), part: 'read' },
       });
     }
   });

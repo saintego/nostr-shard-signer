@@ -20,3 +20,12 @@
   font-size: var(--np-text-sm);
   color: var(--np-color-on-surface-variant);
 }
+/* Chats, Marmot and sync on a site that isn't trusted: Allow or Deny, no default (#295). */
+.group-batch-choose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--np-space-2);
+  font-weight: 600;
+}

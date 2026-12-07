@@ -11,8 +11,9 @@
 
 import type { EvolustrAnswer, EvolustrPrompt, GroupQuestion, JoinedQuestion } from '../types';
 import type { BackupMethod } from './backup';
+import type { JoinedAnswer } from './groupQueue';
 import type { GroupAskReason } from './groupRule';
-import type { Access, GrantTarget } from './groups';
+import type { GrantTarget } from './groups';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
 import type { RememberRequest } from './remember';
 
@@ -62,7 +63,8 @@ export type ConfirmPopupAnswer =
   | 'done';
 
 /** The answers to joined questions, per group key: only the groups the popup showed. */
-export type JoinedAnswers = Readonly<Record<string, Access>>;
+/** `unset`: a row left unticked, Not set (#295). */
+export type JoinedAnswers = Readonly<Record<string, JoinedAnswer>>;
 
 /** Sent while the popup stays open (key export). */
 export type ConfirmPopupEvent = { backedUp: BackupMethod };

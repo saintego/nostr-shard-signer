@@ -34,7 +34,10 @@ test('reading it back on the same site goes by Sync; elsewhere it asks', async (
       method: 'nip44_decrypt',
       siteData: await isSiteDataDecrypt('nip44_decrypt', params, sk, pk, origin),
     });
-  expect(await verdict(A)).toEqual({ action: 'grant', target: levelTarget('sync', 'create') });
+  expect(await verdict(A)).toEqual({
+    action: 'grant',
+    target: { ...levelTarget('sync', 'create'), part: 'read' },
+  });
   expect(await verdict(B)).toMatchObject({ action: 'ask', reason: 'private-data' });
   // Unmarked: encrypted before the mark, by another signer, or without a site.
   const plain = await encryptOn(undefined);

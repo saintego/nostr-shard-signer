@@ -8,6 +8,7 @@ import {
   answerGroup,
   answerJoined,
   inPopup,
+  type JoinedAnswer,
   joined,
   parseJoinedAnswers,
   widgetAnswers,
@@ -232,12 +233,13 @@ export function useConfirmations({
    * group that needs the popup.
    */
   const handleJoinedAnswer = useCallback(
-    (given: ReadonlyMap<string, Access>, fromPopup = false) => {
+    (given: ReadonlyMap<string, JoinedAnswer>, fromPopup = false) => {
       const queue = confQueueRef.current;
       const answers = fromPopup ? given : widgetAnswers(queue, given);
       for (const q of joined(queue)) {
         const access = q.target && answers.get(q.target.key);
-        if (!access || !q.target || !q.pubkey) continue;
+        // Unticked: nothing is kept, and it isn't a refusal (#285).
+        if (!access || access === 'unset' || !q.target || !q.pubkey) continue;
         onGroupAnswer(q.pubkey, q.target, access);
         countAnswer(q, access === 'deny');
       }

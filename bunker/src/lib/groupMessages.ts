@@ -17,6 +17,32 @@ export const groupMessages = defineMessages('groups', {
   create: 'Add new',
   replace: 'Change or delete',
 
+  // A group's parts, as Settings shows them unpacked (#295).
+  'part:posting:1': 'Notes and replies',
+  'part:posting:6': 'Reposts',
+  'part:posting:7': 'Reactions',
+  'part:posting:1111': 'Comments',
+  'part:posting:30023': 'Articles',
+  'part:posting:30818': 'Wiki pages',
+  'part:posting:31922': 'Calendar events',
+  'part:posting:5': 'Delete what it posted',
+  'part:lists:bookmarks': 'Bookmarks',
+  'part:lists:appdata': 'Its app data',
+  'part:lists:other': 'Other lists',
+  'part:chats:send': 'Send messages',
+  'part:chats:read': 'Read messages',
+  'part:chats:10050': 'Set up where messages reach you',
+  'part:marmot:450': 'Add this device to your groups',
+  'part:marmot:keys': 'Keys for invitations',
+  'part:marmot:10051': 'Set up where invitations reach you',
+  'part:sync:write': 'Save its encrypted data',
+  'part:sync:read': 'Read its encrypted data',
+  'part:profile:0': 'Profile',
+  'part:profile:3': 'Follows',
+  'part:profile:10002': 'Set up your relays',
+  'part:uploads:upload': 'Upload files',
+  'part:uploads:delete': 'Delete files',
+
   // The question for a group: title and what it means.
   'posting:create': 'Let {site} post as you?',
   'posting:createSummary':

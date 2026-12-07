@@ -1,6 +1,6 @@
 // Settings kept in localStorage: publish relays, and what a site may sign without asking.
 import { useCallback, useState } from 'react';
-import { loadAutoApproveKinds, saveAutoApproveKinds } from './lib/approval';
+import { loadAutoApproveKinds } from './lib/approval';
 import { DEFAULT_PUBLISH_RELAYS } from './lib/nostr';
 
 export function useSignerSettings(parentOrigin: string) {
@@ -12,23 +12,14 @@ export function useSignerSettings(parentOrigin: string) {
       return DEFAULT_PUBLISH_RELAYS;
     }
   });
-  // Per host site: the user may trust one site more than another.
-  const [autoApproveKinds, setAutoApproveKinds] = useState<Set<number>>(() =>
-    loadAutoApproveKinds(parentOrigin)
-  );
+  // Per host site, for kinds the signer has no group for. Set by the old
+  // per-kind settings, which permission groups replaced (#295): read only.
+  const [autoApproveKinds] = useState<Set<number>>(() => loadAutoApproveKinds(parentOrigin));
 
   const handleRelaysChange = useCallback((relays: string[]) => {
     setPublishRelays(relays);
     localStorage.setItem('nostr_signer_relays', JSON.stringify(relays));
   }, []);
 
-  const handleAutoApproveChange = useCallback(
-    (kinds: Set<number>) => {
-      setAutoApproveKinds(kinds);
-      saveAutoApproveKinds(parentOrigin, kinds);
-    },
-    [parentOrigin]
-  );
-
-  return { publishRelays, autoApproveKinds, handleRelaysChange, handleAutoApproveChange };
+  return { publishRelays, autoApproveKinds, handleRelaysChange };
 }

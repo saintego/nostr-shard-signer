@@ -3,9 +3,21 @@ import { defineMessages } from '../lib/i18n';
 
 export const grantsSettingMessages = defineMessages('grantsSetting', {
   title: 'What {site} may do',
-  hint: 'Allow: no question. Ask: a question each time. Deny: refused without asking. Not set: asks the first time.',
-  notSet: 'Not set',
-  allowedByDefault: 'Allowed unless you change it',
+  hint: 'Allow: no question. Ask: a question each time. Deny: refused without asking. Not set: no choice yet.',
+  notSet: 'Not set: asks the first time.',
+  notSetLearning: 'Not set: allowed when {site} uses it this week, as a trusted site.',
+  siteOnly:
+    'Everything is allowed: you signed in with {site}’s own account, which holds your key anyway.',
+  mixed: 'Mixed',
+  mixedHint: 'Not the same for all: {list}.',
+  byKind: 'differs by kind',
+  unset: 'not set',
+  eachKind: 'Each kind',
+  unpackAll: 'Show each kind for every group',
+  othersData: 'Change what other apps wrote',
+  alwaysAsks: 'Always asks.',
+  declaredUnused: '{site} asked for this when you signed in. Not used yet.',
+  unusedHint: 'An Allow not used for 3 months goes back to Not set.',
   otherKinds: 'Other kinds of events you allowed',
   allow: 'Allow',
   ask: 'Ask',
@@ -32,8 +44,6 @@ export const grantsSettingMessages = defineMessages('grantsSetting', {
   devices: 'Chat devices {site} added',
   devicesHint:
     'They stay in your encrypted groups after you turn Marmot off here. Remove them in a chat app on another of your devices; with no other device, they stay.',
-  advanced: 'Advanced: ask for each kind of event, as before',
-  advancedHint: 'Every request asks unless you tick “Don’t ask again” for its kind. On this site.',
   syncedHint: 'These choices follow your account to your other devices.',
   deviceHint: 'These choices are kept on this device.',
   ownQuestion: 'Trust {site}?',

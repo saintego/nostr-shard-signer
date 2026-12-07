@@ -73,15 +73,6 @@ export function isMarkedUsedElsewhere(pubkey: string): boolean {
   }
 }
 
-/** Whether the user trusts this site with this identity's replaceable data (D13, "Trusted"). */
-export const isTrusted = (pubkey: string): boolean => loadRecords(pubkey).trusted === true;
-
-/** The user's choice for this identity on this site: Trusted, or Ask (the default). */
-export function setTrusted(pubkey: string, trusted: boolean): void {
-  const records = loadRecords(pubkey);
-  saveRecords(pubkey, { ...records, trusted });
-}
-
 const dTag = (tags: readonly (readonly string[])[]) => tags.find((t) => t[0] === 'd')?.[1] ?? '';
 
 /** The address of a replaceable or addressable event (NIP-01). */
@@ -330,7 +321,8 @@ export async function decideRequest(
     isProtected: isProtectedEvent({ kind: evt.kind, tags: evt.tags as string[][] }),
     isAllowedUpload: isAllowedUpload(evt.tags),
     usedElsewhere: deps.usedElsewhere ?? isMarkedUsedElsewhere(deps.pubkey),
-    trusted: records.trusted === true,
+    // Replacing what other apps wrote always asks (#295): the old "Trust {site}" is ignored.
+    trusted: false,
     current,
     ...siteRecords(deps, records, address),
     privateEntries: priv,

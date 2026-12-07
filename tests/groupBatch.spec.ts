@@ -5,7 +5,9 @@ import {
   answerJoined,
   DENIED,
   inPopup,
+  type JoinedAnswer,
   joined,
+  NOT_NOW,
   parseJoinedAnswers,
   type Queued,
   widgetAnswers,
@@ -87,8 +89,22 @@ test('Ask each time: waiting requests of the group ask one by one', () => {
   expect(left[0]?.question).toBeUndefined();
 });
 
+test('an unticked row stays Not set: its requests are refused this time, nothing kept (#295)', () => {
+  const queue = [
+    item('lists', 'lists:create'),
+    item('uploads', 'uploads:create'),
+    item('uploads2', 'uploads:create'), // waiting: refused with it, not asked again at once
+  ];
+  const answers = new Map<string, JoinedAnswer>([
+    ['lists:create', 'allow'],
+    ['uploads:create', 'unset'],
+  ]);
+  expect(answerJoined(queue, answers)).toEqual([]);
+  expect(log).toEqual(['lists:ok', `uploads:${NOT_NOW}`, `uploads2:${NOT_NOW}`]);
+});
+
 test('the popup’s answers are read strictly', () => {
-  expect(parseJoinedAnswers({ 'chats:create': 'allow', 'sync:create': 'deny' })?.size).toBe(2);
+  expect(parseJoinedAnswers({ 'chats:create': 'allow', 'sync:create': 'unset' })?.size).toBe(2);
   expect(parseJoinedAnswers({ 'chats:create': 'always' })).toBeNull();
   expect(parseJoinedAnswers({})).toBeNull();
   expect(parseJoinedAnswers('allow')).toBeNull();
