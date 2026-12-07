@@ -3,7 +3,9 @@
 import type { Page } from '@playwright/test';
 import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getEventHash, getPublicKey } from 'nostr-tools/pure';
-import { isChatContent, isSealRequest } from '../bunker/src/lib/chatAccess.ts';
+import { isChatContent, isChatDecrypt, isSealRequest } from '../bunker/src/lib/chatAccess.ts';
+import { otherVerdict } from '../bunker/src/lib/groupRule.ts';
+import { levelTarget } from '../bunker/src/lib/groups.ts';
 import { expect, SHARED_SIGN_IN, test } from './fixtures.js';
 import { signInShared } from './signInShared.ts';
 
@@ -34,11 +36,43 @@ test.describe('isChatContent', () => {
       'null',
       JSON.stringify({ ...JSON.parse(JSON.stringify(seal)), sig: '0'.repeat(128) }), // unsigned seal
       JSON.stringify(rumor(USER)), // not written by the peer
-      JSON.stringify(rumor(FRIEND, 30078)), // not a chat kind
+      JSON.stringify(rumor(USER, 31234)), // the user's own draft (NIP-37), not a chat kind
       JSON.stringify({ ...rumor(FRIEND), id: '0'.repeat(64) }),
       JSON.stringify([['p', FRIEND]]), // private list entries
     ];
-    for (const text of not) expect(isChatContent(text, FRIEND), text).toBe(false);
+    for (const text of not) expect(isChatContent(text, FRIEND, USER), text).toBe(false);
+    expect(isChatContent(JSON.stringify(rumor(USER, 31234)), USER, USER)).toBe(false);
+  });
+
+  test('deletions and edits in a chat are chat content (#293)', () => {
+    // From someone else: any kind, the seal proves who wrote it.
+    for (const kind of [5, 1009, 78, 30078])
+      expect(isChatContent(JSON.stringify(rumor(FRIEND, kind)), FRIEND, USER), `${kind}`).toBe(
+        true
+      );
+    // The user's own copies: the chat kinds, deletions and edits included.
+    for (const kind of [5, 1009, 14])
+      expect(isChatContent(JSON.stringify(rumor(USER, kind)), USER, USER), `${kind}`).toBe(true);
+  });
+
+  test('reading a sealed deletion or edit goes by the chats grant, no question (#293)', () => {
+    for (const [from, kind] of [
+      [friendKey, 5],
+      [friendKey, 1009],
+      [userKey, 5],
+      [userKey, 1009],
+    ] as const) {
+      const author = getPublicKey(from);
+      const cipher = encrypt(from, USER, JSON.stringify(rumor(author, kind)));
+      const verdict = otherVerdict({
+        method: 'nip44_decrypt',
+        chatDecrypt: isChatDecrypt('nip44_decrypt', [author, cipher], userKey),
+      });
+      expect(verdict, `${kind} from ${author === USER ? 'self' : 'friend'}`).toEqual({
+        action: 'grant',
+        target: levelTarget('chats', 'create'),
+      });
+    }
   });
 });
 

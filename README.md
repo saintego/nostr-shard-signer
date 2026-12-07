@@ -931,7 +931,7 @@ The code comes from npm: `@evolustr/signer` and `@evolustr/core`, pinned to an e
 | ----- | ------ | ----------------- |
 | Posting | kinds 1, 6, 7, 16, 1111, 30023, 30818, 31922, 31923, 31925 | replacing this site's own posts; deleting (5) events this site signed |
 | Lists and app data | a new NIP-51 list, entries added to one, app data (30078) at a new address | removing entries or replacing app data this site wrote (the trust rule below) |
-| Private chats (NIP-17) | sealing (13); decrypting a seal or the message inside one; relay logins to the user's inbox relays (10050) | — |
+| Private chats (NIP-17) | sealing (13); decrypting a seal or the message inside one (any kind the other person wrote, deletions and edits included; of the user's own copies, messages, reactions, deletions and edits); relay logins to the user's inbox relays (10050) | — |
 | Encrypted group chats (Marmot) | this device's key (450), key packages (443, 30443) | — |
 | Syncing its data | this app's Evolustr key, a first or additive update of its own vault, the decrypt that opens it (a v2 secret for this app, #287) | — |
 | Profile and contacts | a first profile, follow list or relay list (0, 3, 10002) | replacing a profile or follow list this site wrote |

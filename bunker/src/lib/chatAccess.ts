@@ -7,21 +7,38 @@
 // entries, #63) asks as before, so this is no "decrypt anything" permission.
 
 import * as nip44 from 'nostr-tools/nip44';
-import { type Event, getEventHash, type UnsignedEvent, verifyEvent } from 'nostr-tools/pure';
+import {
+  type Event,
+  getEventHash,
+  getPublicKey,
+  type UnsignedEvent,
+  verifyEvent,
+} from 'nostr-tools/pure';
 import type { RememberRequest } from './remember';
 
 const SEAL = 13;
-/** Messages inside a seal: chat and file messages (NIP-17), reactions, Marmot group invitations. */
-const CHAT_KINDS: ReadonlySet<number> = new Set([7, 14, 15, 444]);
+/**
+ * The user's own copies of a chat's messages (#293): chat and file messages
+ * (NIP-17), reactions, deletions, edits, Marmot group invitations. Only these:
+ * other apps keep private data encrypted to the user too (drafts, NIP-37), and
+ * it can look like a message the user wrote.
+ */
+const OWN_CHAT_KINDS: ReadonlySet<number> = new Set([5, 7, 14, 15, 444, 1009]);
 
-/** Whether decrypted text is a signed seal, or a message inside one written by `peer`. */
-export function isChatContent(plaintext: string, peer: string): boolean {
+/**
+ * Whether decrypted text is a signed seal, or a message inside one written by
+ * `peer`. A message from someone else is chat content whatever its kind (#293):
+ * the seal proves who wrote it. `self`: the user's own key, whose copies keep to
+ * the chat kinds.
+ */
+export function isChatContent(plaintext: string, peer: string, self?: string): boolean {
   try {
     const event = JSON.parse(plaintext) as Partial<Event> | null;
     if (!event || typeof event !== 'object') return false;
     if (event.kind === SEAL) return verifyEvent(event as Event);
-    if (!CHAT_KINDS.has(event.kind ?? -1) || 'sig' in event) return false;
+    if (typeof event.kind !== 'number' || 'sig' in event) return false;
     if (event.pubkey !== peer) return false; // NIP-17: the seal's author wrote it
+    if ((self === undefined || peer === self) && !OWN_CHAT_KINDS.has(event.kind)) return false;
     return event.id === undefined || event.id === getEventHash(event as UnsignedEvent);
   } catch {
     return false; // not JSON, or not an event
@@ -63,7 +80,8 @@ export function isChatDecrypt(method: string, params: string[], secretKey: Uint8
   try {
     return isChatContent(
       nip44.decrypt(ciphertext, nip44.getConversationKey(secretKey, peer)),
-      peer
+      peer,
+      getPublicKey(secretKey)
     );
   } catch {
     return false; // can't be decrypted: the normal path reports it
