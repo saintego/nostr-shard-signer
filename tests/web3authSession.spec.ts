@@ -1,5 +1,5 @@
 // Ending Web3Auth sessions without Web3Auth (#73 D23, #79; checks C7, C16).
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
   cookieExpiries,
@@ -85,21 +85,28 @@ test("nothing to sweep: Web3Auth isn't asked at all", async () => {
 });
 
 // These names are Web3Auth internals: if an update renames them, the signer
-// would stop finding leftover sessions. This test reads the installed SDK.
+// would stop finding leftover sessions. This test reads the installed SDK: all
+// of a package's built files, since releases move code between files and
+// compile class fields differently (`_defineProperty(this, "x", …)` or `x = …`).
 test('Web3Auth still uses the storage names the signer relies on', () => {
-  const read = (p: string) =>
-    readFileSync(new URL(`../node_modules/${p}`, import.meta.url), 'utf8');
-  const auth = read('@web3auth/auth/dist/lib.esm/core/auth.js');
-  expect(auth).toContain('"_storageBaseKey", "auth_store"');
+  const built = (pkg: string) => {
+    const dir = new URL(`../node_modules/${pkg}/dist/lib.esm/`, import.meta.url);
+    return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.js'))
+      .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+      .join('\n');
+  };
+  const auth = built('@web3auth/auth');
+  expect(auth).toMatch(/_storageBaseKey(", | = )"auth_store"/);
   expect(auth).toContain('this.options.sessionKey ||');
-  const types = read('@toruslabs/session-manager/dist/lib.esm/auth/types.js');
-  for (const k of [...TOKEN_KEYS, REFRESH_COOKIE]) expect(types).toContain(`"${k}"`);
-  const manager = read('@toruslabs/session-manager/dist/lib.esm/auth/AuthSessionManager.js');
+  const manager = built('@toruslabs/session-manager');
+  for (const k of [...TOKEN_KEYS, REFRESH_COOKIE]) expect(manager).toContain(`"${k}"`);
   // biome-ignore lint/suspicious/noTemplateCurlyInString: the SDK's source text
   expect(manager).toContain('`${this.storageKeyPrefix}:${STORAGE_KEYS.SESSION_ID}`');
   expect(manager).toMatch(/refreshToken:[^\n]*new CookieStorage/);
-  const constants = read('@web3auth/no-modal/dist/lib.esm/base/constants.js');
-  expect(constants).toContain(`WEB3AUTH_STATE_STORAGE_KEY = "${WEB3AUTH_STATE_KEY}"`);
+  expect(built('@web3auth/no-modal')).toContain(
+    `WEB3AUTH_STATE_STORAGE_KEY = "${WEB3AUTH_STATE_KEY}"`
+  );
 });
 
 pageTest(
