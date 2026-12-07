@@ -18,12 +18,13 @@ import type { RememberRequest } from './remember';
 
 const SEAL = 13;
 /**
- * The user's own copies of a chat's messages (#293): chat and file messages
- * (NIP-17), reactions, deletions, edits, Marmot group invitations. Only these:
+ * The user's own copies of a chat's messages (#293, #297): chat and file
+ * messages (NIP-17), reactions, deletions, edits, Marmot group invitations,
+ * and hide, mute and app data in a chat (43, 44, 78). Only these:
  * other apps keep private data encrypted to the user too (drafts, NIP-37), and
  * it can look like a message the user wrote.
  */
-const OWN_CHAT_KINDS: ReadonlySet<number> = new Set([5, 7, 14, 15, 444, 1009]);
+const OWN_CHAT_KINDS: ReadonlySet<number> = new Set([5, 7, 14, 15, 43, 44, 78, 444, 1009]);
 
 /**
  * Whether decrypted text is a signed seal, or a message inside one written by

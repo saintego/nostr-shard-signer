@@ -23,9 +23,10 @@ interface Props {
 
 /**
  * Several groups' questions on one screen (#285): questions that arrive while
- * one is open join it. Chats, Marmot and sync on a site that isn't trusted
- * have no default: Allow or Deny each, and "Allow selected" waits until each
- * has one (#295). Other groups start ticked; unticked ones stay Not set. The
+ * one is open join it. Each row is Allow or Deny (#297). Chats, Marmot and
+ * sync on a site that isn't trusted have no default, and "Allow selected"
+ * waits until each has one (#295); other rows start with Allow. Picking the
+ * selected choice again leaves the row Not set. The
  * list can grow while it's open: Allow then waits again before it takes a
  * click (its key changes, so its guard starts over).
  */
@@ -33,63 +34,53 @@ export function GroupBatchView({ questions, origin, waiting = 0, onAnswer }: Pro
   const m = useMessages(groupMessages);
   const bm = useMessages(groupBatchMessages);
   const cm = useMessages(confirmViewMessages);
-  const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
-  const [chosen, setChosen] = useState<ReadonlyMap<string, 'allow' | 'deny'>>(new Map());
+  const [picked, setPicked] = useState<ReadonlyMap<string, JoinedAnswer>>(new Map());
   let site = origin;
   try {
     site = new URL(origin).host;
   } catch (_) {}
   const answerAll = (pick: (key: string) => JoinedAnswer) =>
     onAnswer(new Map(questions.map((q) => [q.target.key, pick(q.target.key)])));
-  const toggle = (key: string, on: boolean) => {
-    const next = new Set(unticked);
-    if (on) next.delete(key);
-    else next.add(key);
-    setUnticked(next);
-  };
-  const choose = (key: string, access: 'allow' | 'deny') =>
-    setChosen(new Map([...chosen, [key, access]]));
+  /** A row's choice: what the user picked, else Allow, or nothing for chats, Marmot and sync. */
+  const current = (q: JoinedQuestion): JoinedAnswer =>
+    picked.get(q.target.key) ?? (q.question.choose ? 'unset' : 'allow');
+  /** Picking the selected choice again leaves the row Not set (#297). */
+  const pick = (q: JoinedQuestion, a: 'allow' | 'deny') =>
+    setPicked(new Map([...picked, [q.target.key, current(q) === a ? 'unset' : a]]));
   const toChoose = questions.filter((q) => q.question.choose);
-  const open = toChoose.filter((q) => !chosen.has(q.target.key)).length;
-  const selected = (key: string): JoinedAnswer =>
-    chosen.get(key) ?? (unticked.has(key) ? 'unset' : 'allow');
+  const open = toChoose.filter((q) => current(q) === 'unset').length;
+  const byKey = new Map(questions.map((q) => [q.target.key, q]));
+  const selected = (key: string): JoinedAnswer => {
+    const q = byKey.get(key);
+    return q ? current(q) : 'unset';
+  };
   return (
     <div id="view-confirm" className="view active group-question group-batch">
       <SiteName origin={origin} />
       <h3>{format(bm.title, { site })}</h3>
       <ul className="group-batch-list">
-        {questions.map(({ target, question }) => {
+        {questions.map((q) => {
+          const { target, question } = q;
           const { summary, notes } = questionText(target, question, site, m);
           const name = groupName(target, m);
           return (
             <li key={target.key}>
-              {question.choose ? (
-                <div className="group-batch-choose">
-                  <span>{name}</span>
-                  <fieldset className="np-segmented" aria-label={name}>
-                    {(['allow', 'deny'] as const).map((a) => (
-                      <button
-                        key={a}
-                        type="button"
-                        className="np-segment"
-                        aria-pressed={chosen.get(target.key) === a}
-                        onClick={() => choose(target.key, a)}
-                      >
-                        {m[a]}
-                      </button>
-                    ))}
-                  </fieldset>
-                </div>
-              ) : (
-                <label className="np-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={!unticked.has(target.key)}
-                    onChange={(e) => toggle(target.key, e.target.checked)}
-                  />
-                  <span>{name}</span>
-                </label>
-              )}
+              <div className="group-batch-choose">
+                <span>{name}</span>
+                <fieldset className="np-segmented" aria-label={name}>
+                  {(['allow', 'deny'] as const).map((a) => (
+                    <button
+                      key={a}
+                      type="button"
+                      className="np-segment"
+                      aria-pressed={current(q) === a}
+                      onClick={() => pick(q, a)}
+                    >
+                      {m[a]}
+                    </button>
+                  ))}
+                </fieldset>
+              </div>
               {summary && <p className="group-batch-summary">{summary}</p>}
               {notes.map((n) => (
                 <p key={n} className="np-message np-warning">
