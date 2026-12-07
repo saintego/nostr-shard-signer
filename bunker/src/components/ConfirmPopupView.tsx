@@ -135,6 +135,7 @@ function RpcRequest({
         ...(request.remember ? { remember: request.remember } : {}),
         ...(target ? { target } : {}),
         ...(request.reason ? { reason: request.reason } : {}),
+        ...(typeof request.inside === 'number' ? { inside: request.inside } : {}),
         ...(request.stopAsking ? { stopAsking: true } : {}),
       }}
       origin={request.origin}

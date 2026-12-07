@@ -203,6 +203,8 @@ export interface RequestContext {
   ownPubkey?: string;
   /** The host of the page asking. */
   site?: string;
+  /** Data the user encrypted to themselves: the kind of the event it holds, found by the signer (#299). */
+  inside?: number | undefined;
 }
 
 /** npub1abcd…wxyz */
@@ -249,7 +251,10 @@ function describeDecrypt(params: string[], ctx: RequestContext, m: Messages): Re
   if (ctx.ownPubkey && peer === ctx.ownPubkey.toLowerCase()) {
     return {
       title: format(m.ownData, { site }),
-      summary: m.ownDataSummary,
+      summary:
+        ctx.inside === undefined
+          ? m.ownDataSummary
+          : format(m.ownDataInside, { kind: String(ctx.inside) }),
       warning: format(m.ownDataWarning, { site }),
     };
   }

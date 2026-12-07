@@ -32,6 +32,8 @@ export type ConfirmPopupRequest =
       target?: GrantTarget;
       question?: GroupQuestion;
       reason?: GroupAskReason;
+      /** Data the user encrypted to themselves: the kind of the event it holds (#299). */
+      inside?: number;
       stopAsking?: boolean;
       /** Other groups' questions shown with this one (#285); updates may add more. */
       also?: readonly JoinedQuestion[];

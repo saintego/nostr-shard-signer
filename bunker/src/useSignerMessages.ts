@@ -282,7 +282,8 @@ export function useSignerMessages({
         if (verdict.action === 'grant') return answerGrant(request, user, verdict.target);
         if (verdict.action !== 'ask') return true;
         const popup = popupPrompts && verdict.popup;
-        await enqueue(request, { pubkey: user.pubkey, reason: verdict.reason, popup });
+        const { reason, inside } = verdict;
+        await enqueue(request, { pubkey: user.pubkey, reason, popup, inside });
         return false;
       };
       try {

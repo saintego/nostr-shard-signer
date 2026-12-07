@@ -68,6 +68,7 @@ const popupRequest = (
   ...(head.target ? { target: head.target } : {}),
   ...(head.question ? { question: head.question } : {}),
   ...(head.reason ? { reason: head.reason } : {}),
+  ...(head.inside !== undefined ? { inside: head.inside } : {}),
   stopAsking,
   ...(ownPubkey ? { ownPubkey } : {}),
   ...(also.length > 0 ? { also } : {}),

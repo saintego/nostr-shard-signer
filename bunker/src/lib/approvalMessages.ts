@@ -34,6 +34,7 @@ export const approvalMessages = defineMessages('approval', {
   encryptDmSummary: 'The app will send it as you.',
   ownData: 'Let {site} read data you encrypted to yourself?',
   ownDataSummary: 'Apps keep private data and keys this way.',
+  ownDataInside: 'It holds something you wrote, of kind {kind}. Apps keep private data this way.',
   ownDataWarning:
     "This can be the key to another app's private data. Approve only if {site} stored it itself.",
   readMessage: 'Let {site} read a private message?',

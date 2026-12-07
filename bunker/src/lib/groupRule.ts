@@ -49,11 +49,22 @@ export type GroupAskReason =
 export type Verdict =
   | { readonly action: 'sign' }
   | { readonly action: 'refuse'; readonly reason: RefuseReason }
-  | { readonly action: 'ask'; readonly reason: GroupAskReason; readonly popup: boolean }
+  | {
+      readonly action: 'ask';
+      readonly reason: GroupAskReason;
+      readonly popup: boolean;
+      /** `private-data` of the user's own: the kind of the event it holds, which the question names (#299). */
+      readonly inside?: number;
+    }
   | { readonly action: 'grant'; readonly target: GrantTarget }
   | { readonly action: 'kind' };
 
-const ask = (reason: GroupAskReason, popup = true): Verdict => ({ action: 'ask', reason, popup });
+const ask = (reason: GroupAskReason, popup = true, inside?: number): Verdict => ({
+  action: 'ask',
+  reason,
+  popup,
+  ...(inside === undefined ? {} : { inside }),
+});
 /** The group and level's grant, for the request's part (#295, groupParts.ts). */
 const grant = (group: GroupId, level: Level, part: string | undefined): Verdict => ({
   action: 'grant',
@@ -172,6 +183,10 @@ export interface OtherFacts {
   readonly method: string;
   /** A NIP-17 seal or message, checked after decrypting (#252). */
   readonly chatDecrypt?: boolean;
+  /** A Marmot device link the user sent themselves (#299): Marmot's "Add this device to your groups". */
+  readonly marmotDecrypt?: boolean;
+  /** Something else the user encrypted to themselves: the kind of the event it holds. */
+  readonly inside?: number;
   /** Ciphertext found in this app's own vault, to the user's own key (#241, #76). */
   readonly ownVaultDecrypt?: boolean;
   /** Text this site encrypted to the user, marked when it was encrypted (#294). */
@@ -187,8 +202,9 @@ export function otherVerdict(f: OtherFacts): Verdict {
     case 'nip44_decrypt':
     case 'nip04_decrypt':
       if (f.chatDecrypt) return grant('chats', 'create', 'read');
+      if (f.marmotDecrypt) return grant('marmot', 'create', '450');
       if (f.ownVaultDecrypt || f.siteData) return grant('sync', 'create', 'read');
-      return ask('private-data');
+      return ask('private-data', true, f.inside);
     default:
       // nip04_encrypt (a NIP-04 message) and unknown methods: today's question.
       return ask('always', false);
