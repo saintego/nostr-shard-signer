@@ -3,7 +3,12 @@
 import type { Page } from '@playwright/test';
 import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getEventHash, getPublicKey } from 'nostr-tools/pure';
-import { isChatContent, isChatDecrypt, isSealRequest } from '../bunker/src/lib/chatAccess.ts';
+import {
+  decryptContent,
+  isChatContent,
+  isChatDecrypt,
+  isSealRequest,
+} from '../bunker/src/lib/chatAccess.ts';
 import { otherVerdict } from '../bunker/src/lib/groupRule.ts';
 import { levelTarget } from '../bunker/src/lib/groups.ts';
 import { expect, SHARED_SIGN_IN, test } from './fixtures.js';
@@ -73,6 +78,53 @@ test.describe('isChatContent', () => {
         target: { ...levelTarget('chats', 'create'), part: 'read' },
       });
     }
+  });
+});
+
+test.describe('decryptContent (#299)', () => {
+  const content = (from: Uint8Array, peer: string, text: string) =>
+    decryptContent('nip44_decrypt', [peer, encrypt(from, USER, text)], userKey);
+
+  test("the user's own Marmot device link is Marmot's, and reads with its grant", () => {
+    expect(content(userKey, USER, JSON.stringify(rumor(USER, 4459)))).toEqual({ what: 'marmot' });
+    expect(otherVerdict({ method: 'nip44_decrypt', marmotDecrypt: true })).toEqual({
+      action: 'grant',
+      target: { ...levelTarget('marmot', 'create'), part: '450' },
+    });
+    // Signed, or with a wrong id: not a device link.
+    const signed = finalizeEvent({ kind: 4459, created_at: 1, tags: [], content: '' }, userKey);
+    expect(content(userKey, USER, JSON.stringify(signed))).toEqual({ what: 'other', kind: 4459 });
+    const forged = { ...rumor(USER, 4459), id: '0'.repeat(64) };
+    expect(content(userKey, USER, JSON.stringify(forged))).toEqual({ what: 'other', kind: 4459 });
+  });
+
+  test("other data of the user's own names its kind; from someone else, it doesn't", () => {
+    expect(content(userKey, USER, JSON.stringify(rumor(USER, 31234)))).toEqual({
+      what: 'other',
+      kind: 31234,
+    });
+    expect(content(userKey, USER, 'a secret key')).toEqual({ what: 'other' });
+    expect(content(userKey, USER, JSON.stringify({ kind: -1 }))).toEqual({ what: 'other' });
+    expect(content(friendKey, FRIEND, JSON.stringify({ kind: 1 }))).toEqual({ what: 'other' });
+    expect(content(friendKey, FRIEND, JSON.stringify(rumor(FRIEND, 4459)))).toEqual({
+      what: 'chat',
+    });
+    expect(decryptContent('nip44_decrypt', [USER, 'not a ciphertext'], userKey)).toBeUndefined();
+    expect(decryptContent('nip04_decrypt', [USER, 'x'], userKey)).toBeUndefined();
+  });
+
+  test('the question names the kind it found', () => {
+    expect(otherVerdict({ method: 'nip44_decrypt', inside: 31234 })).toEqual({
+      action: 'ask',
+      reason: 'private-data',
+      popup: true,
+      inside: 31234,
+    });
+    expect(otherVerdict({ method: 'nip44_decrypt' })).toEqual({
+      action: 'ask',
+      reason: 'private-data',
+      popup: true,
+    });
   });
 });
 

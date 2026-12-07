@@ -25,6 +25,19 @@ test.describe('describeRequest', () => {
     }
   });
 
+  test('the kind found inside is named (#299)', async () => {
+    const { describeRequest } = await load();
+    const ctx = { ownPubkey: OWN, site: 'evil.example' };
+    const d = describeRequest('nip44_decrypt', [OWN, 'ct'], { ...ctx, inside: 31234 });
+    expect(d.summary).toBe(
+      'It holds something you wrote, of kind 31234. Apps keep private data this way.'
+    );
+    expect(d.warning).toMatch(/key to another app's private data/);
+    expect(describeRequest('nip44_decrypt', [OWN, 'ct'], ctx).summary).toBe(
+      'Apps keep private data and keys this way.'
+    );
+  });
+
   test('a decrypt from someone else shows who, without the warning', async () => {
     const { describeRequest, shortNpub } = await load();
     const d = describeRequest('nip44_decrypt', [OTHER, 'ct'], {

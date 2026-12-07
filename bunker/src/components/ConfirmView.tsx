@@ -34,7 +34,16 @@ export function ConfirmView({
   onStopAsking,
   onAllowGroup,
 }: Props) {
-  const { method, params, remember, target, reason, stopAsking, waiting = 0 } = confirmation;
+  const {
+    method,
+    params,
+    remember,
+    target,
+    reason,
+    inside,
+    stopAsking,
+    waiting = 0,
+  } = confirmation;
   const gm = useMessages(groupMessages);
   const m = useMessages(confirmViewMessages);
   const requestText = useMessages(approvalMessages);
@@ -51,7 +60,7 @@ export function ConfirmView({
         summary: format(m.chatSummary, { site }),
         warning: undefined,
       }
-    : describeRequest(method, params, { ownPubkey, site }, requestText);
+    : describeRequest(method, params, { ownPubkey, site, inside }, requestText);
 
   // Permission groups (#272): which group it belongs to, and why it asks on its own.
   const why = reasonText(reason, site, gm);

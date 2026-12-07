@@ -53,6 +53,8 @@ export interface PendingConfirmation {
   also?: readonly JoinedQuestion[];
   /** Why the request asks on its own whatever the settings say (#272 section 4). */
   reason?: GroupAskReason;
+  /** Data the user encrypted to themselves: the kind of the event it holds (#299). */
+  inside?: number;
   /** Shown in the signer's popup, where the page can't cover it (#62). */
   popup?: boolean;
   /** Refused several times in a row: the main button is "Stop asking this site" (#272 C). */

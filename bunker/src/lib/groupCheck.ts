@@ -5,7 +5,7 @@
 // #287) or text this site encrypted to the user (#294). Then decides.
 
 import { isProtectedEvent } from '@evolustr/signer';
-import { isChatDecrypt } from './chatAccess';
+import { decryptContent } from './chatAccess';
 import type { EvolustrSigner } from './evolustr';
 import { eventVerdict, otherVerdict, type Verdict } from './groupRule';
 import { groupOfKind, RELAY_LOGIN } from './groups';
@@ -176,15 +176,27 @@ export async function decideGroups(
   deps: GroupDeps
 ): Promise<GroupDecision> {
   if (method === 'sign_event') return signEventDecision(params, deps);
-  const chat = isChatDecrypt(method, params, deps.secretKey);
+  const content = decryptContent(method, params, deps.secretKey);
+  const chat = content?.what === 'chat';
+  const marmot = content?.what === 'marmot';
   const siteData =
-    !chat && (await isSiteDataDecrypt(method, params, deps.secretKey, deps.pubkey, deps.origin));
+    !chat &&
+    !marmot &&
+    (await isSiteDataDecrypt(method, params, deps.secretKey, deps.pubkey, deps.origin));
   const vault =
     !chat &&
+    !marmot &&
     !siteData &&
     (await isOwnVaultDecrypt(method, params, { ...deps, caller: callerOf(deps.origin) }));
   return {
-    verdict: otherVerdict({ method, chatDecrypt: chat, ownVaultDecrypt: vault, siteData }),
+    verdict: otherVerdict({
+      method,
+      chatDecrypt: chat,
+      marmotDecrypt: marmot,
+      ownVaultDecrypt: vault,
+      siteData,
+      ...(content?.what === 'other' && content.kind !== undefined ? { inside: content.kind } : {}),
+    }),
     created: false,
   };
 }
