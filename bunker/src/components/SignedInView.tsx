@@ -99,7 +99,6 @@ export function SignedInView({
         profile={profile}
         profileLoading={profileLoading}
         publishRelays={settings.publishRelays}
-        autoApproveKinds={settings.autoApproveKinds}
         origin={origin}
         isWnjMode={!holdsKey}
         shared={shared}
@@ -111,7 +110,6 @@ export function SignedInView({
         onBackUp={onBackUp}
         onLogout={onLogout}
         onRelaysChange={settings.handleRelaysChange}
-        onAutoApproveChange={settings.handleAutoApproveChange}
         grants={grants}
         popupPrompts={popupPrompts}
         initialTab={openAt}

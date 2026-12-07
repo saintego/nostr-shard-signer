@@ -12,7 +12,7 @@ const FRIEND = getPublicKey(friendKey);
 
 test.skip(!SHARED_SIGN_IN, 'needs shared sign-in in the build');
 
-test('a login request joins the open chats question; unticked, it is denied', async ({
+test('a login request joins the open chats question; unticked, it stays not set', async ({
   context,
   page,
   pages,
@@ -49,10 +49,14 @@ test('a login request joins the open chats question; unticked, it is denied', as
       .catch((e: Error) => `error: ${e.message}`)
   );
   await expect(review.getByRole('heading')).toHaveText('localhost:4173 asks for:');
-  const chats = review.getByRole('checkbox', { name: 'Private chats (NIP-17)' });
+  // Chats on a site that isn't trusted: no default, Allow or Deny first (#295).
+  const chats = review.getByRole('group', { name: 'Private chats (NIP-17)' });
   const api = review.getByRole('checkbox', { name: 'Log in to api.example.com' });
-  await expect(chats).toBeChecked();
   await expect(api).toBeChecked();
+  const allowSelected = review.getByRole('button', { name: 'Allow selected' });
+  await review.waitForTimeout(1000); // past the click guard: only the open row disables it
+  await expect(allowSelected).toBeDisabled();
+  await chats.getByRole('button', { name: 'Allow' }).click();
   await api.uncheck();
   await Promise.all([
     review.waitForEvent('close'),
@@ -62,7 +66,7 @@ test('a login request joins the open chats question; unticked, it is denied', as
       .catch(() => {}),
   ]);
   expect(await decrypted).toBe(text);
-  expect(await login).toBe('error: Refused: not allowed on this site');
+  expect(await login).toBe('error: User rejected'); // this time; nothing kept
 });
 
 // Declared permissions (#286): the app's groups join the first group question.
@@ -89,8 +93,20 @@ test('declared groups are asked with the first question, once', async ({
   // Chats (the request; sign_event:13 and nip44_decrypt are chats too), Marmot
   // and sync, once each; the unknown entry is ignored.
   await expect(review.getByRole('heading')).toHaveText('localhost:4173 asks for:');
-  await expect(review.getByRole('checkbox')).toHaveCount(3);
-  await review.getByRole('checkbox', { name: /^Syncing/ }).uncheck();
+  // On a site that isn't trusted, each of them needs Allow or Deny (#295).
+  await expect(review.getByRole('group')).toHaveCount(3);
+  await review
+    .getByRole('group', { name: /^Private chats/ })
+    .getByRole('button', { name: 'Allow' })
+    .click();
+  await review
+    .getByRole('group', { name: /^Encrypted group/ })
+    .getByRole('button', { name: 'Allow' })
+    .click();
+  await review
+    .getByRole('group', { name: /^Syncing/ })
+    .getByRole('button', { name: 'Deny' })
+    .click();
   await Promise.all([
     review.waitForEvent('close'),
     review

@@ -22,3 +22,17 @@
   color: var(--np-color-on-surface-variant);
   overflow-wrap: anywhere;
 }
+.grant-name,
+.grant-part .grant-level {
+  flex: 1 1 8em;
+}
+.grant-part {
+  padding-left: var(--np-space-3);
+}
+.grant-unpack {
+  align-self: flex-start;
+}
+/* "Change what other apps wrote": shown, never changed here (#295). */
+.grant-part fieldset:disabled {
+  opacity: 0.6;
+}

@@ -21,6 +21,7 @@ import {
   localGrants,
   openEvoluGrants,
 } from './lib/grantsStore';
+import { decidingRow, partKey } from './lib/groupParts';
 import { type Access, type GrantKey, type GrantTarget, levelTarget } from './lib/groups';
 import { hexToBytes } from './lib/hex';
 import type { SiteGrant } from './lib/siteGrant';
@@ -38,9 +39,10 @@ interface Deps {
   readonly grant: SiteGrant | null;
   /** Shared sign-in: sensitive questions go to the popup. */
   readonly popupPrompts: boolean;
+  /** The groups the app says it needs (#286): Settings marks those unused. */
+  readonly declared: readonly GrantTarget[];
 }
 
-const ADVANCED_KEY = 'nss_advanced_prompts';
 const seenKey = (pubkey: string) => `nss_activity_seen:${pubkey}`;
 
 const readFlag = (key: string) => {
@@ -73,6 +75,15 @@ export interface Grants {
     learned?: boolean
   ) => void;
   readonly clearAccess: (pubkey: string, key: GrantKey) => void;
+  /**
+   * An answer to a question about the target's group: the group's setting,
+   * and its part back to it, so "Allow all" covers the kind that asked (#295).
+   */
+  readonly answerGroup: (pubkey: string, target: GrantTarget, access: Access) => void;
+  /** Dates a used Allow again, so it doesn't go back to Not set (#295). */
+  readonly touch: (pubkey: string, row: GrantRow) => void;
+  /** The groups the app says it needs (#286). */
+  readonly declared: readonly GrantTarget[];
   /** Other sites that may read the identity's private chats. */
   readonly alsoReading: (pubkey: string) => string[];
   readonly records: (pubkey: string) => RecordsIO;
@@ -87,21 +98,24 @@ export interface Grants {
   readonly markSeen: () => void;
   /** "Treat this site like the account's own" (#272): only from the signer's popup. */
   readonly markOwn: (pubkey: string, own: boolean) => void;
-  /** Advanced mode: today's per-kind questions (#272 section 5). */
-  readonly advanced: boolean;
-  readonly setAdvanced: (on: boolean) => void;
   /** This site's Sync group, for the app key's prompt (#241). */
   readonly syncRef: RefObject<SyncGrant | null>;
 }
 
-export function useGrants({ origin, keyInfo, external, grant, popupPrompts }: Deps): Grants {
+export function useGrants({
+  origin,
+  keyInfo,
+  external,
+  grant,
+  popupPrompts,
+  declared,
+}: Deps): Grants {
   const pubkey = external ? null : (keyInfo?.publicKeyHex ?? null);
   const syncRef = useRef<SyncGrant | null>(null);
   const [store, setStore] = useState<GrantsStore>(() => localGrants());
   const storeRef = useRef(store);
   storeRef.current = store;
   const [snapshot, setSnapshot] = useState<GrantsSnapshot>(EMPTY_SNAPSHOT);
-  const [advanced, setAdvancedState] = useState(() => readFlag(ADVANCED_KEY) === '1');
   const [seen, setSeen] = useState<string>('');
   const grantsKey = grant?.grantsKey ?? null;
 
@@ -176,6 +190,14 @@ export function useGrants({ origin, keyInfo, external, grant, popupPrompts }: De
     setAccess: (pk, target, access, learned = false) =>
       void storeRef.current.setGrant(origin, pk, target.key, access, learned ? 'learned' : 'user'),
     clearAccess: (pk, key) => void storeRef.current.clearGrant(origin, pk, key),
+    answerGroup: (pk, target, access) => {
+      void storeRef.current.setGrant(origin, pk, target.key, access, 'user');
+      const key = partKey(target);
+      if (key && findGrant(snapshot.grants, origin, pk, key))
+        void storeRef.current.clearGrant(origin, pk, key);
+    },
+    touch: (pk, row) => void storeRef.current.setGrant(origin, pk, row.key, row.access, row.basis),
+    declared,
     alsoReading: (pk) =>
       sitesWithChats(snapshot.grants, origin, pk).map((s) => {
         try {
@@ -225,26 +247,23 @@ export function useGrants({ origin, keyInfo, external, grant, popupPrompts }: De
         own,
       });
     },
-    advanced,
-    setAdvanced: (on) => {
-      writeFlag(ADVANCED_KEY, on ? '1' : null);
-      setAdvancedState(on);
-    },
   };
   syncRef.current = pubkey ? syncGrant(grants, pubkey, popupPrompts) : null;
   return grants;
 }
 
-const SYNC = levelTarget('sync', 'create');
+/** The app key opens its synced data: Sync's `read` part (#295). */
+const SYNC: GrantTarget = { ...levelTarget('sync', 'create'), part: 'read' };
 
 /** This site's Sync group, for the app key's prompt (#241): Allow skips it, Deny refuses. */
 export const syncGrant = (grants: Grants, pubkey: string, popupPrompts: boolean): SyncGrant => ({
   access: () => {
+    const now = Date.now();
     const v = accessVerdict(
       SYNC,
-      grants.row(pubkey, SYNC.key),
+      decidingRow(SYNC, (k) => grants.row(pubkey, k), now),
       grants.account(pubkey),
-      Date.now(),
+      now,
       popupPrompts
     );
     if (v.action === 'learn') grants.setAccess(pubkey, SYNC, 'allow', true);

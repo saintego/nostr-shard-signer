@@ -50,8 +50,11 @@ interface AppProps {
   };
 }
 
+/** No groups declared: one array, so hooks see the same value each render. */
+const NONE_DECLARED: readonly GrantTarget[] = [];
+
 export function App({ parentOrigin, urlParams }: AppProps) {
-  const { nostrSigner, protocol, poweredBy, nostrOnly } = urlParams;
+  const { nostrSigner, protocol, poweredBy, nostrOnly, declared = NONE_DECLARED } = urlParams;
   const { shared, clientId, blockedBuiltIn } = signInMode(
     urlParams.clientId,
     nostrOnly,
@@ -192,6 +195,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     external: wnjPubkey !== null,
     grant: sharedSignIn.grant,
     popupPrompts,
+    declared,
   });
   const [signing, setSigning] = useState(0); // the avatar shows it
   const onSigning = useCallback((delta: number) => setSigning((n) => Math.max(0, n + delta)), []);
@@ -201,7 +205,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     passkeysRef,
     tabConnected: signerTab.connected,
     setView,
-    onGroupAnswer: (pk, target, access) => grants.setAccess(pk, target, access),
+    onGroupAnswer: grants.answerGroup,
   });
   const { rejectAllConfirmations } = confirmations;
   const evolustr = useEvolustr({
@@ -240,7 +244,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     postToParent,
     noteSignedEvent: backup.noteSignedEvent,
     grants,
-    declared: urlParams.declared ?? [],
+    declared,
     onSigning,
     onWnjSession: (pk) => {
       setWnjPubkey(pk);

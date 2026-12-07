@@ -80,6 +80,11 @@ export interface GroupQuestion {
   readonly otherSites: readonly string[];
   /** Other sites that may read the identity's private chats ("Site A can also read these chats"). */
   readonly alsoReading: readonly string[];
+  /**
+   * Chats, Marmot or sync on a site that isn't trusted: with other groups, the
+   * row has no default, the user picks Allow or Deny (#285, #295).
+   */
+  readonly choose?: boolean;
 }
 
 export type ViewName =

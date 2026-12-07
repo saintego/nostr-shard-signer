@@ -37,6 +37,11 @@ export interface GrantTarget {
   readonly level: Level;
   /** Logins: the host they open. */
   readonly host?: string;
+  /**
+   * The request's part of the group (#295, groupParts.ts): a kind or an action
+   * such as `read`. Not in `key`: questions and answers are per group and level.
+   */
+  readonly part?: string;
 }
 
 export const levelTarget = (group: GroupId, level: Level): GrantTarget => ({
@@ -52,7 +57,7 @@ export const hostTarget = (group: HostGroup, host: string): GrantTarget => ({
   host: host.toLowerCase(),
 });
 
-/** The target a stored key names, or null for a key this version doesn't know. */
+/** The target a stored key names, or null for a key this version doesn't know. A part's key names its part. */
 export function parseGrantKey(key: string): GrantTarget | null {
   const at = key.indexOf('@');
   if (at > 0) {
@@ -62,11 +67,13 @@ export function parseGrantKey(key: string): GrantTarget | null {
       ? hostTarget(group as HostGroup, host)
       : null;
   }
-  const [group, level] = key.split(':');
-  return (GROUP_IDS as readonly string[]).includes(group ?? '') &&
-    (level === 'create' || level === 'replace')
-    ? levelTarget(group as GroupId, level)
-    : null;
+  const [group, level, part, ...rest] = key.split(':');
+  if (rest.length > 0 || (part !== undefined && !/^[a-z0-9]{1,16}$/.test(part))) return null;
+  if (!(GROUP_IDS as readonly string[]).includes(group ?? '')) return null;
+  if (level !== 'create' && level !== 'replace') return null;
+  if (part !== undefined && HOST_GROUPS.has(group ?? '')) return null;
+  const target = levelTarget(group as GroupId, level);
+  return part === undefined ? target : { ...target, part };
 }
 
 /** Notes, reposts, reactions, comments, long-form posts, wiki pages, calendar events. */

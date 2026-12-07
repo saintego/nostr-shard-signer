@@ -19,10 +19,12 @@ import {
   HTTP_AUTH,
   hostOfUrl,
   hostTarget,
+  type Level,
   levelTarget,
   REDIRECT_KINDS,
   RELAY_LOGIN,
 } from './groups';
+import { partOfKind } from './groupParts';
 import {
   type AskReason,
   isAddressable,
@@ -41,7 +43,7 @@ export type GroupAskReason =
   | 'redirect'
   /** Deletes something this site didn't publish (or Activity no longer shows). */
   | 'not-own-delete'
-  /** Decrypts something that is neither a chat nor this app's vault. */
+  /** Decrypts something that is neither a chat nor this site's own data. */
   | 'private-data';
 
 export type Verdict =
@@ -52,10 +54,14 @@ export type Verdict =
   | { readonly action: 'kind' };
 
 const ask = (reason: GroupAskReason, popup = true): Verdict => ({ action: 'ask', reason, popup });
-const grant = (group: GroupId, level: 'create' | 'replace' = 'create'): Verdict => ({
+/** The group and level's grant, for the request's part (#295, groupParts.ts). */
+const grant = (group: GroupId, level: Level, part: string | undefined): Verdict => ({
   action: 'grant',
-  target: levelTarget(group, level),
+  target: { ...levelTarget(group, level), ...(part ? { part } : {}) },
 });
+/** A signed event's grant: its part follows from its kind. */
+const grantKind = (group: GroupId, kind: number, level: Level = 'create'): Verdict =>
+  grant(group, level, partOfKind(group, kind, level));
 
 /** The facts about a sign_event request. */
 export interface EventFacts {
@@ -97,9 +103,9 @@ const sameContent = (
 
 /** Relay lists decide where things go: a first one is the group's Create on the own site only. */
 function redirectVerdict(group: GroupId, f: EventFacts): Verdict {
-  if (f.current === null) return f.own ? grant(group) : ask('redirect');
+  if (f.current === null) return f.own ? grantKind(group, f.evt.kind) : ask('redirect');
   // Publishing the same list again changes nothing.
-  if (f.current && sameContent(f.current, f.evt)) return grant(group);
+  if (f.current && sameContent(f.current, f.evt)) return grantKind(group, f.evt.kind);
   return ask('redirect');
 }
 
@@ -107,15 +113,15 @@ function redirectVerdict(group: GroupId, f: EventFacts): Verdict {
 function loginVerdict(f: EventFacts): Verdict {
   const { kind, tags } = f.evt;
   if (kind === RELAY_LOGIN) {
-    if (f.inboxRelay) return grant('chats'); // they serve the user's private messages
+    if (f.inboxRelay) return grant('chats', 'create', 'read'); // they serve the user's private messages
     const host = hostOfUrl(tagValue(tags, 'relay'), ['wss:', 'ws:']);
     return host
       ? { action: 'grant', target: hostTarget('relayLogin', host) }
       : ask('always', false);
   }
-  if (kind === BLOSSOM_AUTH) return grant('uploads', blossomLevel(tags));
+  if (kind === BLOSSOM_AUTH) return grantKind('uploads', kind, blossomLevel(tags));
   // HTTP_AUTH (NIP-98): known media hosts are uploads; any other host on its own.
-  if (f.mediaHost) return grant('uploads');
+  if (f.mediaHost) return grantKind('uploads', kind);
   const host = hostOfUrl(tagValue(tags, 'u'), ['https:']);
   return host ? { action: 'grant', target: hostTarget('webLogin', host) } : ask('always', false);
 }
@@ -135,7 +141,9 @@ export function eventVerdict(f: EventFacts): Verdict {
   if (kind === VANISH_KIND) return ask('vanish');
   // Evolustr vaults: only this app's own, created or only added to, go by Sync.
   if (f.isProtected)
-    return f.vault === 'create' || f.vault === 'additive' ? grant('sync') : ask('protected');
+    return f.vault === 'create' || f.vault === 'additive'
+      ? grant('sync', 'create', 'write')
+      : ask('protected');
   const group = groupOfKind(kind, isList);
   if (group === null) return { action: 'kind' };
   // Logins dated in the future, or the like: the trust rule's question, in the widget.
@@ -153,10 +161,10 @@ const LOGIN_KINDS: ReadonlySet<number> = new Set([RELAY_LOGIN, BLOSSOM_AUTH, HTT
 function groupedVerdict(group: GroupId, f: EventFacts): Verdict {
   const { kind } = f.evt;
   if (REDIRECT_KINDS.has(kind)) return redirectVerdict(group, f);
-  if (kind === 5) return f.deletesOwn ? grant('posting', 'replace') : ask('not-own-delete');
+  if (kind === 5) return f.deletesOwn ? grantKind('posting', 5, 'replace') : ask('not-own-delete');
   // Marmot keys and key packages rotate: publishing them is always Create.
-  if (group === 'marmot' || group === 'chats') return grant(group);
-  return grant(group, levelOf(f));
+  if (group === 'marmot' || group === 'chats') return grantKind(group, kind);
+  return grantKind(group, kind, levelOf(f));
 }
 
 /** The facts about a request that signs nothing. */
@@ -166,6 +174,8 @@ export interface OtherFacts {
   readonly chatDecrypt?: boolean;
   /** Ciphertext found in this app's own vault, to the user's own key (#241, #76). */
   readonly ownVaultDecrypt?: boolean;
+  /** Text this site encrypted to the user, marked when it was encrypted (#294). */
+  readonly siteData?: boolean;
 }
 
 /** The verdict for decrypts, encrypts and the public key. */
@@ -176,8 +186,8 @@ export function otherVerdict(f: OtherFacts): Verdict {
       return { action: 'sign' };
     case 'nip44_decrypt':
     case 'nip04_decrypt':
-      if (f.chatDecrypt) return grant('chats');
-      if (f.ownVaultDecrypt) return grant('sync');
+      if (f.chatDecrypt) return grant('chats', 'create', 'read');
+      if (f.ownVaultDecrypt || f.siteData) return grant('sync', 'create', 'read');
       return ask('private-data');
     default:
       // nip04_encrypt (a NIP-04 message) and unknown methods: today's question.

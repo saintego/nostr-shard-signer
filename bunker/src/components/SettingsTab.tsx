@@ -1,20 +1,15 @@
 import type { ReactNode } from 'react';
 import type { KeyInfo } from '../types';
-import { AutoApproveSetting } from './AutoApproveSetting';
-import { ChatAccessSetting } from './ChatAccessSetting';
 import { GrantsSetting } from './GrantsSetting';
 import type { Grants } from '../useGrants';
 import { PublishRelaysSetting } from './PublishRelaysSetting';
-import { TrustSetting } from './TrustSetting';
 
 interface Props {
   readonly keyInfo: KeyInfo;
   /** The host page; auto-approve settings apply to it only. */
   readonly origin: string;
   readonly publishRelays: string[];
-  readonly autoApproveKinds: Set<number>;
   readonly onRelaysChange: (relays: string[]) => void;
-  readonly onAutoApproveChange: (kinds: Set<number>) => void;
   /** App data keys (Evolustr). */
   readonly evolustrSection?: ReactNode;
   /** Permission groups for this site (#272). */
@@ -30,14 +25,12 @@ const hostOf = (origin: string): string => {
   }
 };
 
-/** The profile panel's settings: what this site may do without asking, and relays. */
+/** The profile panel's settings: what this site may do (#295), and relays. */
 export function SettingsTab({
   keyInfo,
   origin,
   publishRelays,
-  autoApproveKinds,
   onRelaysChange,
-  onAutoApproveChange,
   evolustrSection,
   grants,
   popupPrompts,
@@ -54,28 +47,6 @@ export function SettingsTab({
         grants={grants}
         popupPrompts={popupPrompts}
       />
-      {/* Advanced mode (#272 section 5): the per-kind settings. */}
-      {grants.advanced && (
-        <AutoApproveSetting
-          key={`kinds-${keyInfo.publicKeyHex}`}
-          origin={origin}
-          pubkey={keyInfo.publicKeyHex}
-          site={site}
-          autoApproveKinds={autoApproveKinds}
-          onChange={onAutoApproveChange}
-        />
-      )}
-
-      <TrustSetting key={keyInfo.publicKeyHex} pubkey={keyInfo.publicKeyHex} site={site} />
-      {grants.advanced && (
-        <ChatAccessSetting
-          key={`chat-${keyInfo.publicKeyHex}`}
-          origin={origin}
-          pubkey={keyInfo.publicKeyHex}
-          site={site}
-        />
-      )}
-
       <PublishRelaysSetting relays={publishRelays} onChange={onRelaysChange} />
 
       {evolustrSection}

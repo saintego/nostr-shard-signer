@@ -135,11 +135,11 @@ test.describe('the group rule', () => {
   test('decrypts: chats and this app’s vault by group, anything else asks', () => {
     expect(otherVerdict({ method: 'nip44_decrypt', chatDecrypt: true })).toEqual({
       action: 'grant',
-      target: levelTarget('chats', 'create'),
+      target: { ...levelTarget('chats', 'create'), part: 'read' },
     });
     expect(otherVerdict({ method: 'nip44_decrypt', ownVaultDecrypt: true })).toEqual({
       action: 'grant',
-      target: levelTarget('sync', 'create'),
+      target: { ...levelTarget('sync', 'create'), part: 'read' },
     });
     expect(otherVerdict({ method: 'nip44_decrypt' }).action).toBe('ask');
     expect(otherVerdict({ method: 'nip44_encrypt' }).action).toBe('sign');
@@ -190,7 +190,10 @@ test.describe('vaults (evolustr SPEC §5.5 rule 2, #76)', () => {
     const added = unwrap(
       addRootWrap(base, passkeyRootWrap(ctx, randomBytes(32), 'app.example', 'c1', r))
     );
-    expect(vaultOf(added)).toEqual({ action: 'grant', target: levelTarget('sync', 'create') });
+    expect(vaultOf(added)).toEqual({
+      action: 'grant',
+      target: { ...levelTarget('sync', 'create'), part: 'write' },
+    });
   });
 
   test('a vault update that drops a wrap asks', () => {

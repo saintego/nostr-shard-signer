@@ -41,3 +41,7 @@
 .confirm-actions .np-button {
   flex: 1;
 }
+.trusted-details ul {
+  margin: 0;
+  padding-inline-start: var(--np-space-4);
+}

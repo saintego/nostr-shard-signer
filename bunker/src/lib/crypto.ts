@@ -1,11 +1,14 @@
 import { type EventTemplate, finalizeEvent, nip04, nip44 } from 'nostr-tools';
 import { bytesToHex } from './hex';
+import { siteNonce } from './siteData';
 
 export async function processRpc(
   method: string,
   params: string[],
   privateKeyBytes: Uint8Array,
-  publicKeyHex: string
+  publicKeyHex: string,
+  /** The page asking: what it encrypts to the user is marked as its own (#294). */
+  origin?: string
 ): Promise<string> {
   switch (method) {
     case 'get_public_key':
@@ -29,7 +32,12 @@ export async function processRpc(
 
     case 'nip44_encrypt': {
       const ck = nip44.v2.utils.getConversationKey(privateKeyBytes, params[0]);
-      return nip44.v2.encrypt(params[1], ck);
+      const toSelf = origin !== undefined && params[0]?.toLowerCase() === publicKeyHex;
+      return nip44.v2.encrypt(
+        params[1],
+        ck,
+        toSelf ? await siteNonce(privateKeyBytes, origin) : undefined
+      );
     }
 
     case 'nip44_decrypt': {

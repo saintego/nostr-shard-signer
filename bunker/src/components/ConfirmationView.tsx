@@ -53,7 +53,7 @@ export function ConfirmationView({ pending, confirmations, origin, ownPubkey, in
         questions={[{ target, question }, ...pending.also]}
         origin={origin}
         waiting={pending.waiting}
-        onAnswer={confirmations.handleJoinedAnswer}
+        onAnswer={(answers) => confirmations.handleJoinedAnswer(answers)}
       />
     );
   if (target && question)

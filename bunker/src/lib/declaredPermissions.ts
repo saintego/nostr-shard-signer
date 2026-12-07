@@ -66,13 +66,15 @@ export interface DeclaredQuestion {
 }
 
 /**
- * The declared groups that join the question for `head` (#285, #286): those
- * still unset (their verdict is a group question), not `head` itself. One that
- * belongs in the popup joins only a question shown there.
+ * The declared groups that join the question for `head` (#285, #286, #294):
+ * every one still unset, not `head` itself. Also those a trusted site would
+ * learn in its first week, so the question shows all the app asked for and
+ * Settings show the answers. One that belongs in the popup moves the whole
+ * question there (`popup`), as a popup question joining a widget's does.
  */
 export function declaredToAsk(
   declared: readonly GrantTarget[],
-  head: { readonly key: string; readonly popup: boolean },
+  head: { readonly key: string },
   f: {
     readonly account: AccountContext;
     readonly row: (target: GrantTarget) => GrantRow | undefined;
@@ -84,9 +86,9 @@ export function declaredToAsk(
   return declared.flatMap((target) => {
     if (target.key === head.key) return [];
     const verdict = accessVerdict(target, f.row(target), f.account, f.now, f.popupPrompts);
+    if (verdict.action === 'learn') return [{ target, popup: false, reconfirm: false }];
     if (verdict.action !== 'ask-group') return [];
     const sensitive = f.popupPrompts && !f.account.own && POPUP_GROUPS.has(target.group);
-    const popup = verdict.popup || sensitive;
-    return popup && !head.popup ? [] : [{ target, popup, reconfirm: verdict.reconfirm }];
+    return [{ target, popup: verdict.popup || sensitive, reconfirm: verdict.reconfirm }];
   });
 }
