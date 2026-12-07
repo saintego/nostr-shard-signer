@@ -34,8 +34,16 @@ export function ConfirmView({
   onStopAsking,
   onAllowGroup,
 }: Props) {
-  const { method, params, remember, target, reason, inside, stopAsking, waiting = 0 } =
-    confirmation;
+  const {
+    method,
+    params,
+    remember,
+    target,
+    reason,
+    inside,
+    stopAsking,
+    waiting = 0,
+  } = confirmation;
   const gm = useMessages(groupMessages);
   const m = useMessages(confirmViewMessages);
   const requestText = useMessages(approvalMessages);
