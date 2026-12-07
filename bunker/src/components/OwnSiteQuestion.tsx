@@ -3,8 +3,9 @@ import { useMessages } from '../lib/useMessages';
 import { confirmViewMessages } from './ConfirmViewMessages';
 import { grantsSettingMessages } from './GrantsSettingMessages';
 import { SiteName } from './SiteName';
+import { TrustedSiteDetails } from './TrustedSiteDetails';
 
-/** "Treat this site like your account's own site?" (#272), in the signer's popup only. */
+/** "Trust this site?" (#272, #295), in the signer's popup only. */
 export function OwnSiteQuestion({
   origin,
   onAnswer,
@@ -23,6 +24,7 @@ export function OwnSiteQuestion({
       <SiteName origin={origin} />
       <h3>{format(m.ownQuestion, { site })}</h3>
       <p className="confirm-summary">{format(m.ownSummary, { site })}</p>
+      <TrustedSiteDetails />
       <div className="confirm-actions">
         <button type="button" className="np-button np-outlined" onClick={() => onAnswer('reject')}>
           {cm.reject}

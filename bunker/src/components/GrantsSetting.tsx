@@ -18,6 +18,7 @@ import type { Grants } from '../useGrants';
 import { grantsSettingMessages } from './GrantsSettingMessages';
 import './GrantsSetting.css';
 import { RememberedKinds } from './RememberedKinds';
+import { TrustedSiteDetails } from './TrustedSiteDetails';
 
 interface Props {
   /** The host page. */
@@ -95,7 +96,7 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
     );
   };
 
-  // "Treat this site like my own": only from the signer's own window (#272).
+  // "Trust this site": only from the signer's own window (#272).
   const makeOwn = () => {
     openConfirmPopup(); // in this click
     void askInPopup({ kind: 'own-site', origin }).then(
@@ -121,7 +122,7 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
       <p className="np-hint">{grants.shared ? m.syncedHint : m.deviceHint}</p>
       {account.kind === 'global' &&
         (account.own ? (
-          <p className="np-message np-info">
+          <div className="np-message np-info">
             {format(marked ? m.ownMarked : m.own, { site })}{' '}
             {marked && (
               <button
@@ -132,13 +133,15 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
                 {m.undoOwn}
               </button>
             )}
-          </p>
+            <TrustedSiteDetails madeHere={!marked} />
+          </div>
         ) : (
           <div>
             <button type="button" className="np-button np-outlined np-small" onClick={makeOwn}>
               {format(m.makeOwn, { site })}
             </button>
             <p className="np-hint">{m.makeOwnHint}</p>
+            <TrustedSiteDetails />
           </div>
         ))}
 

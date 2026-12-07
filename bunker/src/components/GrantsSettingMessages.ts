@@ -10,11 +10,21 @@ export const grantsSettingMessages = defineMessages('grantsSetting', {
   allow: 'Allow',
   ask: 'Ask',
   deny: 'Deny',
-  own: 'Your account was made on {site}, so it asks less.',
-  ownMarked: 'You treat {site} like your account’s own site, so it asks less.',
-  makeOwn: 'Treat {site} like my account’s own site',
+  own: 'Your account was made on {site}, so it’s a trusted site.',
+  ownMarked: 'You trust {site}.',
+  makeOwn: 'Trust {site}',
   makeOwnHint: 'You confirm it in the signer’s own window.',
-  undoOwn: 'Stop treating it as my own site',
+  undoOwn: 'Stop trusting it',
+  trustedDetails: 'What a trusted site may do',
+  trustedLearns:
+    'In its first week, it may post, sync, chat and keep lists without asking: each group it uses is set to Allow.',
+  trustedPopupGroups:
+    'Private chats, Marmot and sync can be allowed on this page. On other sites only when the site asks, in the signer’s own window.',
+  trustedRelays: 'Its first list of relays is saved without asking.',
+  trustedOthers:
+    'Once another site uses your account, the chats and Marmot it was allowed this way ask you once again.',
+  trustedStillAsks: 'Changing or deleting what other apps wrote still asks.',
+  trustedMadeHere: 'The site where your account was made is trusted without asking you.',
   allowInPrompt: 'Allowing happens when {site} asks, in the signer’s own window.',
   logins: 'Logins',
   chatSites: 'Sites that can read your private chats',
@@ -26,7 +36,7 @@ export const grantsSettingMessages = defineMessages('grantsSetting', {
   advancedHint: 'Every request asks unless you tick “Don’t ask again” for its kind. On this site.',
   syncedHint: 'These choices follow your account to your other devices.',
   deviceHint: 'These choices are kept on this device.',
-  ownQuestion: 'Treat {site} like your account’s own site?',
+  ownQuestion: 'Trust {site}?',
   ownSummary:
     '{site} can then post, sync, chat and keep lists without asking. Changing what other apps wrote still asks.',
 });
