@@ -315,7 +315,7 @@ test("shared mode: the widget's Keys tab doesn't show the nsec; Export key opens
   await opened;
 });
 
-test('Account tab: switching, Back up and Log out without scrolling; Back up opens the window at Backup', async ({
+test('Account tab: full height on a phone, Log out in view; Back up opens the window at Backup', async ({
   page,
   pages,
 }) => {
@@ -330,8 +330,23 @@ test('Account tab: switching, Back up and Log out without scrolling; Back up ope
     );
   }).toPass({ timeout: 15000 });
   await settled(page);
-  // In view, without scrolling (#132).
+  // On a phone, the open widget takes the screen's height (#301).
+  const box = await page.locator('#nostr-signer-container').boundingBox();
+  const screen = page.viewportSize();
+  expect(box?.height).toBeGreaterThan((screen?.height ?? 0) - 60);
+  expect(box?.y).toBeGreaterThanOrEqual(0);
+  // An edge the page can't blend into, dark on dark (#301).
+  const edge = await signer
+    .locator('#view-profile')
+    .evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(edge).toBe('1px');
+  // In view, without scrolling (#132), and pinned to the bottom as the rest scrolls (#301).
   await expect(signer.getByRole('button', { name: 'Log out' })).toBeInViewport();
+  await signer.locator('#view-profile').evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const logout = await signer.getByRole('button', { name: 'Log out' }).boundingBox();
+  expect((logout?.y ?? 0) + (logout?.height ?? 0)).toBeLessThanOrEqual(box?.y + box?.height);
   await expect(signer.getByRole('button', { name: 'Back up your account' })).toBeInViewport();
   await snap(page, '8 account tab');
   const opened = page.waitForEvent('popup');

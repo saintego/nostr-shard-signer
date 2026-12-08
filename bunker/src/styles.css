@@ -61,6 +61,10 @@ body {
   overflow-y: auto;
   gap: var(--np-space-3);
 }
+/* In the widget, an edge the page can't blend into, dark on dark (#301). */
+:root.in-frame :is(.modal-view, #view-confirm, #view-export) {
+  border: 1px solid var(--np-color-outline-variant);
+}
 .modal-view > *,
 #view-confirm > *,
 #view-export > * {

@@ -1122,6 +1122,7 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 - Private chats cover any message the other person sealed, deletions and edits included ([#293](https://github.com/saintego/nostr-shard-signer/issues/293)).
 - A question about several groups shows Allow and Deny on every row; reading back the user's own copies of hide, mute and app data in a chat (43, 44, 78) goes by Private chats ([#297](https://github.com/saintego/nostr-shard-signer/issues/297)).
 - Reading a Marmot device link (4459) the user's other devices sent them goes by Marmot instead of asking on each new site; other data the user encrypted to themselves still asks, and the question names the kind of event inside when there is one ([#299](https://github.com/saintego/nostr-shard-signer/issues/299)).
+- On phones (narrower than 600px), the open widget takes the screen's height, Log out stays at its bottom edge while the Account tab scrolls, and the signer's windows have an outline so they stand out on a dark page ([#301](https://github.com/saintego/nostr-shard-signer/issues/301)).
 
 ### 0.2.0: shared sign-in
 
