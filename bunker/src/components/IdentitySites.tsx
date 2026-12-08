@@ -38,8 +38,8 @@ export function IdentitySites({ identity, name, site, busy, onRemove, onBack }: 
       <ul className="welcome-list">
         {identity.sites.map((s) => (
           <li key={s} className="np-list-item identity-site">
+            <span className="identity-site-host">{hostOf(s)}</span>
             <div className="identity-site-row">
-              <span className="identity-site-host">{hostOf(s)}</span>
               {s === site && <span className="np-chip">{m.here}</span>}
               {s === identity.createdOn && <span className="np-chip">{m.created}</span>}
               {confirming !== s && (

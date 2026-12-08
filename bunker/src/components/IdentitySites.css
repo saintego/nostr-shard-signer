@@ -5,16 +5,17 @@
   align-items: stretch;
   gap: var(--np-space-2);
 }
-.identity-site-row {
-  display: flex;
-  align-items: center;
-  gap: var(--np-space-2);
-}
-/* A preview's host is long and has no break points (#228). */
+/* The host on its own line, the marks and Remove under it: a preview's host
+   is long and has no break points (#228). */
 .identity-site-host {
-  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.identity-site-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--np-space-2);
 }
 .identity-site-ask {
   display: flex;
@@ -30,4 +31,10 @@
 }
 .identity-site-confirm .np-button {
   flex: 1;
+}
+/* Its own width at the row's end; the popup's buttons are full width otherwise. */
+.global-popup .identity-site-row > .np-button {
+  flex: none;
+  width: auto;
+  margin-left: auto;
 }
