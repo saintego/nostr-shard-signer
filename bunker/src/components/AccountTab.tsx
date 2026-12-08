@@ -18,7 +18,8 @@ interface Props {
 
 /**
  * The profile panel's first tab (#132): who you are on this site and the
- * account's actions, short enough that Log out is in view without scrolling.
+ * account's actions. Log out stays at the window's bottom edge while the rest
+ * scrolls, however many identities or notes there are (#301).
  */
 export function AccountTab({
   identitySection,
@@ -56,10 +57,12 @@ export function AccountTab({
         </>
       )}
       {extra}
-      <button type="button" className="np-button np-outlined np-danger" onClick={onLogout}>
-        {m.logOut}
-      </button>
-      <p className="np-hint">{m.logOutHint}</p>
+      <div className="account-logout">
+        <button type="button" className="np-button np-outlined np-danger" onClick={onLogout}>
+          {m.logOut}
+        </button>
+        <p className="np-hint">{m.logOutHint}</p>
+      </div>
     </div>
   );
 }

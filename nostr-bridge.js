@@ -364,17 +364,33 @@
     return shown ? OWN_SIGNER_BAR_H : 0;
   }
 
+  // Phones (#301): the open widget takes the screen's height, so what it shows
+  // doesn't end below the fold while half the screen stays empty. dvh leaves
+  // out the browser's bars; older browsers get vh.
+  const NARROW = '(max-width: 599px)';
+  const VH = window.CSS?.supports?.('height: 1dvh') ? 'dvh' : 'vh';
+  const isNarrow = () => !!window.matchMedia?.(NARROW).matches;
+  const fullHeight = () => `calc(100${VH} - 40px - env(safe-area-inset-bottom, 0px))`;
+  let lastSize = null; // applySize's arguments, to apply again when the screen turns
+
+  // The open widget's height: the signer's, else the screen's on a phone, else the default.
+  function modalHeight(standard, height) {
+    if (height) return height;
+    return config.layout !== 'in-place' && isNarrow() ? fullHeight() : standard;
+  }
+
   // height (px) optionally overrides the modal height; the signer sends it when it
   // shows extra UI alongside Web3Auth's sheet and needs a taller iframe.
   // card (px): how much of that height shows something, from the bottom; the
   // widget's shadow follows it, as the frame keeps its tallest height (#248).
   function applySize(state, height, card) {
     if (!containerEl) return;
+    lastSize = [state, height, card];
     containerEl.classList.toggle('nss-card', !!card);
     if (card) containerEl.style.setProperty('--nss-card', `${card}px`);
     let dims = sizeOf(state);
     if (!dims) return;
-    if (state === 'modal' && height) dims = { w: dims.w, h: height };
+    if (state === 'modal') dims = { w: dims.w, h: modalHeight(dims.h, height) };
     const barHeight = showOwnSignerBar(state !== 'avatar');
     if (typeof dims.h === 'number') dims = { w: dims.w, h: dims.h + barHeight };
     containerEl.style.width = cssSize(dims.w);
@@ -415,6 +431,7 @@
     '  bottom: calc(24px + env(safe-area-inset-bottom, 0px)); right: 24px;',
     '  max-width: calc(100vw - 32px);', // clamp on narrow screens
     '  max-height: calc(100vh - 32px);', // ...and short ones
+    '  max-height: calc(100dvh - 32px);', // without the browser's bars, where known
   ].join('\n');
 
   function injectStyles() {
@@ -607,6 +624,10 @@
     containerEl.setAttribute('aria-label', 'Nostr signer');
     containerEl.setAttribute('open', ''); // not show(): that would take the page's focus
     containerEl.addEventListener('cancel', (e) => e.preventDefault()); // Escape
+    // A phone turned to landscape, or a window made wider: the open widget's height follows (#301).
+    window.matchMedia?.(NARROW).addEventListener?.('change', () => {
+      if (widgetOpen && lastSize) applySize(...lastSize);
+    });
     containerEl.addEventListener('close', () => {
       if (!containerEl.open) containerEl.setAttribute('open', '');
     });
