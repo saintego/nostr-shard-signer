@@ -1,0 +1,33 @@
+/* IdentitySites: layout only; the look comes from the np-* primitives. */
+.identity-site {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--np-space-2);
+}
+.identity-site-row {
+  display: flex;
+  align-items: center;
+  gap: var(--np-space-2);
+}
+/* A preview's host is long and has no break points (#228). */
+.identity-site-host {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.identity-site-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--np-space-2);
+}
+.identity-site-ask > p {
+  margin: 0;
+}
+.identity-site-confirm {
+  display: flex;
+  gap: var(--np-space-2);
+}
+.identity-site-confirm .np-button {
+  flex: 1;
+}

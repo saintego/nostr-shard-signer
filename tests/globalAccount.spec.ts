@@ -253,6 +253,41 @@ test('unpairing removes an identity from this site only (scenario 11, shared sit
   expect(grant.identities.map((i) => i.pubkey)).toEqual([id(1).pubkey]);
 });
 
+test('removing a site from an identity: its pairing and its grants, nothing else (#303)', async () => {
+  const PREVIEW = 'https://pr-493.example';
+  const { list, state } = fakeList(
+    [row(0), row(1)],
+    [
+      { origin: SITE, identityPubkey: id(0).pubkey },
+      { origin: PREVIEW, identityPubkey: id(0).pubkey },
+      { origin: PREVIEW, identityPubkey: id(1).pubkey },
+    ]
+  );
+  const forgotten: [string, string][] = [];
+  const { d } = deps(list);
+  const account = await openGlobalAccount(bytes(v.globalLoginKey), SITE, {
+    ...d,
+    forgetGrants: async (root, site, pubkey) => {
+      expect(root).toHaveLength(32);
+      forgotten.push([site, pubkey]);
+    },
+  });
+  await account.removeSite(id(0).pubkey, PREVIEW);
+  expect(forgotten).toEqual([[PREVIEW, id(0).pubkey]]);
+  expect(account.list.find((i) => i.index === 0)?.sites).toEqual([SITE]);
+  expect(account.list.find((i) => i.index === 1)?.sites).toEqual([PREVIEW]); // another identity's
+  expect(state.pairings).toHaveLength(2);
+  // If forgetting the grants fails, the site stays listed, to try again.
+  const failing = await openGlobalAccount(bytes(v.globalLoginKey), SITE, {
+    ...d,
+    forgetGrants: async () => {
+      throw new Error('offline');
+    },
+  });
+  await expect(failing.removeSite(id(1).pubkey, PREVIEW)).rejects.toThrow('offline');
+  expect(failing.list.find((i) => i.index === 1)?.sites).toEqual([PREVIEW]);
+});
+
 test('the global list: one entry per pubkey, derived by index, and the counter it implies', () => {
   const list = buildList(
     [

@@ -7,6 +7,8 @@ import { format } from '../lib/i18n';
 import type { Choice } from '../lib/popupLogin';
 import { useMessages } from '../lib/useMessages';
 import { BackupView } from './BackupView';
+import { IdentitySites } from './IdentitySites';
+import { identitySitesMessages } from './IdentitySitesMessages';
 import { LinkedSignIns } from './LinkedSignIns';
 import { LinkNotices } from './LinkNotices';
 import { welcomeBackMessages } from './WelcomeBackMessages';
@@ -74,6 +76,8 @@ export function WelcomeBackView({
 }: Props) {
   const m = useMessages(welcomeBackMessages);
   const [mode, setMode] = useState<Mode>(initialMode);
+  /** The identity whose sites are shown (#303), over the current view. */
+  const [sitesOf, setSitesOf] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [, refresh] = useState(0);
   const host = hostOf(site);
@@ -114,6 +118,23 @@ export function WelcomeBackView({
       />
     );
 
+  const shown = account.list.find((i) => i.pubkey === sitesOf);
+  if (shown)
+    return (
+      <IdentitySites
+        identity={shown}
+        name={nameOf(shown, account.list.indexOf(shown))}
+        site={site}
+        busy={busy}
+        onRemove={(s) => void run(() => account.removeSite(shown.pubkey, s))}
+        onBack={() => setSitesOf(null)}
+      />
+    );
+  /** "Sites" under an identity (#303). */
+  const sitesButton = (i: ListedIdentity) => (
+    <SitesButton identity={i} busy={busy} onClick={() => setSitesOf(i.pubkey)} />
+  );
+
   if (mode === 'create')
     return (
       <CreateIdentity
@@ -138,6 +159,7 @@ export function WelcomeBackView({
           {paired.map((i, n) => (
             <li key={i.pubkey} className="np-list-item welcome-item">
               <IdentityText identity={i} name={nameOf(i, n)} />
+              {sitesButton(i)}
               <button
                 type="button"
                 className="np-button np-outlined np-danger"
@@ -162,6 +184,7 @@ export function WelcomeBackView({
               {others.map((i) => (
                 <li key={i.pubkey} className="np-list-item welcome-item">
                   <IdentityText identity={i} name={nameOf(i, account.list.indexOf(i))} />
+                  {sitesButton(i)}
                   <button
                     type="button"
                     className="np-button np-outlined"
@@ -231,6 +254,7 @@ export function WelcomeBackView({
         {account.list.map((i, n) => (
           <li key={i.pubkey} className="np-list-item welcome-item">
             <IdentityText identity={i} name={nameOf(i, n)} />
+            {sitesButton(i)}
             <button
               type="button"
               className={`np-button ${isPaired(i) ? 'np-filled' : 'np-outlined'}`}
@@ -286,6 +310,27 @@ export function WelcomeBackView({
         )}
       </div>
     </section>
+  );
+}
+
+interface SitesButtonProps {
+  readonly identity: ListedIdentity;
+  readonly busy: boolean;
+  readonly onClick: () => void;
+}
+
+function SitesButton({ identity, busy, onClick }: SitesButtonProps) {
+  const m = useMessages(identitySitesMessages);
+  if (identity.sites.length === 0) return null;
+  return (
+    <button
+      type="button"
+      className="np-button np-text np-small welcome-sites"
+      disabled={busy}
+      onClick={onClick}
+    >
+      {m.open}
+    </button>
   );
 }
 

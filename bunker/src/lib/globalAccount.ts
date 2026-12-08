@@ -32,6 +32,8 @@ import { MAX_SITE_IDENTITIES, type SiteGrant } from './siteGrant';
 export interface AccountDeps {
   /** Opens the global list for the root (Evolu in memory, globalList.ts). */
   readonly openList: (root: Uint8Array, options?: OpenListOptions) => Promise<GlobalList>;
+  /** Forgets a site's grants, records and Activity for an identity (#303): forgetSite.ts. */
+  readonly forgetGrants?: (root: Uint8Array, site: string, pubkey: string) => Promise<void>;
   /** Events matching a filter on the signer's relays; null when they can't say (#139). */
   readonly query: (filter: Filter) => Promise<Event[] | null>;
   /** The same, waiting for every relay: before a write that builds on it (#140). Default: `query`. */
@@ -101,6 +103,8 @@ export interface GlobalAccount {
    */
   readonly publishProfile: (pubkey: string, profile: NewProfile) => Promise<boolean>;
   readonly unpair: (pubkey: string) => Promise<void>;
+  /** Removes `site` from an identity (#303): the pairing, and the site's grants, records and Activity. */
+  readonly removeSite: (pubkey: string, site: string) => Promise<void>;
   /**
    * Creates the next identity (D12), paired with this site. With `profile`
    * (D15: the user chose to use their Google name and picture), its kind-0
@@ -391,6 +395,13 @@ export async function openGlobalAccountFromRoot(
     },
     unpair: async (pubkey) => {
       await list.unpair(pubkey, origin);
+      await reload();
+    },
+    removeSite: async (pubkey, site) => {
+      // Its grants first: if that fails, the site is still listed, to try again.
+      if (!deps.forgetGrants) throw new Error('Removing a site isn’t available here');
+      await deps.forgetGrants(root, site, pubkey);
+      await list.unpair(pubkey, site);
       await reload();
     },
     create,
