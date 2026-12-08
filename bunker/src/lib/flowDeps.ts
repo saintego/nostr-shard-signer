@@ -4,6 +4,7 @@
 import type { Event } from 'nostr-tools';
 import type { BackgroundWrites } from './backgroundWrites';
 import { openEnvelopeCopies } from './envelopeStore';
+import { forgetSiteGrants } from './forgetSite';
 import { openGlobalList } from './globalList';
 import type { FlowDeps } from './popupFlow';
 import { published, publishToSignerRelaysWithResults, queryRelays } from './relayPublish';
@@ -39,5 +40,6 @@ export const flowDeps = (
     return checked;
   },
   defer: writes.track,
+  forgetGrants: forgetSiteGrants,
   ...(markerAddress ? { markerAddress } : {}),
 });

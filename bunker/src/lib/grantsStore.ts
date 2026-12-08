@@ -17,7 +17,7 @@ import {
   sqliteFalse,
   sqliteTrue,
 } from '@evolu/common';
-import { ActivityId, grantsSchema, openGrantsStore } from './evoluStore';
+import { ActivityId, grantsSchema, openGrantsStore, stored } from './evoluStore';
 import type { Access, GrantKey } from './groups';
 import type { Basis, GrantRow, SiteRow } from './grantsModel';
 
@@ -79,8 +79,19 @@ export interface GrantsStore {
   readonly markSite: (row: SiteRow) => Promise<void>;
   readonly saveRecord: (row: RecordRow) => Promise<void>;
   readonly log: (row: Omit<ActivityRow, 'id'>) => Promise<void>;
+  /**
+   * Forgets a site for an identity (#303): its grants, its mark, its records and
+   * its Activity. Asked again from scratch if the site is paired again.
+   */
+  readonly forgetSite: (site: string, pubkey: string) => Promise<void>;
   readonly close: () => Promise<void>;
 }
+
+/** Whether a row is the site's for the identity. */
+const ofSite =
+  (site: string, pubkey: string) =>
+  (r: { readonly site: string; readonly pubkey: string }): boolean =>
+    r.site === site && r.pubkey === pubkey;
 
 const now = () => new Date().toISOString();
 const ids = {
@@ -179,6 +190,13 @@ export function localGrants(): GrantsStore {
       const drop = new Set(overCap(all, row.site).map((r) => r.id));
       return write({ ...snap, activity: all.filter((r) => !drop.has(r.id)) });
     },
+    forgetSite: (site, pubkey) =>
+      write({
+        grants: without(snap.grants, ofSite(site, pubkey)),
+        sites: without(snap.sites, ofSite(site, pubkey)),
+        records: without(snap.records, ofSite(site, pubkey)),
+        activity: without(snap.activity, ofSite(site, pubkey)),
+      }),
     close: async () => {},
   };
 }
@@ -395,6 +413,36 @@ export async function openEvoluGrants(secret: Uint8Array): Promise<GrantsStore> 
         for (const old of overCap(snap.activity, row.site, ACTIVITY_PER_SITE - 1))
           evolu.update('activity', { id: ActivityId.orThrow(old.id), isDeleted: sqliteTrue });
       }),
+    // Each change waits until Evolu stored it (#184): the sign-in window may close next.
+    forgetSite: async (site, pubkey) => {
+      const mine = ofSite(site, pubkey);
+      const gone = { isDeleted: sqliteTrue } as const;
+      await Promise.all([
+        ...snap.grants
+          .filter(mine)
+          .map((g) =>
+            stored((o) => evolu.update('grant', { id: ids.grant(site, pubkey, g.key), ...gone }, o))
+          ),
+        ...snap.sites
+          .filter(mine)
+          .map(() =>
+            stored((o) => evolu.update('grantSite', { id: ids.site(site, pubkey), ...gone }, o))
+          ),
+        ...snap.records
+          .filter(mine)
+          .map((r) =>
+            stored((o) =>
+              evolu.update('record', { id: ids.record(site, pubkey, r.address), ...gone }, o)
+            )
+          ),
+        ...snap.activity
+          .filter(mine)
+          .map((r) =>
+            stored((o) => evolu.update('activity', { id: ActivityId.orThrow(r.id), ...gone }, o))
+          ),
+      ]);
+      await read();
+    },
     close: async () => {
       for (const u of unsubscribe) u();
       await evolu[Symbol.asyncDispose]();

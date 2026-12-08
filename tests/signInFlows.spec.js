@@ -256,6 +256,44 @@ test('Manage: an unpaired identity is listed under the others and can be paired 
   await expect(signer.getByText('Identity 1')).toBeVisible();
 });
 
+test("an identity's sites: one is removed after a confirmation, with what it was allowed (#303)", async ({
+  page,
+  pages,
+}) => {
+  test.setTimeout(60000);
+  const signer = await openApp(page, pages);
+  await signUp(page, signer);
+  await expect(async () => {
+    await openPanel(signer);
+    await expect(signer.getByRole('button', { name: 'Add or manage identities' })).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 15000 });
+  const opened = page.waitForEvent('popup');
+  await signer.getByRole('button', { name: 'Add or manage identities' }).click();
+  const win = await opened;
+  await win.getByRole('button', { name: 'Fake google' }).click();
+  await expect(win.getByRole('heading', { name: 'Identities on signer.test' })).toBeVisible({
+    timeout: 20000,
+  });
+  await win.getByRole('button', { name: 'Sites', exact: true }).first().click();
+  await expect(win.getByRole('heading', { name: 'Sites using Identity 1' })).toBeVisible();
+  const row = win.getByRole('listitem').filter({ hasText: 'signer.test' });
+  await expect(row.getByText('This site')).toBeVisible();
+  await expect(row.getByText('Created it')).toBeVisible();
+  // Cancel keeps it; Remove asks first, then removes it.
+  await row.getByRole('button', { name: 'Remove' }).click();
+  await expect(row.getByText('Remove signer.test from Identity 1?')).toBeVisible();
+  await snap(win, 'sites: confirm');
+  await row.getByRole('button', { name: 'Cancel' }).click();
+  await expect(row.getByText('Remove signer.test from Identity 1?')).toHaveCount(0);
+  await row.getByRole('button', { name: 'Remove' }).click();
+  await row.getByRole('button', { name: 'Remove' }).last().click();
+  await expect(win.getByText('No site uses Identity 1.')).toBeVisible({ timeout: 10000 });
+  await win.getByRole('button', { name: 'Back' }).click();
+  await expect(win.getByText('No identity is paired with signer.test now')).toBeVisible();
+});
+
 test.describe('a slow relay', () => {
   // Profile reads answer after 4 s: the panel is open before the profile arrives,
   // also under load (#159; 3 s wasn't always enough), and the widget's read
