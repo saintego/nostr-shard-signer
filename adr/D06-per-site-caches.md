@@ -1,6 +1,6 @@
 # D6: Per-site caches
 
-- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues); changes from draft 10 are Proposed (waiting for approval as the spec)
+- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues); changed by draft 10 (accepted 2026-12-09)
 - **Source:** #73, [v1 spec draft 9](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7040041467), [draft 10](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7205264262), [decisions after C16](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7044452221)
 
 ## Decision
@@ -17,7 +17,7 @@ Each site has a **per-site store** (D2's store key) holding only that site's ide
 
 Shared-sign-in sites keep the 30-day lifetime. Built in #83.
 
-## Changes in draft 10 (waiting for approval as the spec)
+## Changes in draft 10 (accepted 2026-12-09, built)
 
 What building v1 (#96) and its review (#135–#145) changed:
 

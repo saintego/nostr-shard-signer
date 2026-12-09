@@ -1,13 +1,13 @@
 # D9: Stored identities
 
-- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues); changes from draft 10 are Proposed (waiting for approval as the spec)
+- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues); changed by draft 10 (accepted 2026-12-09)
 - **Source:** #73, [v1 spec draft 9](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7040041467), [draft 10](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7205264262)
 
 ## Decision
 
 Kept in Evolu under the global list's keys. Importing warns "one more place holds this key". **Brought-over and imported identities are marked "used elsewhere" from the start.** Bringing a site-only account under the global account keeps the site's owner's old access (stated); on that account's own site the cache is skipped.
 
-## Changes in draft 10 (waiting for approval as the spec)
+## Changes in draft 10 (accepted 2026-12-09, built)
 
 What building v1 (#96) and its review (#135–#145) changed:
 

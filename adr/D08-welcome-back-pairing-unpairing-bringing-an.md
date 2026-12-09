@@ -1,13 +1,13 @@
 # D8: Welcome back, pairing, unpairing, bringing an account over
 
-- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues); changes from draft 10 are Proposed (waiting for approval as the spec)
+- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues); changed by draft 10 (accepted 2026-12-09)
 - **Source:** #73, [v1 spec draft 9](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7040041467), [draft 10](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7205264262)
 
 ## Decision
 
 **In the signer's popup**, right after the global sign-in (update 1), never in the iframe: the user's identities with where each was created and which sites it's paired with (the global list, readable only with the root), **"Use on <site>"** or **"Pair with <site>"**, **"Create a new identity"**, **"Back up your account"** (D10), and **"Manage"**: **"Unpair"** (removes an identity from a site, or leaves the global account on that site; on own-`clientId` sites writes the "unpaired" version, D7), linked sign-ins with **"Link another sign-in"** and **"Unlink"** (D25). A first sign-in skips it and gets identity 0. The iframe shows only the identities paired with its site (D14). "Already have a Nostr account from another site?" leads there too. **Bringing a site-only account to other sites:** once, on its own site, "Use this account on other sites" makes it a stored identity (D9). Linking it from another site with that site's `clientId` isn't offered in v1. Built for shared-sign-in sites (#84).
 
-## Changes in draft 10 (waiting for approval as the spec)
+## Changes in draft 10 (accepted 2026-12-09, built)
 
 What building v1 (#96) and its review (#135–#145) changed:
 

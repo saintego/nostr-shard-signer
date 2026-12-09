@@ -1,13 +1,13 @@
 # D22: Sensitive UI
 
-- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues); changes from draft 10 are Proposed (waiting for approval as the spec)
+- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues); changed by draft 10 (accepted 2026-12-09)
 - **Source:** #73, [v1 spec draft 9](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7040041467), [draft 10](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7205264262)
 
 ## Decision
 
 Building on #62 (PR #70): **every signer popup opens with `'_blank'`** (no name), never with `noopener`; only the iframe keeps its reference (C21). **The global sign-in, "Welcome back", identity choice, "Pair", "Create a new identity", linking** and **managing** (unpairing, unlinking, bringing an account over, importing, exporting, the backup and clearing "used elsewhere") run in the signer's popup (update 1), whose buttons need no click guard (no page can frame it). **Restore and master-key import only at `<signer origin>/restore`, opened by the user** (D10). The iframe keeps the identity switcher (paired identities only) and Settings, with guarded buttons. **Every iframe view showing identities has a fixed height and scrolls inside**; its `RESIZE` never depends on that data.
 
-## Changes in draft 10 (waiting for approval as the spec)
+## Changes in draft 10 (accepted 2026-12-09, built)
 
 What building v1 (#96) and its review (#135–#145) changed:
 
