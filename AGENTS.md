@@ -61,7 +61,8 @@ that embeds the signer could do with it.
   name (#77), and trust only their opener.
 - Keys, the root and Web3Auth tokens never leave the signer's origin except where the spec says
   so (#73).
-- Spec and decisions: #73. Checks against real browsers: #75 and the check kit (`checks.html`).
+- Decisions: `adr/` (D1 to D26 from #73's v1 spec, see `adr/README.md`); claims, scenarios and
+  open questions: #73. Checks against real browsers: #75 and the check kit (`checks.html`).
 
 ## Styling
 
@@ -105,6 +106,8 @@ Material 3 is the reference for new UI (roles, states, spacing), not a dependenc
 
 - A change to public API (bridge options, messages to the page, `window.nostr` behaviour) updates
   README.md, llms.txt, llms-full.txt, the npm README and `nostr-bridge.d.ts` in the same commit.
+- A change to a decision updates its file in `adr/` (with date and source; `Proposed` until the
+  user agrees), and code and issues cite the decision by its id (`D22`).
 - When a change alters behaviour a doc describes, fix that doc. Docs describe what exists; planned
   work goes to GitHub Issues.
 - The documentation site (`docs/`, VitePress, https://docs.shardsigner.com and an nsite, #133) includes

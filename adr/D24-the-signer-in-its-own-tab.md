@@ -1,0 +1,8 @@
+# D24: The signer in its own tab (opt-in)
+
+- **Status:** Accepted (#73 draft 9; what is built is tracked in #96 and its issues)
+- **Source:** #73, [v1 spec draft 9](https://github.com/saintego/nostr-shard-signer/issues/73#issuecomment-7040041467)
+
+## Decision
+
+The widget has an **"Open in a new tab"** button. The tab opens top-level, with the signer's real address in the address bar, and **handshakes with the widget that opened it** (`postMessage` restricted to the signer's own origin): **"Connected to the widget on `<site>`"** when it succeeds, **"The widget that opened this isn't the real signer"** otherwise. This tab is never used for restore (D10). While the tab is open, the real widget **forwards that site's prompts to it**; **the keys and the store stay in the widget**, which still signs (as built in #90: the same "see it on the real address" for less exposure than handing the store over). **The tab stops when its opener closes or navigates away**, watching **both** the widget's `pagehide` message and `window.opener.closed` (browsers differ, C19). The tab and popup pages send **no `Cross-Origin-Opener-Policy`**, so the opener link survives (C19: works in Chrome, Firefox, Safari and Android; a deploy check keeps it so). **It's an opt-in tool for careful users, not a protection:** almost nobody will use it, a look-alike domain can fake "Connected", and before #60 any page on the shared origin passes the handshake. The help text describes it ("Want to see where your account lives? Open the signer in its own tab.") without telling users to check before every step. What protects users is that keys never leave the real signer.
