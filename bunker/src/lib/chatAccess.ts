@@ -27,7 +27,7 @@ const SEAL = 13;
 const OWN_CHAT_KINDS: ReadonlySet<number> = new Set([5, 7, 14, 15, 43, 44, 78, 444, 1009]);
 
 /**
- * Marmot device links (nostr-post `chat-marmot/src/deviceLinks.ts`, #299): a
+ * Marmot device links (the stufftr kit's `chat-marmot/src/deviceLinks.ts`, #299): a
  * device that sets up Marmot asks the account's other devices for their groups
  * with a message to the user's own key. It holds a key package (public anyway)
  * and group ids.

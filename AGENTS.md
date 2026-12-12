@@ -1,9 +1,9 @@
 # Agent Instructions
 
 Guidance for AI coding agents (and humans) working in this repo. Claude Code reads it through
-CLAUDE.md. Adapted from the stufftr kit's AGENTS.md (the kit was nostr-post), so the two projects look and read alike; where
-the signer differs (it holds keys, runs in an iframe on other sites' pages, and is React), the
-rule says why.
+CLAUDE.md. Adapted from the stufftr kit's AGENTS.md (the kit was nostr-post), so the two projects
+look and read alike; where the signer differs (it holds keys, runs in an iframe on other sites'
+pages, and is React), the rule says why.
 
 ## Technical standards
 
@@ -67,9 +67,9 @@ that embeds the signer could do with it.
 ## Styling
 
 One visual language with the stufftr kit (formerly nostr-post): its design tokens and primitives
-(`@stufftr/ui`), vendored in `bunker/src/vendor/stufftr-ui/` by `scripts/vendor-stufftr-ui.sh` until
-it's on npm: a pinned release from the kit's site, checked against the sums in `scripts/stufftr-ui.sha256`
-(#174).
+(`@stufftr/ui`), vendored in `bunker/src/vendor/stufftr-ui/` by `scripts/vendor-stufftr-ui.sh`
+until it's on npm: a pinned release from the kit's site, checked against the sums in
+`scripts/stufftr-ui.sha256` (#174).
 Material 3 is the reference for new UI (roles, states, spacing), not a dependency.
 
 - **Share, don't restyle**: for a button, field, chip, badge, card, list item, dialog, menu or

@@ -1,5 +1,6 @@
 /* The signer's brand on the shared tokens (@stufftr/ui): its purple as the
    primary color, light and dark. Pages can't change these (AGENTS.md, Styling). */
+/* The layer @stufftr/ui 0.2.0 puts its tokens in (still np; see reset.css). */
 @layer np.tokens {
   :root {
     --str-color-primary: #7c3aed;

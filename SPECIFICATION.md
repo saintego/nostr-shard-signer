@@ -183,7 +183,7 @@ The goal is to provide a "Web2-style" social login (Google/Email) for a Nostr ap
 **Stack:**
 
 - `nostr-bridge.js` (co-hosted) injects `window.nostr` — works with Alby, any NIP-07 extension, or NIP-46 remote signers.
-- `@nostr-post` CDN bundle provides the `NostrSigner` helper for NIP-07 auth.
+- The stufftr kit's CDN bundle (`stufftr.js`, formerly `@nostr-post`) provides the `NostrSigner` helper for NIP-07 auth.
 - Plain HTML/CSS/JS — no build step, no framework.
 
 **Logic Flow:**
