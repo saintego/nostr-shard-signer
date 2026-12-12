@@ -7,5 +7,6 @@ so don't edit them here: a missing variant goes to `@nostr-post/ui` first, then 
 vendored.
 
 The primitives (`np-button np-filled`, `np-input`, `np-card`, `np-message np-error`, …) and the
-`--np-*` tokens are documented in nostr-post's
-[packages/ui/README.md](https://github.com/saintego/nostr-post/blob/main/packages/ui/README.md).
+`--np-*` tokens are documented in the kit's
+[packages/ui/README.md at v0-final](https://github.com/stufftr-org/kit/blob/v0-final/packages/ui/README.md),
+its last state as nostr-post (the kit is now stufftr, with `str-` names: #308).
