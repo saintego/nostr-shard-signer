@@ -32,20 +32,20 @@ export function IdentitySites({ identity, name, site, busy, onRemove, onBack }: 
   const [confirming, setConfirming] = useState<string | null>(null);
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{format(m.title, { name })}</h2>
-      <p className="np-hint">{format(m.explain, { name })}</p>
+      <h2 className="str-title">{format(m.title, { name })}</h2>
+      <p className="str-hint">{format(m.explain, { name })}</p>
       {identity.sites.length === 0 && <p>{format(m.none, { name })}</p>}
       <ul className="welcome-list">
         {identity.sites.map((s) => (
-          <li key={s} className="np-list-item identity-site">
+          <li key={s} className="str-list-item identity-site">
             <span className="identity-site-host">{hostOf(s)}</span>
             <div className="identity-site-row">
-              {s === site && <span className="np-chip">{m.here}</span>}
-              {s === identity.createdOn && <span className="np-chip">{m.created}</span>}
+              {s === site && <span className="str-chip">{m.here}</span>}
+              {s === identity.createdOn && <span className="str-chip">{m.created}</span>}
               {confirming !== s && (
                 <button
                   type="button"
-                  className="np-button np-outlined np-danger np-small"
+                  className="str-button str-outlined str-danger str-small"
                   disabled={busy}
                   onClick={() => setConfirming(s)}
                 >
@@ -54,12 +54,12 @@ export function IdentitySites({ identity, name, site, busy, onRemove, onBack }: 
               )}
             </div>
             {confirming === s && (
-              <div className="np-message np-warning identity-site-ask">
+              <div className="str-message str-warning identity-site-ask">
                 <p>{format(m.confirm, { site: hostOf(s), name })}</p>
                 <div className="identity-site-confirm">
                   <button
                     type="button"
-                    className="np-button np-outlined"
+                    className="str-button str-outlined"
                     disabled={busy}
                     onClick={() => setConfirming(null)}
                   >
@@ -67,7 +67,7 @@ export function IdentitySites({ identity, name, site, busy, onRemove, onBack }: 
                   </button>
                   <button
                     type="button"
-                    className="np-button np-filled np-danger"
+                    className="str-button str-filled str-danger"
                     disabled={busy}
                     onClick={() => {
                       setConfirming(null);
@@ -82,7 +82,7 @@ export function IdentitySites({ identity, name, site, busy, onRemove, onBack }: 
           </li>
         ))}
       </ul>
-      <button type="button" className="np-button np-filled" disabled={busy} onClick={onBack}>
+      <button type="button" className="str-button str-filled" disabled={busy} onClick={onBack}>
         {m.back}
       </button>
     </section>

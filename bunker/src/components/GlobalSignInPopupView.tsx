@@ -382,7 +382,7 @@ export function GlobalSignInPopupView() {
         />
       )}
       {s.step === 'unlinked' && (
-        <p className="np-message np-error">
+        <p className="str-message str-error">
           {format(lm.unlinkedOn, { date: s.date.slice(0, 10) })}
         </p>
       )}
@@ -456,7 +456,7 @@ export function GlobalSignInPopupView() {
     const site = hostOf(s.site);
     return (
       <>
-        <p className="global-site np-badge np-primary" title={site}>
+        <p className="global-site str-badge str-primary" title={site}>
           {format(m.forSite, { site })}
         </p>
         <p className="global-explain">{format(m.explain, { site })}</p>
@@ -470,7 +470,7 @@ export function GlobalSignInPopupView() {
           onBack={() => setState(backTo(s, lastAccountRef.current))}
         />
         {s.step === 'done' && (
-          <p className="np-message np-success">
+          <p className="str-message str-success">
             {format(s.broughtOver ? m.broughtOver : m.done, { site })}
           </p>
         )}
@@ -479,18 +479,18 @@ export function GlobalSignInPopupView() {
   };
 
   let body: React.ReactNode;
-  if (!SHARED_SIGN_IN_CLIENT_ID) body = <p className="np-message np-info">{m.notSetUp}</p>;
-  else if (state.step === 'waiting') body = <p className="np-loading">{m.waiting}</p>;
-  else if (state.step === 'refused') body = <p className="np-message np-error">{m.refused}</p>;
+  if (!SHARED_SIGN_IN_CLIENT_ID) body = <p className="str-message str-info">{m.notSetUp}</p>;
+  else if (state.step === 'waiting') body = <p className="str-loading">{m.waiting}</p>;
+  else if (state.step === 'refused') body = <p className="str-message str-error">{m.refused}</p>;
   else body = renderStep(state);
 
   return (
-    <main className="global-popup np-app">
-      <h1 className="np-title">{m.title}</h1>
+    <main className="global-popup str-app">
+      <h1 className="str-title">{m.title}</h1>
       <TestVersionNotice />
       {body}
       {backAfter(state, false) !== 'close' && (
-        <button type="button" className="np-button np-text global-close" onClick={close}>
+        <button type="button" className="str-button str-text global-close" onClick={close}>
           {m.close}
         </button>
       )}

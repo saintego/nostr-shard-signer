@@ -35,7 +35,7 @@ export function Sheet({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, [onHeight]);
   return (
-    <div ref={ref} className="shared-sheet np-card" role="dialog">
+    <div ref={ref} className="shared-sheet str-card" role="dialog">
       {children}
     </div>
   );
@@ -61,22 +61,22 @@ export function InlineNoAccount({
   const m = useMessages(inlineSignInMessages);
   return (
     <Sheet>
-      <h2 className="np-title">{format(lm.noneTitle, { provider: providerName(provider, lm) })}</h2>
-      {wasUnlinked && <p className="np-message np-info">{lm.noneWasUnlinked}</p>}
+      <h2 className="str-title">{format(lm.noneTitle, { provider: providerName(provider, lm) })}</h2>
+      {wasUnlinked && <p className="str-message str-info">{lm.noneWasUnlinked}</p>}
       {/* Guarded: the widget is on the site's page, which could cover it (#134). */}
       <GuardedButton
         type="button"
-        className="np-button np-filled"
+        className="str-button str-filled"
         disabled={busy}
         onClick={onCreate}
       >
         {lm.createAccount}
       </GuardedButton>
-      <p className="np-hint">{lm.createHint}</p>
-      <button type="button" className="np-button np-outlined" disabled={busy} onClick={onOther}>
+      <p className="str-hint">{lm.createHint}</p>
+      <button type="button" className="str-button str-outlined" disabled={busy} onClick={onOther}>
         {m.madeOther}
       </button>
-      <button type="button" className="np-button np-text" disabled={busy} onClick={onCancel}>
+      <button type="button" className="str-button str-text" disabled={busy} onClick={onCancel}>
         {m.cancel}
       </button>
     </Sheet>
@@ -96,12 +96,12 @@ export function InlineContinue({
   const m = useMessages(inlineSignInMessages);
   return (
     <Sheet>
-      <h2 className="np-title">{m.continueTitle}</h2>
-      <p className="np-hint">{format(m.continueExplain, { site })}</p>
-      <button type="button" className="np-button np-filled" onClick={onContinue}>
+      <h2 className="str-title">{m.continueTitle}</h2>
+      <p className="str-hint">{format(m.continueExplain, { site })}</p>
+      <button type="button" className="str-button str-filled" onClick={onContinue}>
         {m.continueButton}
       </button>
-      <button type="button" className="np-button np-text" onClick={onCancel}>
+      <button type="button" className="str-button str-text" onClick={onCancel}>
         {m.cancel}
       </button>
     </Sheet>

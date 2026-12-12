@@ -3,17 +3,17 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--np-space-1);
+  gap: var(--str-space-1);
 }
 .activity-title {
   font-weight: 600;
 }
 .activity-summary {
   overflow-wrap: anywhere;
-  font-size: var(--np-text-sm);
+  font-size: var(--str-text-sm);
 }
 .activity-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--np-space-1);
+  gap: var(--str-space-1);
 }

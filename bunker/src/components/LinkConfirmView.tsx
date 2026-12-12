@@ -62,16 +62,16 @@ export function LinkConfirmView({
   if (refused)
     return (
       <section className="welcome-back">
-        <p className="np-message np-error">{refused}</p>
-        <button type="button" className="np-button np-filled" onClick={onCancel}>
+        <p className="str-message str-error">{refused}</p>
+        <button type="button" className="str-button str-filled" onClick={onCancel}>
           {m.cancel}
         </button>
       </section>
     );
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{format(m.linkTitle, { provider: name, masked })}</h2>
-      <label className="np-checkbox welcome-profile">
+      <h2 className="str-title">{format(m.linkTitle, { provider: name, masked })}</h2>
+      <label className="str-checkbox welcome-profile">
         <input
           type="radio"
           name="scope"
@@ -80,7 +80,7 @@ export function LinkConfirmView({
         />
         <span>{m.scopeAll}</span>
       </label>
-      <label className="np-checkbox welcome-profile">
+      <label className="str-checkbox welcome-profile">
         <input
           type="radio"
           name="scope"
@@ -92,8 +92,8 @@ export function LinkConfirmView({
       {scope === 'some' && (
         <ul className="welcome-list">
           {identities.map((i) => (
-            <li key={i.pubkey} className="np-list-item">
-              <label className="np-checkbox welcome-profile">
+            <li key={i.pubkey} className="str-list-item">
+              <label className="str-checkbox welcome-profile">
                 <input
                   type="checkbox"
                   checked={chosen.includes(i.pubkey)}
@@ -101,33 +101,33 @@ export function LinkConfirmView({
                 />
                 <span>
                   {i.label ?? `#${(i.index ?? 0) + 1}`}
-                  <span className="np-hint welcome-npub">{npubEncode(i.pubkey)}</span>
+                  <span className="str-hint welcome-npub">{npubEncode(i.pubkey)}</span>
                 </span>
               </label>
             </li>
           ))}
         </ul>
       )}
-      <p className="np-message np-warning">
+      <p className="str-message str-warning">
         {format(scope === 'full' ? m.linkWarnFull : m.linkWarnRestricted, { provider: name })}
       </p>
       {/* Where the link's record lives, and what a reset of it means (#137). */}
-      <p className="np-hint">{format(m.linkRecord, { provider: name })}</p>
+      <p className="str-hint">{format(m.linkRecord, { provider: name })}</p>
       {primary && (
-        <p className="np-hint">
+        <p className="str-hint">
           {format(m.linkPrimary, { provider: providerName(primary.provider, m) })}
         </p>
       )}
       <div className="welcome-actions">
         <button
           type="button"
-          className="np-button np-filled"
+          className="str-button str-filled"
           disabled={busy || !ready}
           onClick={() => onConfirm(scope === 'full' ? 'full' : chosen)}
         >
           {m.link}
         </button>
-        <button type="button" className="np-button np-text" disabled={busy} onClick={onCancel}>
+        <button type="button" className="str-button str-text" disabled={busy} onClick={onCancel}>
           {m.cancel}
         </button>
       </div>

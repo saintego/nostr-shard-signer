@@ -18,37 +18,37 @@ export function ExternalAccount({ keyInfo, profile, evolustrSection, onOpenTab, 
   const m = useMessages(profileModalMessages);
   return (
     <div className="tab-content">
-      <p className="np-hint wnj-via">{m.viaExtension}</p>
+      <p className="str-hint wnj-via">{m.viaExtension}</p>
       <NpubField npub={keyInfo.npubStr} />
       {profile.name && (
-        <div className="np-field">
-          <label className="np-label" htmlFor="wnj-name">
+        <div className="str-field">
+          <label className="str-label" htmlFor="wnj-name">
             {m.displayName}
           </label>
-          <input className="np-input" id="wnj-name" type="text" value={profile.name} disabled />
+          <input className="str-input" id="wnj-name" type="text" value={profile.name} disabled />
         </div>
       )}
       {profile.about && (
-        <div className="np-field">
-          <label className="np-label" htmlFor="wnj-about">
+        <div className="str-field">
+          <label className="str-label" htmlFor="wnj-about">
             {m.about}
           </label>
-          <textarea className="np-input" id="wnj-about" rows={3} value={profile.about} disabled />
+          <textarea className="str-input" id="wnj-about" rows={3} value={profile.about} disabled />
         </div>
       )}
       {profile.lud16 && (
-        <div className="np-field">
-          <label className="np-label" htmlFor="wnj-lud16">
+        <div className="str-field">
+          <label className="str-label" htmlFor="wnj-lud16">
             {m.lightning}
           </label>
-          <input className="np-input" id="wnj-lud16" type="email" value={profile.lud16} disabled />
+          <input className="str-input" id="wnj-lud16" type="email" value={profile.lud16} disabled />
         </div>
       )}
-      <p className="np-hint">{m.signedElsewhere}</p>
+      <p className="str-hint">{m.signedElsewhere}</p>
       {evolustrSection}
       <OpenInTab onOpenTab={onOpenTab} />
       <div className="modal-actions">
-        <button type="button" className="np-button np-outlined np-danger" onClick={onLogout}>
+        <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
           {m.logOut}
         </button>
       </div>

@@ -44,8 +44,8 @@ export function PutBack({
     };
   }, [backup, list]);
 
-  if (state === 'done') return <p className="np-message np-success">{m.putBackDone}</p>;
-  if (state === 'unsynced') return <p className="np-message np-warning">{m.putBackUnsynced}</p>;
+  if (state === 'done') return <p className="str-message str-success">{m.putBackDone}</p>;
+  if (state === 'unsynced') return <p className="str-message str-warning">{m.putBackUnsynced}</p>;
   if (!plan || isEmptyPlan(plan) || !list) return null;
 
   const putBack = async () => {
@@ -65,7 +65,7 @@ export function PutBack({
 
   return (
     <section className="restore-section">
-      <h2 className="np-title">{m.putBackTitle}</h2>
+      <h2 className="str-title">{m.putBackTitle}</h2>
       {plan.identities.length + plan.pairings.length > 0 && (
         <p>
           {format(m.putBackMissing, {
@@ -77,7 +77,7 @@ export function PutBack({
       {plan.marks.length > 0 && <p>{format(m.putBackMarked, { n: String(plan.marks.length) })}</p>}
       <button
         type="button"
-        className="np-button np-filled"
+        className="str-button str-filled"
         disabled={state === 'working'}
         onClick={() => void putBack()}
       >

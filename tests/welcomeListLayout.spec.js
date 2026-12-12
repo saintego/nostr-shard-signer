@@ -7,8 +7,8 @@ import { expect, test } from '@playwright/test';
 
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bunker', 'src');
 const css = [
-  'vendor/nostr-post-ui/tokens.css',
-  'vendor/nostr-post-ui/ui.css',
+  'vendor/stufftr-ui/tokens.css',
+  'vendor/stufftr-ui/ui.css',
   'components/WelcomeBack.css',
 ]
   .map((f) => readFileSync(path.join(src, f), 'utf8'))
@@ -16,9 +16,9 @@ const css = [
 
 const used =
   '<span>Used on 1g1bhdpka95dvsikyom4cacqoe5ddyakr8r3i9f9e9pt86kzq3pr-493.nsite.lol</span>';
-const item = (n) => `<li class="np-list-item welcome-item">
+const item = (n) => `<li class="str-list-item welcome-item">
   <div class="welcome-identity"><strong>Identity ${n}</strong>${used.repeat(4)}</div>
-  <div class="welcome-actions"><button class="np-button np-outlined">Pair with this site</button></div>
+  <div class="welcome-actions"><button class="str-button str-outlined">Pair with this site</button></div>
 </li>`;
 
 test("a long identity list scrolls; no item's button runs into the next item", async ({ page }) => {

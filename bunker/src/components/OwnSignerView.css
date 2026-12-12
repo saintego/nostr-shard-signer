@@ -2,7 +2,7 @@
 .own-signer {
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-3);
+  gap: var(--str-space-3);
 }
 .own-signer p {
   margin: 0;

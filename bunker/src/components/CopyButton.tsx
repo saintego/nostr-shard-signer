@@ -11,7 +11,7 @@ export function CopyButton({ text, label }: { readonly text: string; readonly la
     } catch (_) {}
   };
   return (
-    <button type="button" className="np-icon-button" onClick={copy} aria-label={label}>
+    <button type="button" className="str-icon-button" onClick={copy} aria-label={label}>
       {copied ? '✓' : '⧉'}
     </button>
   );

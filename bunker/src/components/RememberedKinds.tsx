@@ -29,7 +29,7 @@ export function RememberedKinds({
     <div className="grant-group">
       <h5>{m.otherKinds}</h5>
       {[...kinds].map((kind) => (
-        <label key={kind} className="np-checkbox">
+        <label key={kind} className="str-checkbox">
           <input type="checkbox" checked onChange={() => forget(kind)} />
           {kindLabel(kind, kindText)}
         </label>

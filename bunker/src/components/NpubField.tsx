@@ -6,8 +6,8 @@ import { profileModalMessages } from './ProfileModalMessages';
 export function NpubField({ npub }: { readonly npub: string }) {
   const m = useMessages(profileModalMessages);
   return (
-    <div className="np-field">
-      <span className="np-label">{m.npub}</span>
+    <div className="str-field">
+      <span className="str-label">{m.npub}</span>
       <div className="key-row">
         <code className="key-display">{npub}</code>
         <CopyButton text={npub} label={m.copyNpub} />

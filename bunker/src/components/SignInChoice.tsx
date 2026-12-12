@@ -34,13 +34,13 @@ export function SignInChoice({
         <button
           key={c}
           type="button"
-          className={`np-button ${i === 0 ? 'np-filled' : 'np-outlined'}`}
+          className={`str-button ${i === 0 ? 'str-filled' : 'str-outlined'}`}
           onClick={() => onSignIn(c)}
         >
           {label(c)}
         </button>
       ))}
-      <p className="np-hint">{m.providerHint}</p>
+      <p className="str-hint">{m.providerHint}</p>
     </>
   );
 }
@@ -58,10 +58,10 @@ export function Working({ phase }: { phase: Phase }) {
   const text = { login: m.phaseLogin, checking: m.phaseChecking, saving: m.phaseSaving }[phase];
   return (
     <>
-      <p className="np-loading" aria-live="polite">
+      <p className="str-loading" aria-live="polite">
         {text}
       </p>
-      {slow && <p className="np-hint">{m.slowHint}</p>}
+      {slow && <p className="str-hint">{m.slowHint}</p>}
     </>
   );
 }
@@ -91,10 +91,10 @@ export function StepFooter({
   if (step === 'failed')
     return (
       <>
-        <p className="np-message np-error">{format(m.failed, { reason })}</p>
+        <p className="str-message str-error">{format(m.failed, { reason })}</p>
         <button
           type="button"
-          className="np-button np-filled"
+          className="str-button str-filled"
           onClick={back === 'close' ? () => window.close() : onBack}
         >
           {{ account: m.back, retry: m.retry, close: m.close }[back]}
@@ -103,7 +103,7 @@ export function StepFooter({
     );
   if (step !== 'question' && step !== 'unlinked') return null;
   return (
-    <button type="button" className="np-button np-text" disabled={busy} onClick={onBack}>
+    <button type="button" className="str-button str-text" disabled={busy} onClick={onBack}>
       {m.back}
     </button>
   );

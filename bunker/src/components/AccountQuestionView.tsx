@@ -52,10 +52,10 @@ export function AccountQuestionView({
   if (step.kind === 'unknown')
     return (
       <section className="welcome-back">
-        <h2 className="np-title">{m.unknownTitle}</h2>
+        <h2 className="str-title">{m.unknownTitle}</h2>
         <p>{m.unknownExplain}</p>
         {step.missing.length > 0 && (
-          <p className="np-hint">
+          <p className="str-hint">
             {format(m.unknownWhich, {
               places: step.missing
                 .map((p) =>
@@ -65,7 +65,7 @@ export function AccountQuestionView({
             })}
           </p>
         )}
-        <button type="button" className="np-button np-filled" disabled={busy} onClick={onRetry}>
+        <button type="button" className="str-button str-filled" disabled={busy} onClick={onRetry}>
           {m.tryAgain}
         </button>
       </section>
@@ -73,7 +73,7 @@ export function AccountQuestionView({
   if (step.kind === 'both')
     return (
       <section className="welcome-back">
-        <h2 className="np-title">{m.bothTitle}</h2>
+        <h2 className="str-title">{m.bothTitle}</h2>
         <p>
           {format(m.bothExplain, {
             provider: providerName(step.primary.provider, m),
@@ -82,7 +82,7 @@ export function AccountQuestionView({
         </p>
         <button
           type="button"
-          className="np-button np-filled"
+          className="str-button str-filled"
           disabled={busy}
           onClick={onChooseLinked}
         >
@@ -90,7 +90,7 @@ export function AccountQuestionView({
         </button>
         <button
           type="button"
-          className="np-button np-outlined"
+          className="str-button str-outlined"
           disabled={busy}
           onClick={onChooseOwn}
         >
@@ -101,24 +101,24 @@ export function AccountQuestionView({
   const others = choices.filter((p) => p !== step.first.login.provider);
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{format(m.noneTitle, { provider })}</h2>
-      {step.wasUnlinked && <p className="np-message np-info">{m.noneWasUnlinked}</p>}
+      <h2 className="str-title">{format(m.noneTitle, { provider })}</h2>
+      {step.wasUnlinked && <p className="str-message str-info">{m.noneWasUnlinked}</p>}
       <p>{format(m.noneExplain, { provider })}</p>
       {others.map((p) => (
         <button
           key={p}
           type="button"
-          className="np-button np-outlined"
+          className="str-button str-outlined"
           disabled={busy}
           onClick={() => onProvider(p)}
         >
           {p === 'panel' ? m.signInOther : format(m.signInWith, { provider: providerName(p, m) })}
         </button>
       ))}
-      <button type="button" className="np-button np-filled" disabled={busy} onClick={onCreate}>
+      <button type="button" className="str-button str-filled" disabled={busy} onClick={onCreate}>
         {m.createAccount}
       </button>
-      <p className="np-hint">{m.createHint}</p>
+      <p className="str-hint">{m.createHint}</p>
     </section>
   );
 }

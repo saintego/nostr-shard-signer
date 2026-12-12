@@ -1,8 +1,8 @@
-/* WelcomeBackView: layout only; the look comes from the np-* primitives. */
+/* WelcomeBackView: layout only; the look comes from the str-* primitives. */
 .welcome-back {
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-3);
+  gap: var(--str-space-3);
 }
 .welcome-list {
   list-style: none;
@@ -10,7 +10,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
   max-height: 22rem;
   overflow-y: auto;
 }
@@ -23,7 +23,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
 .welcome-identity {
   display: flex;
@@ -38,21 +38,21 @@
 .welcome-actions {
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
 .welcome-profile {
   display: flex;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
   align-items: flex-start;
 }
-.welcome-profile .np-hint {
+.welcome-profile .str-hint {
   display: block;
 }
 .backup-key {
   display: block;
   word-break: break-all;
-  padding: var(--np-space-2);
-  border-radius: var(--np-radius-sm);
-  background: var(--np-color-surface-container);
-  font-size: var(--np-text-sm);
+  padding: var(--str-space-2);
+  border-radius: var(--str-radius-sm);
+  background: var(--str-color-surface-container);
+  font-size: var(--str-text-sm);
 }

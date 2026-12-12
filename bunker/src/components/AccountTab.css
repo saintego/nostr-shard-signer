@@ -1,32 +1,32 @@
-/* AccountTab: layout only; the look comes from np-* primitives and --np-*
+/* AccountTab: layout only; the look comes from str-* primitives and --str-*
    tokens (AGENTS.md, Styling). */
 .account-tab {
   display: flex;
   flex-direction: column;
   flex-grow: 1; /* to the window's bottom, where Log out goes */
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
-.account-tab > .np-button,
-.account-logout > .np-button {
+.account-tab > .str-button,
+.account-logout > .str-button {
   width: 100%;
 }
-.account-tab > .np-hint {
-  margin: 0 0 var(--np-space-2);
+.account-tab > .str-hint {
+  margin: 0 0 var(--str-space-2);
 }
 /* Log out stays in view (#301): at the window's bottom edge, and pinned there
    while the rest scrolls under it (.modal-view, whose padding it covers). */
 .account-logout {
   position: sticky;
-  bottom: calc(-1 * var(--np-space-4));
+  bottom: calc(-1 * var(--str-space-4));
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-2);
-  margin: auto 0 calc(-1 * var(--np-space-4));
-  padding: var(--np-space-3) 0 var(--np-space-4);
-  background: var(--np-color-surface);
-  border-top: 1px solid var(--np-color-outline-variant);
+  gap: var(--str-space-2);
+  margin: auto 0 calc(-1 * var(--str-space-4));
+  padding: var(--str-space-3) 0 var(--str-space-4);
+  background: var(--str-color-surface);
+  border-top: 1px solid var(--str-color-outline-variant);
 }
-.account-logout > .np-hint {
+.account-logout > .str-hint {
   margin: 0;
 }
 /* Safari's one-time notice (#75 day 8): text and "Got it" on one line, so
@@ -34,10 +34,10 @@
 .account-tab > .safari-notice {
   display: flex;
   align-items: center;
-  gap: var(--np-space-2);
-  padding: var(--np-space-2) var(--np-space-3);
+  gap: var(--str-space-2);
+  padding: var(--str-space-2) var(--str-space-3);
   margin: 0;
 }
-.account-tab > .safari-notice > .np-button {
+.account-tab > .safari-notice > .str-button {
   flex: none;
 }

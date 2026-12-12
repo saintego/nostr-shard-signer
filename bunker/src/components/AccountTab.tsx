@@ -33,11 +33,11 @@ export function AccountTab({
   return (
     <div className="tab-content account-tab">
       {safari && (
-        <div className="np-message np-info safari-notice">
+        <div className="str-message str-info safari-notice">
           <span>{m.safariNotice}</span>
           <button
             type="button"
-            className="np-button np-text np-small"
+            className="str-button str-text str-small"
             onClick={() => {
               dismissSafariNotice();
               setSafari(false);
@@ -50,18 +50,18 @@ export function AccountTab({
       {identitySection}
       {onBackUp && (
         <>
-          <button type="button" className="np-button np-tonal" onClick={onBackUp}>
+          <button type="button" className="str-button str-tonal" onClick={onBackUp}>
             {m.backUp}
           </button>
-          <p className="np-hint">{m.backUpHint}</p>
+          <p className="str-hint">{m.backUpHint}</p>
         </>
       )}
       {extra}
       <div className="account-logout">
-        <button type="button" className="np-button np-outlined np-danger" onClick={onLogout}>
+        <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
           {m.logOut}
         </button>
-        <p className="np-hint">{m.logOutHint}</p>
+        <p className="str-hint">{m.logOutHint}</p>
       </div>
     </div>
   );

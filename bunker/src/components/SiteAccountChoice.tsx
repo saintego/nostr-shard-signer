@@ -31,7 +31,7 @@ type Messages = (typeof siteAccountChoiceMessages)['en'];
 
 function Sheet({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="shared-sheet np-card" role="dialog" aria-label={label}>
+    <div className="shared-sheet str-card" role="dialog" aria-label={label}>
       {children}
     </div>
   );
@@ -54,7 +54,7 @@ export function SiteAccountChoice(props: Props) {
   const m = useMessages(siteAccountChoiceMessages);
   const [confirming, setConfirming] = useState(false);
   const cancel = (
-    <button type="button" className="np-button np-text" onClick={props.onCancel}>
+    <button type="button" className="str-button str-text" onClick={props.onCancel}>
       {m.cancel}
     </button>
   );
@@ -63,15 +63,15 @@ export function SiteAccountChoice(props: Props) {
     return (
       <Sheet label={m.continueGlobal}>
         <TestVersionNotice />
-        {props.step.noteFound && <p className="np-message np-info">{m.noteFoundGlobal}</p>}
+        {props.step.noteFound && <p className="str-message str-info">{m.noteFoundGlobal}</p>}
         <GuardedButton
           type="button"
-          className="np-button np-filled"
+          className="str-button str-filled"
           onClick={props.onContinueGlobal}
         >
           {m.continueGlobal}
         </GuardedButton>
-        <p className="np-hint">{m.sameSignIn}</p>
+        <p className="str-hint">{m.sameSignIn}</p>
         {cancel}
       </Sheet>
     );
@@ -80,10 +80,10 @@ export function SiteAccountChoice(props: Props) {
     return (
       <Sheet label={m.confirmSiteOnly}>
         <p>{m.confirmSiteOnly}</p>
-        <GuardedButton type="button" className="np-button np-outlined" onClick={props.onSiteOnly}>
+        <GuardedButton type="button" className="str-button str-outlined" onClick={props.onSiteOnly}>
           {m.confirm}
         </GuardedButton>
-        <button type="button" className="np-button np-text" onClick={() => setConfirming(false)}>
+        <button type="button" className="str-button str-text" onClick={() => setConfirming(false)}>
           {m.back}
         </button>
       </Sheet>
@@ -124,21 +124,21 @@ function AskStep({
     <>
       <GuardedButton
         type="button"
-        className={`np-button ${first ? 'np-filled' : 'np-outlined'}`}
+        className={`str-button ${first ? 'str-filled' : 'str-outlined'}`}
         onClick={global ? onWantGlobal : q === 'note-again' ? onConfirm : onSiteOnly}
       >
         {global ? (q === 'note-found' ? m.signInInstead : m.useGlobal) : m.siteOnly}
       </GuardedButton>
-      <p className="np-hint">{format(global ? m.globalHint : m.siteOnlyHint, { site })}</p>
+      <p className="str-hint">{format(global ? m.globalHint : m.siteOnlyHint, { site })}</p>
     </>
   );
   return (
     <Sheet label={titleOf(q, m)}>
-      <h2 className="np-title">{titleOf(q, m)}</h2>
+      <h2 className="str-title">{titleOf(q, m)}</h2>
       {option(globalFirst, true)}
       {q !== 'note-found' && option(!globalFirst, false)}
       {(q === 'note-found' || q === 'note-again') && (
-        <button type="button" className="np-button np-text" onClick={onNotMine}>
+        <button type="button" className="str-button str-text" onClick={onNotMine}>
           {m.notMine}
         </button>
       )}

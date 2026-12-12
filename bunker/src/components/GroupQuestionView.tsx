@@ -38,36 +38,36 @@ export function GroupQuestionView({ confirmation, origin, onAnswer }: Props) {
       <h3>{title}</h3>
       {summary && <p className="confirm-summary">{summary}</p>}
       {notes.map((n) => (
-        <p key={n} className="np-message np-warning">
+        <p key={n} className="str-message str-warning">
           {n}
         </p>
       ))}
       <RequestDetails method={confirmation.method} params={confirmation.params} />
       <div className="confirm-actions">
         {stopAsking && (
-          <button type="button" className="np-button np-filled" onClick={() => onAnswer('stop')}>
+          <button type="button" className="str-button str-filled" onClick={() => onAnswer('stop')}>
             {m.stop}
           </button>
         )}
-        <button type="button" className="np-button np-outlined" onClick={() => onAnswer('deny')}>
+        <button type="button" className="str-button str-outlined" onClick={() => onAnswer('deny')}>
           {m.deny}
         </button>
         <GuardedButton
-          className={`np-button ${stopAsking ? 'np-outlined' : 'np-filled'}`}
+          className={`str-button ${stopAsking ? 'str-outlined' : 'str-filled'}`}
           onClick={() => onAnswer('allow')}
         >
           {m.allow}
         </GuardedButton>
       </div>
       {/* Less prominent than Allow and Deny: it can mean a question per message (#283). */}
-      <GuardedButton className="np-button np-text group-ask" onClick={() => onAnswer('ask')}>
+      <GuardedButton className="str-button str-text group-ask" onClick={() => onAnswer('ask')}>
         {m.ask}
       </GuardedButton>
-      <p className="np-hint">
+      <p className="str-hint">
         {m.askHint} {m.changeLater}
       </p>
       {waiting > 0 && (
-        <p className="np-hint confirm-waiting">
+        <p className="str-hint confirm-waiting">
           {waiting === 1 ? cm.waitingOne : format(cm.waitingMany, { count: String(waiting) })}
         </p>
       )}

@@ -30,20 +30,20 @@ export function IdentitySwitcher({ identities, active, onSwitch, onManage }: Pro
   const m = useMessages(identitySwitcherMessages);
   return (
     <section className="identity-switcher" aria-label={m.title}>
-      <h3 className="np-label">{m.title}</h3>
+      <h3 className="str-label">{m.title}</h3>
       <ul className="identity-list">
         {identities.map((i, n) => (
-          <li key={i.pubkey} className="np-list-item identity-item">
+          <li key={i.pubkey} className="str-list-item identity-item">
             <span className="identity-name">
               {i.label ?? format(m.unnamed, { n: String(n + 1) })}
-              <span className="np-hint identity-npub">{short(i.pubkey)}</span>
+              <span className="str-hint identity-npub">{short(i.pubkey)}</span>
             </span>
             {i.pubkey === active ? (
-              <span className="np-badge np-primary">{m.active}</span>
+              <span className="str-badge str-primary">{m.active}</span>
             ) : (
               <button
                 type="button"
-                className="np-button np-outlined np-small"
+                className="str-button str-outlined str-small"
                 onClick={() => onSwitch(i.pubkey)}
               >
                 {m.use}
@@ -52,11 +52,11 @@ export function IdentitySwitcher({ identities, active, onSwitch, onManage }: Pro
           </li>
         ))}
       </ul>
-      {identities.length > 1 && <p className="np-hint">{m.linkable}</p>}
-      <button type="button" className="np-button np-tonal" onClick={onManage}>
+      {identities.length > 1 && <p className="str-hint">{m.linkable}</p>}
+      <button type="button" className="str-button str-tonal" onClick={onManage}>
         {m.manage}
       </button>
-      <p className="np-hint">{m.manageHint}</p>
+      <p className="str-hint">{m.manageHint}</p>
     </section>
   );
 }

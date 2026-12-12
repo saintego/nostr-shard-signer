@@ -14,13 +14,13 @@ export function ProfileTab({ form, loading }: Props) {
   const m = useMessages(profileModalMessages);
   return (
     <div className="tab-content">
-      {loading && <p className="np-loading">{m.loadingProfile}</p>}
-      <div className="np-field">
-        <label className="np-label" htmlFor="pm-name">
+      {loading && <p className="str-loading">{m.loadingProfile}</p>}
+      <div className="str-field">
+        <label className="str-label" htmlFor="pm-name">
           {m.displayName}
         </label>
         <input
-          className="np-input"
+          className="str-input"
           id="pm-name"
           type="text"
           value={form.profile.name}
@@ -28,12 +28,12 @@ export function ProfileTab({ form, loading }: Props) {
           placeholder="Satoshi"
         />
       </div>
-      <div className="np-field">
-        <label className="np-label" htmlFor="pm-picture">
+      <div className="str-field">
+        <label className="str-label" htmlFor="pm-picture">
           {m.avatarUrl}
         </label>
         <input
-          className="np-input"
+          className="str-input"
           id="pm-picture"
           type="url"
           value={form.profile.picture}
@@ -41,12 +41,12 @@ export function ProfileTab({ form, loading }: Props) {
           placeholder="https://…"
         />
       </div>
-      <div className="np-field">
-        <label className="np-label" htmlFor="pm-about">
+      <div className="str-field">
+        <label className="str-label" htmlFor="pm-about">
           {m.about}
         </label>
         <textarea
-          className="np-input"
+          className="str-input"
           id="pm-about"
           rows={2}
           value={form.profile.about}
@@ -54,12 +54,12 @@ export function ProfileTab({ form, loading }: Props) {
           placeholder={m.aboutExample}
         />
       </div>
-      <div className="np-field">
-        <label className="np-label" htmlFor="pm-lud16">
+      <div className="str-field">
+        <label className="str-label" htmlFor="pm-lud16">
           {m.lightning}
         </label>
         <input
-          className="np-input"
+          className="str-input"
           id="pm-lud16"
           type="email"
           value={form.profile.lud16}
@@ -71,7 +71,7 @@ export function ProfileTab({ form, loading }: Props) {
         {form.message && <span className="save-msg">{form.message}</span>}
         <button
           type="button"
-          className="np-button np-filled"
+          className="str-button str-filled"
           onClick={form.save}
           disabled={form.saving || loading}
         >

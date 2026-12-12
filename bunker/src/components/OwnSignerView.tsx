@@ -32,14 +32,14 @@ export function OwnSignerView({ site, current, onUse, onCancel }: Props) {
     <InlineSheet>
       {/* noValidate: the browser would refuse an address without https://, which parseSignerAddress adds. */}
       <form className="own-signer" onSubmit={submit} noValidate>
-        <h2 className="np-title">{m.title}</h2>
+        <h2 className="str-title">{m.title}</h2>
         <p>{format(m.explain, { site })}</p>
-        <label className="np-label" htmlFor="own-signer-address">
+        <label className="str-label" htmlFor="own-signer-address">
           {m.label}
         </label>
         <input
           id="own-signer-address"
-          className="np-input"
+          className="str-input"
           type="url"
           inputMode="url"
           autoComplete="url"
@@ -52,15 +52,15 @@ export function OwnSignerView({ site, current, onUse, onCancel }: Props) {
           }}
         />
         {error && (
-          <p className="np-message np-error" role="alert">
+          <p className="str-message str-error" role="alert">
             {error}
           </p>
         )}
-        <p className="np-message np-info">{m.reload}</p>
-        <button type="submit" className="np-button np-filled">
+        <p className="str-message str-info">{m.reload}</p>
+        <button type="submit" className="str-button str-filled">
           {m.use}
         </button>
-        <button type="button" className="np-button np-text" onClick={onCancel}>
+        <button type="button" className="str-button str-text" onClick={onCancel}>
           {m.cancel}
         </button>
       </form>

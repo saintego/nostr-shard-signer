@@ -1,6 +1,6 @@
 /* ── Passkey popup (top-level page, not the iframe) ── */
 body.popup-page {
-  background: var(--np-color-surface);
+  background: var(--str-color-surface);
   overflow: auto;
 }
 #view-confirm.popup-view {

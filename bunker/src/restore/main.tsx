@@ -9,7 +9,7 @@ import { RestoreView } from '../components/RestoreView';
 import { resolveLocale } from '../lib/i18n';
 import { followSystem } from '../lib/theme';
 import { LocaleContext } from '../lib/useMessages';
-import '../vendor/nostr-post-ui/ui.css';
+import '../vendor/stufftr-ui/ui.css';
 import '../theme.css';
 import '../components/GlobalSignInPopup.css';
 

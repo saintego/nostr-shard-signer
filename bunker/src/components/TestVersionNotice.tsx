@@ -6,5 +6,5 @@ import { testVersionNoticeMessages } from './TestVersionNoticeMessages';
 export function TestVersionNotice() {
   const m = useMessages(testVersionNoticeMessages);
   if (!PREVIEW) return null;
-  return <p className="np-message np-warning">{m.notice}</p>;
+  return <p className="str-message str-warning">{m.notice}</p>;
 }

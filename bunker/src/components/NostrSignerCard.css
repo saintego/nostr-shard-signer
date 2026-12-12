@@ -9,9 +9,9 @@
   z-index: 100000; /* above Web3Auth's modal section (99998) */
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-2);
-  padding: var(--np-space-1) var(--np-space-8) var(--np-space-4);
-  background: var(--np-color-surface);
+  gap: var(--str-space-2);
+  padding: var(--str-space-1) var(--str-space-8) var(--str-space-4);
+  background: var(--str-color-surface);
 }
 /* A transform makes the section the containing block for Web3Auth's fixed
    overlay, so translating it lifts the whole bottom-anchored sheet above the
@@ -29,47 +29,47 @@ body.w3a-shifted #w3a-parent-container {
   justify-content: space-between;
   width: 100%;
   height: 48px;
-  padding: 0 var(--np-space-5);
-  border: 1px solid var(--np-color-outline-variant);
-  border-radius: var(--np-radius-full);
-  background: var(--np-color-surface);
-  font-size: var(--np-text-lg);
-  color: var(--np-color-on-surface);
+  padding: 0 var(--str-space-5);
+  border: 1px solid var(--str-color-outline-variant);
+  border-radius: var(--str-radius-full);
+  background: var(--str-color-surface);
+  font-size: var(--str-text-lg);
+  color: var(--str-color-on-surface);
   cursor: pointer;
   transition:
     background 0.15s,
     border-color 0.15s;
 }
 .nostr-signer-btn svg {
-  color: var(--np-color-primary);
+  color: var(--str-color-primary);
   flex-shrink: 0;
 }
 .nostr-signer-btn:hover {
-  background: var(--np-color-surface-container-low);
-  border-color: var(--np-color-outline-variant);
+  background: var(--str-color-surface-container-low);
+  border-color: var(--str-color-outline-variant);
 }
 .nostr-signer-btn:active {
-  background: var(--np-color-surface-container);
+  background: var(--str-color-surface-container);
 }
 .nostr-signer-btn:focus-visible {
-  outline: 2px solid var(--np-color-primary);
+  outline: 2px solid var(--str-color-primary);
   outline-offset: 2px;
 }
 .nostr-signer-caption {
-  font-size: var(--np-text-sm);
+  font-size: var(--str-text-sm);
   line-height: 1.35;
-  color: var(--np-color-on-surface-variant);
+  color: var(--str-color-on-surface-variant);
   text-align: center;
 }
 .nostr-signer-lib {
-  font-size: var(--np-text-xs);
+  font-size: var(--str-text-xs);
   line-height: 1.35;
-  color: var(--np-color-outline);
+  color: var(--str-color-outline);
   text-align: center;
   text-decoration: none;
 }
 .nostr-signer-lib:hover {
-  color: var(--np-color-primary);
+  color: var(--str-color-primary);
   text-decoration: underline;
 }
 .nostr-signer-panel.compact .nostr-signer-caption,
@@ -80,19 +80,19 @@ body.w3a-shifted #w3a-parent-container {
 .nostr-signer-or {
   display: flex;
   align-items: center;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: var(--np-text-sm);
+  font-size: var(--str-text-sm);
   font-weight: 400;
   line-height: 16px;
-  color: var(--np-color-outline);
+  color: var(--str-color-outline);
   text-transform: uppercase;
 }
 .nostr-signer-or::before,
 .nostr-signer-or::after {
   content: "";
   flex: 1;
-  border-top: 1px solid var(--np-color-outline-variant);
+  border-top: 1px solid var(--str-color-outline-variant);
 }
 /* "Use my own signer" (#72): a quiet text link, like the library link. */
 .nostr-signer-own {
@@ -101,15 +101,15 @@ body.w3a-shifted #w3a-parent-container {
   border: none;
   background: none;
   font: inherit;
-  font-size: var(--np-text-sm);
+  font-size: var(--str-text-sm);
   line-height: 1.35;
-  color: var(--np-color-primary);
+  color: var(--str-color-primary);
   cursor: pointer;
 }
 .nostr-signer-own:hover {
   text-decoration: underline;
 }
 .nostr-signer-own:focus-visible {
-  outline: 2px solid var(--np-color-primary);
+  outline: 2px solid var(--str-color-primary);
   outline-offset: 2px;
 }

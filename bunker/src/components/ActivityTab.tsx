@@ -41,17 +41,17 @@ export function ActivityTab({ origin, pubkey, site, grants }: Props) {
     <div className="tab-content activity-tab">
       <h4>{format(m.title, { site })}</h4>
       {here.length === 0 ? (
-        <p className="np-hint">{m.empty}</p>
+        <p className="str-hint">{m.empty}</p>
       ) : (
-        <ul className="np-list">
+        <ul className="str-list">
           {here.map((a) => (
-            <li key={a.id} className="np-list-item activity-item">
+            <li key={a.id} className="str-list-item activity-item">
               <span className="activity-title">{title(a)}</span>
-              <span className="np-hint">{new Date(a.at).toLocaleString()}</span>
+              <span className="str-hint">{new Date(a.at).toLocaleString()}</span>
               {a.summary && <span className="activity-summary">{a.summary}</span>}
               <span className="activity-chips">
-                {a.silent && <span className="np-chip">{m.silent}</span>}
-                {a.created && <span className="np-chip">{m.created}</span>}
+                {a.silent && <span className="str-chip">{m.silent}</span>}
+                {a.created && <span className="str-chip">{m.created}</span>}
               </span>
             </li>
           ))}
@@ -60,7 +60,7 @@ export function ActivityTab({ origin, pubkey, site, grants }: Props) {
       {others.size > 0 && (
         <>
           <h4>{m.other}</h4>
-          <ul className="np-list">
+          <ul className="str-list">
             {[...others].map(([s, rows]) => {
               const last =
                 rows
@@ -68,9 +68,9 @@ export function ActivityTab({ origin, pubkey, site, grants }: Props) {
                   .sort()
                   .pop() ?? '';
               return (
-                <li key={s} className="np-list-item activity-item">
+                <li key={s} className="str-list-item activity-item">
                   <span className="activity-title">{hostOf(s)}</span>
-                  <span className="np-hint">
+                  <span className="str-hint">
                     {format(m.otherLine, {
                       count: rows.length,
                       when: last ? new Date(last).toLocaleString() : '',
@@ -82,7 +82,7 @@ export function ActivityTab({ origin, pubkey, site, grants }: Props) {
           </ul>
         </>
       )}
-      <p className="np-hint">{format(m.kept, { count: ACTIVITY_PER_SITE })}</p>
+      <p className="str-hint">{format(m.kept, { count: ACTIVITY_PER_SITE })}</p>
     </div>
   );
 }

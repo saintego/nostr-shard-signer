@@ -22,8 +22,8 @@ export function NewAccountView({
   const [useProfile, setUseProfile] = useState(true);
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{m.title}</h2>
-      <label className="np-checkbox welcome-profile">
+      <h2 className="str-title">{m.title}</h2>
+      <label className="str-checkbox welcome-profile">
         <input
           type="checkbox"
           checked={useProfile}
@@ -32,7 +32,7 @@ export function NewAccountView({
         <span>
           {m.useProfile}
           {profile.name && <strong> {profile.name}</strong>}
-          <span className="np-hint">{m.useProfileHint}</span>
+          <span className="str-hint">{m.useProfileHint}</span>
         </span>
       </label>
       {profile.picture && useProfile && (
@@ -41,7 +41,7 @@ export function NewAccountView({
       {/* Guarded: it publishes the name and picture, and in the widget the page could cover it (#134). */}
       <GuardedButton
         type="button"
-        className="np-button np-filled"
+        className="str-button str-filled"
         disabled={busy}
         onClick={() => onContinue(useProfile)}
       >
