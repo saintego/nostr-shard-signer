@@ -1,6 +1,5 @@
-/* The base reset, in a layer under @stufftr/ui's (np.*: 0.2.0 still
-   names its layers np, the kit's next release str): index.html
-   declares the order (`@layer reset, np;`) before any stylesheet loads.
+/* The base reset, in a layer under @stufftr/ui's (str.*): index.html
+   declares the order (`@layer reset, str;`) before any stylesheet loads.
    Unlayered, it beat every primitive's padding and margins whatever their
    specificity (#107). */
 @layer reset {

@@ -1,5 +1,5 @@
 /* @stufftr/ui - generated from src/tokens.ts, do not edit */
-@layer np.tokens {
+@layer str.tokens {
 :root {
   --str-color-primary: #4f46e5;
   --str-color-on-primary: #ffffff;
@@ -170,7 +170,7 @@
 }
 }
 
-@layer np.primitives {
+@layer str.primitives {
 [class^='str-'],
 [class*=' str-'] {
   box-sizing: border-box;
