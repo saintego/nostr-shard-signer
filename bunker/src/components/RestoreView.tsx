@@ -147,7 +147,9 @@ function RestorePage() {
       <p className="str-message str-info">{m.checkAddress}</p>
       {unlocked ? (
         <>
-          {unlocked.signerHeldRoot && <p className="str-message str-warning">{m.removeFromSigner}</p>}
+          {unlocked.signerHeldRoot && (
+            <p className="str-message str-warning">{m.removeFromSigner}</p>
+          )}
           {unlocked.fromFile && (
             <PutBack
               backup={unlocked.identities}

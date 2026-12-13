@@ -78,7 +78,9 @@ export function PublishAgain({ events, createdAt }: { events: BackupEvents; crea
       <h2 className="str-title">{m.publishTitle}</h2>
       <p>{m.publishExplain}</p>
       {!fresh && events.pointers.length > 0 && (
-        <p className="str-message str-warning">{format(m.publishOldLinks, { days: String(days) })}</p>
+        <p className="str-message str-warning">
+          {format(m.publishOldLinks, { days: String(days) })}
+        </p>
       )}
       {states === null ? (
         <p className="str-message str-info">{m.publishChecking}</p>

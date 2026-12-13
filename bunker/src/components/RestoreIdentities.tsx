@@ -116,7 +116,11 @@ function ExportKey({
       >
         {m.show}
       </button>
-      <button type="button" className="str-button str-text str-small" onClick={() => void show(false)}>
+      <button
+        type="button"
+        className="str-button str-text str-small"
+        onClick={() => void show(false)}
+      >
         {m.showPlain}
       </button>
     </>

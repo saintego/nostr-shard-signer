@@ -235,7 +235,9 @@ export function WelcomeBackView({
       <h2 className="str-title">{m.title}</h2>
       <p>{format(m.choose, { site: host })}</p>
       {account.listRestored && (
-        <p className="str-message str-info">{format(m.listRestored, { restore: restoreAddress })}</p>
+        <p className="str-message str-info">
+          {format(m.listRestored, { restore: restoreAddress })}
+        </p>
       )}
       {account.complete && account.listMissing && (
         <p className="str-message str-warning">
@@ -342,7 +344,9 @@ function IdentityText({ identity, name }: { identity: ListedIdentity; name: stri
       <strong>{name}</strong>
       <span className="str-hint welcome-npub">{shortNpub(identity.pubkey)}</span>
       {identity.createdOn && (
-        <span className="str-hint">{format(m.createdOn, { site: hostOf(identity.createdOn) })}</span>
+        <span className="str-hint">
+          {format(m.createdOn, { site: hostOf(identity.createdOn) })}
+        </span>
       )}
       <span className="str-hint">{sites ? format(m.pairedWith, { sites }) : m.notPaired}</span>
       {identity.usedElsewhere && <span className="str-hint str-warning">{m.usedElsewhere}</span>}

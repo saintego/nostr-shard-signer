@@ -110,7 +110,11 @@ export function ProfileModal({
         <div className="str-message str-warning backup-banner">
           <p>{m.backupAsk}</p>
           <div className="backup-banner-actions">
-            <button type="button" className="str-button str-filled" onClick={onBackUp ?? onExportKey}>
+            <button
+              type="button"
+              className="str-button str-filled"
+              onClick={onBackUp ?? onExportKey}
+            >
               {m.backupNow}
             </button>
             <button type="button" className="str-button str-outlined" onClick={onBackupLater}>

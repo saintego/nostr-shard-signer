@@ -61,7 +61,9 @@ export function InlineNoAccount({
   const m = useMessages(inlineSignInMessages);
   return (
     <Sheet>
-      <h2 className="str-title">{format(lm.noneTitle, { provider: providerName(provider, lm) })}</h2>
+      <h2 className="str-title">
+        {format(lm.noneTitle, { provider: providerName(provider, lm) })}
+      </h2>
       {wasUnlinked && <p className="str-message str-info">{lm.noneWasUnlinked}</p>}
       {/* Guarded: the widget is on the site's page, which could cover it (#134). */}
       <GuardedButton

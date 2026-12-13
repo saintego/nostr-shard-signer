@@ -26,7 +26,11 @@ export function OwnSiteQuestion({
       <p className="confirm-summary">{format(m.ownSummary, { site })}</p>
       <TrustedSiteDetails />
       <div className="confirm-actions">
-        <button type="button" className="str-button str-outlined" onClick={() => onAnswer('reject')}>
+        <button
+          type="button"
+          className="str-button str-outlined"
+          onClick={() => onAnswer('reject')}
+        >
           {cm.reject}
         </button>
         <button type="button" className="str-button str-filled" onClick={() => onAnswer('approve')}>

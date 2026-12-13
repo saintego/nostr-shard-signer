@@ -43,7 +43,11 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
         <h3>{text[0]}</h3>
         <p className="confirm-summary">{text[1]}</p>
         <div className="confirm-actions">
-          <button type="button" className="str-button str-outlined" onClick={() => onAnswer('deny')}>
+          <button
+            type="button"
+            className="str-button str-outlined"
+            onClick={() => onAnswer('deny')}
+          >
             {m.cancelButton}
           </button>
           <GuardedButton className="str-button str-filled" onClick={() => onAnswer('allow')}>
@@ -59,7 +63,11 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
         <h3>{m.enrollTitle}</h3>
         <p className="confirm-summary">{m.enrollSummary}</p>
         <div className="confirm-actions">
-          <button type="button" className="str-button str-outlined" onClick={() => onAnswer('deny')}>
+          <button
+            type="button"
+            className="str-button str-outlined"
+            onClick={() => onAnswer('deny')}
+          >
             {m.cancelButton}
           </button>
           <GuardedButton className="str-button str-filled" onClick={() => onAnswer('allow')}>
@@ -82,7 +90,10 @@ export function EvolustrPromptView({ prompt, origin, waiting = 0, onAnswer }: Pr
               ⚠️&ensp;{format(m.chooseWarning, { who: prompt.shared ? m.whoShared : m.whoSite })}
             </p>
             <div className="confirm-actions">
-              <GuardedButton className="str-button str-outlined" onClick={() => onAnswer('allow-sk')}>
+              <GuardedButton
+                className="str-button str-outlined"
+                onClick={() => onAnswer('allow-sk')}
+              >
                 {m.withLogin}
               </GuardedButton>
               <GuardedButton
