@@ -20,7 +20,7 @@ import {
   refusalMessage,
 } from './lib/trustCheck'; // the trust rule (#85)
 import type { AskReason } from './lib/trustRule';
-import { acceptedWnjPubkey } from './lib/wnjSession';
+import { type AcceptedWnj, acceptedWnjPubkey, type WnjTrust } from './lib/wnjSession';
 import type { KeyInfo, PendingConfirmation } from './types';
 import type { useConfirmations } from './useConfirmations';
 import type { useEvolustr } from './useEvolustr';
@@ -44,10 +44,10 @@ interface Deps {
   /** The signer is signing or decrypting (+1), or done (-1): the avatar shows it. */
   readonly onSigning: (delta: number) => void;
   /** The user signed in with an extension or bunker on the page. */
-  readonly onWnjSession: (pubkey: string, activate: boolean) => void;
+  readonly onWnjSession: (accepted: AcceptedWnj) => void;
   readonly onWnjDisconnect: (activeKeyHeld: boolean) => void;
-  /** True while the signer is waiting on an explicit user-triggered WNJ connect (#307). */
-  readonly expectingWnjRef: { current: boolean };
+  /** What the user chose about extension or bunker accounts on this site (#67, #307). */
+  readonly wnjTrust: () => Omit<WnjTrust, 'holdsKey'>;
   /** NostrBridge.login() / logout(). */
   readonly onOpenLogin: () => void;
   readonly onLogout: () => void;
@@ -117,7 +117,7 @@ export function useSignerMessages({
   onSigning,
   onWnjSession,
   onWnjDisconnect,
-  expectingWnjRef,
+  wnjTrust,
   onOpenLogin,
   onLogout,
 }: Deps) {
@@ -330,8 +330,8 @@ export function useSignerMessages({
       const holdsKey = !!privateKeyRef.current;
       switch (data.type) {
         case 'WNJ_SESSION': {
-          const accepted = acceptedWnjPubkey(data, holdsKey, expectingWnjRef.current); // #67, #307
-          if (accepted) onWnjSession(accepted.pubkey, accepted.activate);
+          const accepted = acceptedWnjPubkey(data, { holdsKey, ...wnjTrust() }); // #67, #307
+          if (accepted) onWnjSession(accepted);
           return true;
         }
         case 'WNJ_DISCONNECT':

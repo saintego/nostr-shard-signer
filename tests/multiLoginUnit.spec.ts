@@ -89,25 +89,45 @@ test('buildAccountList combines multiple global accounts and an external signer'
   expect(externalActive.loginCount).toBe(2);
 });
 
-test('acceptedWnjPubkey blocks unsolicited WNJ_SESSION while holding a key (#67, #307)', () => {
+test('acceptedWnjPubkey: the page switches to an external account only as the user chose (#67, #307)', () => {
   const wnj = pk('c');
-  // Unsolicited while signer holds a key: refused.
-  expect(acceptedWnjPubkey({ pubkey: wnj }, true, false)).toBeNull();
-  // Background notice while signer holds a key: accepted without activating.
-  expect(acceptedWnjPubkey({ pubkey: wnj, active: false }, true, false)).toEqual({
+  const other = pk('d');
+  const none = { holdsKey: true, userAsked: false, chosen: null };
+  const inUse = { pubkey: wnj, active: true };
+  const listed = { pubkey: wnj, active: false };
+  // Unsolicited while the signer holds a key: refused, also right after a reload.
+  expect(acceptedWnjPubkey({ pubkey: wnj }, none)).toBeNull();
+  // A background notice lists only the account the user chose here, never another.
+  expect(acceptedWnjPubkey({ pubkey: wnj, active: false }, none)).toBeNull();
+  expect(
+    acceptedWnjPubkey({ pubkey: other, active: false }, { ...none, chosen: listed })
+  ).toBeNull();
+  expect(acceptedWnjPubkey({ pubkey: wnj, active: false }, { ...none, chosen: listed })).toEqual({
     pubkey: wnj,
     activate: false,
+    userChoice: true,
   });
-  // Explicit user request while signer holds a key: accepted and activated.
-  expect(acceptedWnjPubkey({ pubkey: wnj }, true, true)).toEqual({
+  // The user asked in the widget: accepted, activated and kept.
+  expect(acceptedWnjPubkey({ pubkey: wnj }, { ...none, userAsked: true })).toEqual({
     pubkey: wnj,
     activate: true,
+    userChoice: true,
   });
-  // No key held: accepted and activated.
-  expect(acceptedWnjPubkey({ pubkey: wnj }, false, false)).toEqual({
+  // A reload while the user's external account was in use: back to it, that one only.
+  expect(acceptedWnjPubkey({ pubkey: wnj }, { ...none, chosen: inUse })).toEqual({
     pubkey: wnj,
     activate: true,
+    userChoice: true,
+  });
+  expect(acceptedWnjPubkey({ pubkey: other }, { ...none, chosen: inUse })).toBeNull();
+  // The user moved to a signer account since: the page can't switch back.
+  expect(acceptedWnjPubkey({ pubkey: wnj }, { ...none, chosen: listed })).toBeNull();
+  // No key held: nothing to switch away from, but not kept as the user's choice.
+  expect(acceptedWnjPubkey({ pubkey: other }, { ...none, holdsKey: false })).toEqual({
+    pubkey: other,
+    activate: true,
+    userChoice: false,
   });
   // Malformed pubkey: always refused.
-  expect(acceptedWnjPubkey({ pubkey: 'not-a-pubkey' }, false, true)).toBeNull();
+  expect(acceptedWnjPubkey({ pubkey: 'not-a-pubkey' }, { ...none, userAsked: true })).toBeNull();
 });

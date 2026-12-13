@@ -6,7 +6,9 @@ import { SignedInView } from './components/SignedInView';
 import { SignInView } from './components/SignInView';
 import { shouldAskForBackup, syncBackupMarker } from './lib/backup';
 import type { SignerPasskeys } from './lib/evolustr';
+import { backgroundExternalChoice } from './lib/externalAccount';
 import type { GrantTarget } from './lib/groups';
+import { heldKeyFor, sameSecretKey } from './lib/identity';
 import { publishProfile } from './lib/nostr';
 import type { Provider } from './lib/popupLogin';
 import { profileRelays, readProfile } from './lib/profileRead';
@@ -88,7 +90,6 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   // ── WNJ external account: kept alongside Web3Auth accounts (#307) ─────────
   const [wnjPubkey, setWnjPubkey] = useState<string | null>(null);
   const [wnjActive, setWnjActive] = useState(false);
-  const expectingWnjRef = useRef(false);
   // Rejects pending confirmations & locks Evolustr before switching accounts (#307).
   const resetActiveRef = useRef<() => void>(() => {});
 
@@ -129,14 +130,13 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   const { check: checkProfileOffer, clear: clearProfileOffer } = profileOffer;
   const onLoginSuccess = useCallback(
     async (km: KeyMaterial, w3aProfile?: { name?: string; picture?: string }, restored = false) => {
-      const switchingKey = privateKeyRef.current && privateKeyRef.current !== km.privateKeyBytes;
+      const previous = privateKeyRef.current;
+      const switchingKey = previous !== null && !sameSecretKey(previous, km.privateKeyBytes);
       if (switchingKey || wnjActive) resetActiveRef.current();
-      if (switchingKey) privateKeyRef.current?.fill(0);
-      // On initial cache restore, allow the bridge's immediate WNJ_SESSION reply
-      // when an external signer was the last active login (#307).
-      expectingWnjRef.current = restored;
+      privateKeyRef.current = heldKeyFor(previous, km.privateKeyBytes); // its own copy (#307)
+      // The user picked this account: an extension or bunker stays listed, not in use.
+      if (!restored) backgroundExternalChoice(parentOrigin);
       setWnjActive(false);
-      privateKeyRef.current = km.privateKeyBytes;
       setKeyInfo({ publicKeyHex: km.publicKeyHex, nsecStr: km.nsecStr, npubStr: km.npubStr });
       postToParent({
         type: 'AUTH_SUCCESS',
@@ -161,7 +161,15 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       clearProfileOffer();
       if (!profile) void checkProfileOffer(km.publicKeyHex, w3aProfile);
     },
-    [postToParent, publishRelays, clearProfileOffer, checkProfileOffer, setBackupAsk, wnjActive]
+    [
+      postToParent,
+      publishRelays,
+      clearProfileOffer,
+      checkProfileOffer,
+      setBackupAsk,
+      wnjActive,
+      parentOrigin,
+    ]
   ); // publish relays, not the registry relays
   // Shared sign-in (#80): the widget's cache, or the global sign-in popup.
   const signerTab = useSignerTab(parentOrigin); // the signer in its own tab (#90)
@@ -252,6 +260,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   resetActiveRef.current = () => resetActive('Switched account');
 
   const sessions = useAccountSessions({
+    parentOrigin,
     shared,
     nostrSigner,
     publishRelays,
@@ -270,7 +279,6 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     setWnjPubkey,
     wnjActive,
     setWnjActive,
-    expectingWnjRef,
   });
 
   // NostrBridge.login()/logout() handlers; set during render below, since the
@@ -296,7 +304,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     grants,
     declared,
     onSigning,
-    expectingWnjRef,
+    wnjTrust: sessions.wnjTrust,
     onWnjSession: sessions.onWnjSession,
     onWnjDisconnect: sessions.onWnjDisconnect,
     onOpenLogin: () => {
@@ -425,10 +433,10 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       signing={signing > 0}
       signerTab={signerTab}
       identitySection={sessions.identitySection}
-      hasOtherAccounts={sessions.hasOtherAccounts}
       onBackUp={shared && !wnjActive ? sharedSignIn.backUp : undefined}
       onSaveProfile={handleSaveProfile}
       onLogout={sessions.handleLogout}
+      onLogoutAll={sessions.logoutAll}
     />
   );
 }

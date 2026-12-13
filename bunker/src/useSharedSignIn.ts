@@ -188,6 +188,7 @@ export function useSharedSignIn({
   const signOutActive = useCallback(async (): Promise<SharedSession | null> => {
     if (!session) return null;
     const next = await signOutSharedAccount(session.cache.storeKey, targetRef.current.slot);
+    session.km.privateKeyBytes.fill(0); // the signer signed with its own copy (#307)
     if (next) {
       setSession(next);
       return next;
@@ -247,9 +248,10 @@ export function useSharedSignIn({
   /** Signed out on this site: forget what the cache held, and the page the provider (#149). */
   const forget = useCallback(() => {
     hasSessionRef.current = false;
+    session?.km.privateKeyBytes.fill(0); // the signer signed with its own copy (#307)
     setSession(null);
     postToParent({ type: 'SIGN_IN_PROVIDER', provider: null });
-  }, [postToParent]);
+  }, [session, postToParent]);
 
   /** "Back up now" (#37, #87): the popup opens at Backup; call from the click. */
   const backUp = useCallback(() => void google('backup'), [google]);

@@ -4,8 +4,17 @@
 //    signed in, switch back and forth, reload in each mode, log out of the bunker without
 //    losing the Web3Auth account.
 
-import { getPublicKey } from 'nostr-tools/pure';
-import { bridgePage, expect, LOCAL_APP, SECURE_BUNKER, SHARED_SIGN_IN, test } from './fixtures.js';
+import { npubEncode } from 'nostr-tools/nip19';
+import { getPublicKey, verifyEvent } from 'nostr-tools/pure';
+import {
+  bridgePage,
+  expect,
+  LOCAL_APP,
+  SECURE_BUNKER,
+  SECURE_SIGNER_ORIGIN,
+  SHARED_SIGN_IN,
+  test,
+} from './fixtures.js';
 
 test.skip(!SHARED_SIGN_IN, 'needs shared sign-in in the build');
 
@@ -23,6 +32,17 @@ const fakeWnj = `window.nostr = {
   },
   signEvent: async (e) => ({ ...e, pubkey: '${WNJ_PUBKEY}', id: 'wnj-id', sig: 'wnj-sig' }),
 };`;
+
+/** Signs a note through the bridge: who signed it, and whether the signature checks. */
+async function signKind1(page) {
+  const signed = await page.evaluate(() =>
+    window.nostr
+      .signEvent({ kind: 1, created_at: Math.floor(Date.now() / 1000), tags: [], content: 'x' })
+      .catch((e) => ({ error: e.message }))
+  );
+  if (signed.error) return { error: signed.error };
+  return { pubkey: signed.pubkey, valid: verifyEvent(signed) };
+}
 
 async function openProfile(signer) {
   await expect(async () => {
@@ -150,11 +170,8 @@ test('two independent global accounts: add, switch, reload, and log out one with
 test.describe('Web3Auth alongside an external Nostr bunker', () => {
   test.use({ bridgePatch: { from: 's.integrity = WNJ_INTEGRITY;', to: '' } });
 
-  test('add a bunker while signed in, switch both ways, reload, and log out of the bunker only', async ({
-    context,
-    page,
-    pages,
-  }) => {
+  /** Signs in with Account A, then adds the bunker from the switcher: it is in use. */
+  async function signInWithBunker({ context, page, pages }) {
     await context.addInitScript(() =>
       window.addEventListener('message', (e) => {
         if (e.data?.type === 'NSS_GLOBAL_REQUEST') window.lastRequest = e.data;
@@ -201,6 +218,15 @@ test.describe('Web3Auth alongside an external Nostr bunker', () => {
     await expect
       .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)))
       .toBe(WNJ_PUBKEY);
+    return { signer, init };
+  }
+
+  test('add a bunker while signed in, switch both ways, reload, and log out of the bunker only', async ({
+    context,
+    page,
+    pages,
+  }) => {
+    const { signer, init } = await signInWithBunker({ context, page, pages });
     expect((await page.evaluate(() => window.nostr.signEvent({ kind: 1 }))).sig).toBe('wnj-sig');
 
     // Reload while bunker is active -> stays on bunker, and Web3Auth is still in the switcher.
@@ -228,9 +254,24 @@ test.describe('Web3Auth alongside an external Nostr bunker', () => {
       .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)))
       .toBe(A);
     await openProfile(signer);
-    await expect(
-      signer.locator('.identity-item', { hasText: 'Extension or bunker' })
-    ).toBeVisible();
+    const bunkerItem = signer.locator('.identity-item', { hasText: 'Extension or bunker' });
+    await expect(bunkerItem).toContainText(npubEncode(WNJ_PUBKEY).slice(0, 12));
+
+    // The page can't switch the signer to an account the user didn't choose, list one
+    // in the switcher, or switch back to the bunker on its own (#67): it still signs as A.
+    const forged = 'ab'.repeat(32);
+    await page.evaluate(
+      ([pk, wnj, origin]) => {
+        const w = document.querySelector('#nostr-signer-iframe').contentWindow;
+        w.postMessage({ type: 'WNJ_SESSION', pubkey: pk, active: false }, origin);
+        w.postMessage({ type: 'WNJ_SESSION', pubkey: pk }, origin);
+        w.postMessage({ type: 'WNJ_SESSION', pubkey: wnj }, origin);
+      },
+      [forged, WNJ_PUBKEY, SECURE_SIGNER_ORIGIN]
+    );
+    expect(await signKind1(page)).toEqual({ pubkey: A, valid: true });
+    await expect(bunkerItem).toContainText(npubEncode(WNJ_PUBKEY).slice(0, 12));
+    await expect(signer.locator('.identity-item', { hasText: 'In use' })).toContainText('Personal');
 
     // Switch back to bunker, then log out of the bunker only -> falls back to Web3Auth.
     await signer.getByRole('button', { name: 'Use this one' }).click();
@@ -242,5 +283,27 @@ test.describe('Web3Auth alongside an external Nostr bunker', () => {
     await expect
       .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)))
       .toBe(A);
+    // The Web3Auth key still signs after the bunker was in use: switching to the
+    // bunker must not wipe the key the cached account keeps.
+    expect(await signKind1(page)).toEqual({ pubkey: A, valid: true });
+  });
+
+  test('Log out of all accounts signs out the bunker and the cached account, also after a reload', async ({
+    context,
+    page,
+    pages,
+  }) => {
+    const { signer, init } = await signInWithBunker({ context, page, pages });
+    await openProfile(signer);
+    await signer.getByRole('button', { name: 'Log out of all accounts' }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)))
+      .toBeNull();
+    await expect(signer.getByRole('button', { name: 'Sign in' })).toBeVisible();
+
+    await page.reload();
+    await init();
+    await expect(signer.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    expect(await page.evaluate(() => window.nostr.getPublicKey().catch(() => null))).toBeNull();
   });
 });
