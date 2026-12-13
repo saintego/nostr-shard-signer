@@ -1,0 +1,13 @@
+/* LogoutActions: stacked buttons and hints; the look comes from str-*
+   primitives and --str-* tokens (AGENTS.md, Styling). */
+.logout-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--str-space-2);
+}
+.logout-actions > .str-button {
+  width: 100%;
+}
+.logout-actions > .str-hint {
+  margin: 0;
+}

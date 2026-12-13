@@ -30,7 +30,6 @@ export const profileModalMessages = defineMessages('profileModal', {
   aboutExample: 'A short bio',
   lightning: 'Lightning address',
   signedElsewhere: 'Signing is handled by your connected extension or bunker.',
-  logOut: 'Log out',
   saved: 'Saved ✓',
   saveFailed: 'Error: {reason}',
   saving: 'Saving…',

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useMessages } from '../lib/useMessages';
 import type { KeyInfo, UserProfile } from '../types';
+import { LogoutActions } from './LogoutActions';
 import { NpubField } from './NpubField';
 import { OpenInTab } from './OpenInTab';
 import { profileModalMessages } from './ProfileModalMessages';
@@ -8,13 +9,24 @@ import { profileModalMessages } from './ProfileModalMessages';
 interface Props {
   readonly keyInfo: KeyInfo;
   readonly profile: UserProfile;
+  readonly identitySection?: ReactNode;
   readonly evolustrSection?: ReactNode;
   readonly onOpenTab?: () => void;
   readonly onLogout: () => void;
+  /** Other logins are signed in on this site (#307): Log out of all accounts. */
+  readonly onLogoutAll?: () => void;
 }
 
 /** The profile panel with an extension or bunker: read-only, as that one signs. */
-export function ExternalAccount({ keyInfo, profile, evolustrSection, onOpenTab, onLogout }: Props) {
+export function ExternalAccount({
+  keyInfo,
+  profile,
+  identitySection,
+  evolustrSection,
+  onOpenTab,
+  onLogout,
+  onLogoutAll,
+}: Props) {
   const m = useMessages(profileModalMessages);
   return (
     <div className="tab-content">
@@ -45,13 +57,10 @@ export function ExternalAccount({ keyInfo, profile, evolustrSection, onOpenTab, 
         </div>
       )}
       <p className="str-hint">{m.signedElsewhere}</p>
+      {identitySection}
       {evolustrSection}
       <OpenInTab onOpenTab={onOpenTab} />
-      <div className="modal-actions">
-        <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
-          {m.logOut}
-        </button>
-      </div>
+      <LogoutActions onLogout={onLogout} onLogoutAll={onLogoutAll} hint={false} />
     </div>
   );
 }

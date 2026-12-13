@@ -58,6 +58,8 @@ interface Props {
   popupPrompts?: boolean;
   /** The tab to open at: Activity from the avatar's dot (#272). */
   initialTab?: (typeof TABS)[number];
+  /** Other logins are signed in on this site (#307): Log out of all accounts. */
+  onLogoutAll?: () => void;
 }
 
 export function ProfileModal({
@@ -83,6 +85,7 @@ export function ProfileModal({
   grants,
   popupPrompts = false,
   initialTab = 'account',
+  onLogoutAll,
 }: Props) {
   const m = useMessages(profileModalMessages);
   const am = useMessages(activityMessages);
@@ -128,9 +131,11 @@ export function ProfileModal({
         <ExternalAccount
           keyInfo={keyInfo}
           profile={profile}
+          identitySection={identitySection}
           evolustrSection={evolustrSection}
           onOpenTab={onOpenTab}
           onLogout={onLogout}
+          onLogoutAll={onLogoutAll}
         />
       ) : (
         <>
@@ -157,6 +162,7 @@ export function ProfileModal({
               onLogout={onLogout}
               extra={<OpenInTab onOpenTab={onOpenTab} />}
               keepsSignIn
+              onLogoutAll={onLogoutAll}
             />
           )}
           {activeTab === 'profile' && <ProfileTab form={form} loading={profileLoading} />}

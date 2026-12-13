@@ -132,3 +132,18 @@ export function keyMaterialFromSecret(secretHex: string): KeyMaterial {
     npubStr: npubEncode(publicKeyHex),
   };
 }
+
+/** Whether two secret keys are the same key (the signer's copy against a session's). */
+export const sameSecretKey = (a: Uint8Array, b: Uint8Array): boolean =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
+
+/**
+ * The key the signer signs with once `next` is in use: its own copy (#307), so
+ * the cached session keeps its key for switching back to it after an extension
+ * or bunker. The copy held so far stays when it is the same key; else it is wiped.
+ */
+export function heldKeyFor(held: Uint8Array | null, next: Uint8Array): Uint8Array {
+  if (held && sameSecretKey(held, next)) return held;
+  held?.fill(0);
+  return new Uint8Array(next);
+}

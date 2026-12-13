@@ -7,6 +7,4 @@ export const accountTabMessages = defineMessages('accountTab', {
   safariNotice:
     'Safari signs you out of sites when you quit it (on iPhone, every browser does). Your account is safe: just sign in again.',
   safariGotIt: 'Got it',
-  logOut: 'Log out',
-  logOutHint: 'Signs you out on this site only.',
 });

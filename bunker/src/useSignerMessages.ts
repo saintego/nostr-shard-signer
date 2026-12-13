@@ -20,7 +20,7 @@ import {
   refusalMessage,
 } from './lib/trustCheck'; // the trust rule (#85)
 import type { AskReason } from './lib/trustRule';
-import { acceptedWnjPubkey } from './lib/wnjSession';
+import { type AcceptedWnj, acceptedWnjPubkey, type WnjTrust } from './lib/wnjSession';
 import type { KeyInfo, PendingConfirmation } from './types';
 import type { useConfirmations } from './useConfirmations';
 import type { useEvolustr } from './useEvolustr';
@@ -44,8 +44,10 @@ interface Deps {
   /** The signer is signing or decrypting (+1), or done (-1): the avatar shows it. */
   readonly onSigning: (delta: number) => void;
   /** The user signed in with an extension or bunker on the page. */
-  readonly onWnjSession: (pubkey: string) => void;
-  readonly onWnjDisconnect: () => void;
+  readonly onWnjSession: (accepted: AcceptedWnj) => void;
+  readonly onWnjDisconnect: (activeKeyHeld: boolean) => void;
+  /** What the user chose about extension or bunker accounts on this site (#67, #307). */
+  readonly wnjTrust: () => Omit<WnjTrust, 'holdsKey'>;
   /** NostrBridge.login() / logout(). */
   readonly onOpenLogin: () => void;
   readonly onLogout: () => void;
@@ -115,6 +117,7 @@ export function useSignerMessages({
   onSigning,
   onWnjSession,
   onWnjDisconnect,
+  wnjTrust,
   onOpenLogin,
   onLogout,
 }: Deps) {
@@ -319,16 +322,20 @@ export function useSignerMessages({
     };
 
     /** The bridge's control messages, which have no id or method. False for any other. */
-    const handleControl = (data: { type?: unknown; pubkey?: unknown }): boolean => {
+    const handleControl = (data: {
+      type?: unknown;
+      pubkey?: unknown;
+      active?: unknown;
+    }): boolean => {
       const holdsKey = !!privateKeyRef.current;
       switch (data.type) {
         case 'WNJ_SESSION': {
-          const pk = acceptedWnjPubkey(data, holdsKey); // #67
-          if (pk) onWnjSession(pk);
+          const accepted = acceptedWnjPubkey(data, { holdsKey, ...wnjTrust() }); // #67, #307
+          if (accepted) onWnjSession(accepted);
           return true;
         }
         case 'WNJ_DISCONNECT':
-          if (!holdsKey) onWnjDisconnect(); // #67: the signer's own session isn't the page's to end
+          onWnjDisconnect(holdsKey); // #67: when holdsKey, only removes background external entry
           return true;
         case 'OPEN_LOGIN':
           onOpenLogin();

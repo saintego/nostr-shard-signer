@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { dismissSafariNotice, safariNoticeDue } from '../lib/safariNotice';
 import { useMessages } from '../lib/useMessages';
 import { accountTabMessages } from './AccountTabMessages';
+import { LogoutActions } from './LogoutActions';
 import './AccountTab.css';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   readonly extra?: ReactNode;
   /** The signer keeps this site's sign-in in the widget (not an extension or bunker account). */
   readonly keepsSignIn?: boolean;
+  /** Other logins are signed in on this site (#307): Log out of all accounts. */
+  readonly onLogoutAll?: () => void;
 }
 
 /**
@@ -27,6 +30,7 @@ export function AccountTab({
   onLogout,
   extra,
   keepsSignIn = false,
+  onLogoutAll,
 }: Props) {
   const m = useMessages(accountTabMessages);
   const [safari, setSafari] = useState(() => keepsSignIn && safariNoticeDue());
@@ -57,12 +61,7 @@ export function AccountTab({
         </>
       )}
       {extra}
-      <div className="account-logout">
-        <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
-          {m.logOut}
-        </button>
-        <p className="str-hint">{m.logOutHint}</p>
-      </div>
+      <LogoutActions className="account-logout" onLogout={onLogout} onLogoutAll={onLogoutAll} />
     </div>
   );
 }

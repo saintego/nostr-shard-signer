@@ -204,6 +204,7 @@
   let initialized = false;
   let wnjNostr = null; // window.nostr.js implementation, captured after CDN load
   let wnjHostEl = null; // WNJ's shadow-host element, captured after CDN load
+  let wnjConnectedPubkey = null; // pubkey of connected extension/bunker (#307)
   let activeMode = MODE_IFRAME; // MODE_IFRAME | MODE_WNJ
   let sessionRestoreProtect = false; // true for one AUTH_STATE cycle after session restore
   let signerError = null; // set when signer.html reports a setup error before AUTH_STATE
@@ -236,6 +237,7 @@
   // Persists the last successful login across page reloads so the UI immediately
   // shows the correct auth state instead of flashing the sign-in button.
   const SESSION_KEY = 'nostr-bridge:session';
+  const WNJ_ACCOUNT_KEY = 'nostr-bridge:wnj';
   function saveSession(pubkey, mode) {
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify({ pubkey: pubkey, mode: mode }));
@@ -245,6 +247,20 @@
     try {
       localStorage.removeItem(SESSION_KEY);
     } catch (_) {}
+  }
+  function saveWnjPubkey(pubkey) {
+    try {
+      if (pubkey && /^[0-9a-f]{64}$/.test(pubkey)) localStorage.setItem(WNJ_ACCOUNT_KEY, pubkey);
+      else localStorage.removeItem(WNJ_ACCOUNT_KEY);
+    } catch (_) {}
+  }
+  function loadWnjPubkey() {
+    try {
+      const pk = localStorage.getItem(WNJ_ACCOUNT_KEY);
+      return pk && /^[0-9a-f]{64}$/.test(pk) ? pk : null;
+    } catch (_) {
+      return null;
+    }
   }
   // The provider a user last signed in with through the signer (#149), sent by
   // the signer only in Safari and iPhone/iPad browsers, which forget the
@@ -311,6 +327,7 @@
   function forgetOwnSigner() {
     saveOwnSigner(null);
     clearSession();
+    saveWnjPubkey(null);
     rememberProvider(null);
     global.location.reload();
   }
@@ -771,6 +788,8 @@
   // Signs out of a window.nostr.js / extension session: only the bridge's
   // routing changes, the extension or bunker itself stays connected.
   function logoutWnj() {
+    wnjConnectedPubkey = null;
+    saveWnjPubkey(null);
     if (activeMode === MODE_WNJ) {
       activeMode = MODE_IFRAME;
       authState = 'loggedOut';
@@ -883,6 +902,13 @@
   }
 
   function onAuthSuccess(data) {
+    // On reload, if WNJ was the last active login (#307), keep WNJ active and
+    // tell the iframe so its restored Web3Auth accounts stay in the switcher.
+    if (data.restored === true && activeMode === MODE_WNJ && wnjConnectedPubkey) {
+      noteSignerSession(wnjConnectedPubkey);
+      showWnjProfile();
+      return;
+    }
     noteSignerSession(data.pubkey);
     if (config._ownSigner) ownSignerSignedIn = true; // its log out ends the choice (#72)
     sessionRestoreProtect = false; // iframe confirmed the session — stop blocking
@@ -891,9 +917,32 @@
     saveSession(data.pubkey, MODE_IFRAME);
     activeMode = MODE_IFRAME; // user authenticated via iframe OAuth
     applySize('avatar'); // also hides WNJ button
+    // Tell the iframe if an external signer is also connected in the background (#307).
+    if (data.restored === true && wnjConnectedPubkey) {
+      const cw = iframeWindow();
+      if (cw) {
+        cw.postMessage(
+          { type: 'WNJ_SESSION', pubkey: wnjConnectedPubkey, active: false },
+          config._bunkerMessageOrigin
+        );
+      }
+    }
     flushQueue();
     // Notify the portal page so it can update its UI automatically.
     emitAuthState(true, data.pubkey);
+  }
+
+  // User switched back to the connected extension or bunker in the widget (#307).
+  function onUseWnj() {
+    if (!wnjNostr || !wnjConnectedPubkey) return;
+    activeMode = MODE_WNJ;
+    authState = 'loggedIn';
+    currentPubkey = wnjConnectedPubkey;
+    sessionRestoreProtect = false;
+    saveSession(wnjConnectedPubkey, MODE_WNJ);
+    applySize('avatar');
+    flushQueue();
+    emitAuthState(true, wnjConnectedPubkey);
   }
 
   // "Use my own signer" / "Use this site's signer" in the widget (#72): kept
@@ -907,16 +956,14 @@
     }
     saveOwnSigner(address);
     clearSession(); // the session belonged to the other signer
+    saveWnjPubkey(null);
     rememberProvider(null);
     global.location.reload();
   }
 
-  function onWnjLogout() {
-    // Explicit user-initiated disconnect from the WNJ profile widget.
-    // Bypass the pointer-presence check in _wnjDoDisconnect — the pointer
-    // may still be present because the extension is still connected, but
-    // the user explicitly chose to disconnect the profile.
-    logoutWnj();
+  function onWnjLogout(data) {
+    wnjConnectedPubkey = null;
+    saveWnjPubkey(null);
     // WNJ's own Disconnect lives on its pill, which we hide, so forget its
     // bunker here; otherwise the next page load would auto-reconnect it.
     // An extension stays connected: only the bridge's routing changes.
@@ -925,6 +972,17 @@
         localStorage.removeItem('wnj:bunkerPointer');
       } catch (_) {}
     }
+    // Switching directly to a remaining Web3Auth account in the iframe (#307):
+    // skip emitting loggedOut so the app only sees the new pubkey via AUTH_SUCCESS.
+    if (data && data.keepSession === true) {
+      activeMode = MODE_IFRAME;
+      return;
+    }
+    // Explicit user-initiated disconnect from the WNJ profile widget.
+    // Bypass the pointer-presence check in _wnjDoDisconnect — the pointer
+    // may still be present because the extension is still connected, but
+    // the user explicitly chose to disconnect the profile.
+    logoutWnj();
   }
 
   function onOpenNostrSigner() {
@@ -1125,6 +1183,7 @@
     ['AUTH_STATE', onAuthState],
     ['AUTH_SUCCESS', onAuthSuccess],
     ['USE_SIGNER', onUseSigner],
+    ['USE_WNJ', onUseWnj],
     ['SIGN_IN_PROVIDER', (data) => rememberProvider(data.provider)], // null (log out) or an unknown value forgets it
     ['WNJ_LOGOUT', onWnjLogout],
     ['OPEN_NOSTR_SIGNER', onOpenNostrSigner],
@@ -1354,6 +1413,8 @@
   // wnjNostr (window.nostr.js or an extension) returned a pubkey: route
   // signing to it, show the user's profile in the iframe widget, notify the page.
   function onSignerConnected(pubkey) {
+    wnjConnectedPubkey = pubkey;
+    saveWnjPubkey(pubkey);
     activeMode = MODE_WNJ;
     authState = 'loggedIn';
     currentPubkey = pubkey;
@@ -1877,6 +1938,8 @@
     console.log('[bridge] setItem: late reconnect recovery, pubkey=%s', wnjLastKnownPubkey);
     const pubkey = wnjLastKnownPubkey;
     wnjLastKnownPubkey = null;
+    wnjConnectedPubkey = pubkey;
+    saveWnjPubkey(pubkey);
     activeMode = MODE_WNJ;
     authState = 'loggedIn';
     currentPubkey = pubkey;
@@ -1966,6 +2029,17 @@
     }
   }
 
+  function restoreBackgroundWnj() {
+    if (!wnjNostr) return;
+    const savedWnj = loadWnjPubkey();
+    if (!savedWnj) return;
+    if (wnjNostr === nativeNostrRef || isRealPointer(readWnjPointer())) {
+      wnjConnectedPubkey = savedWnj;
+    } else {
+      saveWnjPubkey(null);
+    }
+  }
+
   // Finalize the saved session's restore now that wnjNostr is known.
   function finishSessionRestore(savedSession) {
     // Determine the real mode — wnjNostr is now set (or null if unavailable).
@@ -1979,10 +2053,15 @@
 
     if (activeMode === MODE_WNJ) {
       // WNJ is handling signing — iframe shows the WNJ user's profile.
-      // WNJ_SESSION is sent when the iframe's AUTH_STATE:false arrives.
+      // WNJ_SESSION is sent when the iframe's AUTH_STATE:false or restored AUTH_SUCCESS arrives.
+      wnjConnectedPubkey = savedSession.pubkey;
+      saveWnjPubkey(savedSession.pubkey);
       sessionRestoreProtect = false; // no AUTH_SUCCESS expected from iframe
       console.log('[bridge] WNJ mode: wnj:bunkerPointer in storage =', readWnjPointer());
     } else {
+      // If an external signer was also connected alongside Web3Auth (#307),
+      // remember it so the iframe switcher still shows it after reload.
+      restoreBackgroundWnj();
       // IFRAME mode: keep sessionRestoreProtect to block the iframe's initial
       // AUTH_STATE:false while Web3Auth restores its own session in the background.
       // Safety net: if AUTH_SUCCESS never arrives (session truly expired),
@@ -2069,6 +2148,9 @@
     await readyPromise;
     if (authState !== 'loggedIn') return;
     if (activeMode === MODE_WNJ) {
+      // Also clear any cached Web3Auth accounts in the iframe (#307).
+      const cw = iframeWindow();
+      if (cw) cw.postMessage({ type: 'LOGOUT' }, config._bunkerMessageOrigin);
       logoutWnj();
       return;
     }
