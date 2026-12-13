@@ -14,6 +14,8 @@ interface Props {
   readonly extra?: ReactNode;
   /** The signer keeps this site's sign-in in the widget (not an extension or bunker account). */
   readonly keepsSignIn?: boolean;
+  /** Other independent logins stay signed in on this site (#307). */
+  readonly hasOtherAccounts?: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export function AccountTab({
   onLogout,
   extra,
   keepsSignIn = false,
+  hasOtherAccounts = false,
 }: Props) {
   const m = useMessages(accountTabMessages);
   const [safari, setSafari] = useState(() => keepsSignIn && safariNoticeDue());
@@ -59,9 +62,9 @@ export function AccountTab({
       {extra}
       <div className="account-logout">
         <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
-          {m.logOut}
+          {hasOtherAccounts ? m.logOutThis : m.logOut}
         </button>
-        <p className="str-hint">{m.logOutHint}</p>
+        <p className="str-hint">{hasOtherAccounts ? m.logOutThisHint : m.logOutHint}</p>
       </div>
     </div>
   );

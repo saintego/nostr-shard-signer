@@ -4,7 +4,6 @@
 // On sites with their own clientId, useSiteAccount points it at the site
 // login's cache slot and marker address (`target`).
 import { createElement, useCallback, useEffect, useRef, useState } from 'react';
-import { IdentitySwitcher } from './components/IdentitySwitcher';
 import { SharedSignInSheet } from './components/SharedSignInSheet';
 import { recordBackup } from './lib/backup';
 import { keyMaterialFromSecret } from './lib/identity';
@@ -15,6 +14,7 @@ import {
   type SharedSession,
   signInFailure,
   signInGlobally,
+  signOutSharedAccount,
   switchSharedIdentity,
 } from './lib/sharedSignIn';
 import { type CacheSlot, SHARED_SLOT } from './lib/siteCache';
@@ -28,10 +28,10 @@ export interface GlobalTarget {
   readonly markerAddress?: string;
 }
 
-type View = 'login' | 'connecting' | 'signing-in' | 'working';
+type View = 'login' | 'connecting' | 'signing-in' | 'working' | 'avatar';
 type ParentMessage =
   | { type: 'AUTH_STATE'; loggedIn: false; pubkey: null; settled?: true }
-  | { type: 'RESIZE'; state: 'modal' | 'button' }
+  | { type: 'RESIZE'; state: 'modal' | 'button' | 'avatar' }
   | { type: 'OPEN_NOSTR_SIGNER' }
   | { type: 'SIGN_IN_PROVIDER'; provider: string | null };
 
@@ -39,7 +39,13 @@ interface Deps {
   parentOrigin: string;
   nostrSigner: 'bunker' | 'extension' | null;
   poweredBy: boolean;
-  onSignedIn: (km: KeyMaterial) => Promise<void>;
+  onSignedIn: (
+    km: KeyMaterial,
+    w3aProfile?: { name?: string; picture?: string },
+    restored?: boolean
+  ) => Promise<void>;
+  /** True when any account (Web3Auth or external) is currently signed in (#307). */
+  hasActiveAccount: () => boolean;
   setView: (view: View) => void;
   postToParent: (msg: ParentMessage) => void;
   onError: (title: string, message: string, code: string) => void;
@@ -60,6 +66,7 @@ export function useSharedSignIn({
   nostrSigner,
   poweredBy,
   onSignedIn,
+  hasActiveAccount,
   setView,
   postToParent,
   onError,
@@ -84,11 +91,11 @@ export function useSharedSignIn({
     if (provider && signInUi !== 'buttons' && signedOutRef.current) prewarmRef.current();
   }, [provider, signInUi]);
   const signedIn = useCallback(
-    async (s: SharedSession) => {
+    async (s: SharedSession, restored = false) => {
       hasSessionRef.current = true;
       signedOutRef.current = false;
       setSession(s);
-      await onSignedIn(s.km);
+      await onSignedIn(s.km, undefined, restored);
       if (!s.backedUp) return;
       // Every identity of this site counts as backed up (#37's marker, on every site).
       for (const i of s.cache.identities) {
@@ -100,18 +107,23 @@ export function useSharedSignIn({
     [onSignedIn, publishRelays, onBackedUp]
   );
 
-  const showButton = useCallback(() => {
+  const showIdle = useCallback(() => {
     setSheetOpen(false);
-    setView('login');
-    postToParent({ type: 'RESIZE', state: 'button' });
-  }, [setView, postToParent]);
+    if (hasActiveAccount()) {
+      setView('avatar');
+      postToParent({ type: 'RESIZE', state: 'avatar' });
+    } else {
+      setView('login');
+      postToParent({ type: 'RESIZE', state: 'button' });
+    }
+  }, [hasActiveAccount, setView, postToParent]);
 
   /** At load: this site's cache, or the Sign in button. */
   const restore = useCallback(
     async (isCancelled: () => boolean) => {
       const restored = await restoreSharedSession();
       if (isCancelled()) return;
-      if (restored) await signedIn(restored);
+      if (restored) await signedIn(restored, true);
       else {
         signedOutRef.current = true;
         if (provider && signInUi !== 'buttons') prewarmRef.current();
@@ -124,53 +136,67 @@ export function useSharedSignIn({
     [signedIn, setView, postToParent, provider, signInUi]
   );
 
-  /** A failed sign-in, backup or manage; a failed manage keeps the current session. */
+  /** A failed sign-in, backup or manage; a failed manage/add keeps the current session. */
   const failed = useCallback(
-    (e: unknown, managing: boolean) => {
+    (e: unknown, keepView: boolean) => {
       const failure = signInFailure((e as Error)?.message ?? '', m);
       if (failure === 'sign-out') return onSignOut();
-      if (!managing) showButton();
+      if (!keepView) showIdle();
       if (failure !== 'quiet') onError(failure.title, failure.message, failure.code);
     },
-    [onSignOut, showButton, onError, m]
+    [onSignOut, showIdle, onError, m]
   );
 
   /**
-   * "Continue with Google", and "Add or manage identities": runs in the click,
-   * so the popup may open. A failed manage keeps the current session.
+   * "Continue with Google", "Add or manage identities", and "Add another account":
+   * runs in the click, so the popup may open. A failed manage/add keeps the current session.
    */
   const google = useCallback(
-    async (intent: 'sign-in' | 'backup' | 'manage' = 'sign-in') => {
+    async (intent: 'sign-in' | 'backup' | 'manage' = 'sign-in', adding = false) => {
       const { slot, markerAddress } = targetRef.current;
       const pending = signInGlobally(
         parentOrigin,
         {
           intent,
           ...(signInUi ? { ui: signInUi } : {}),
-          ...(session ? { active: session.cache.active } : {}),
+          ...(session && !adding ? { active: session.cache.active } : {}),
           ...(markerAddress ? { markerAddress } : {}),
         },
         slot
       );
-      const managing = session !== null;
+      const keepCurrent = adding || hasActiveAccount();
       setSheetOpen(false);
-      if (!managing) {
+      if (!keepCurrent) {
         setView('signing-in');
         postToParent({ type: 'RESIZE', state: 'button' });
       }
-      await pending.then(signedIn).catch((e: unknown) => failed(e, managing));
+      await pending.then((s) => signedIn(s, false)).catch((e: unknown) => failed(e, keepCurrent));
     },
-    [parentOrigin, session, signedIn, setView, postToParent, failed, signInUi]
+    [parentOrigin, session, hasActiveAccount, signedIn, setView, postToParent, failed, signInUi]
   );
 
-  /** Another identity of this site (D14): the page sees it through onAuthChange. */
+  /** Another identity of this site (D14, #307): the page sees it through onAuthChange. */
   const switchTo = useCallback(
-    async (pubkey: string) => {
-      const next = await switchSharedIdentity(pubkey, targetRef.current.slot);
-      if (next) await signedIn(next);
+    async (pubkey: string, storeKey?: string) => {
+      const next = await switchSharedIdentity(pubkey, targetRef.current.slot, storeKey);
+      if (next) await signedIn(next, false);
     },
     [signedIn]
   );
+
+  /** Signs out of only the active global account (#307), returning the next one if any. */
+  const signOutActive = useCallback(async (): Promise<SharedSession | null> => {
+    if (!session) return null;
+    const next = await signOutSharedAccount(session.cache.storeKey, targetRef.current.slot);
+    if (next) {
+      setSession(next);
+      return next;
+    }
+    hasSessionRef.current = false;
+    setSession(null);
+    postToParent({ type: 'SIGN_IN_PROVIDER', provider: null });
+    return null;
+  }, [session, postToParent]);
 
   // Web3Auth's panel in the widget itself, the window only when needed (#122);
   // the signer's own buttons are window UI, so they keep the window.
@@ -179,17 +205,12 @@ export function useSharedSignIn({
     slot: () => targetRef.current.slot,
     setView,
     postToParent,
-    onSession: signedIn,
+    onSession: (s) => signedIn(s, false),
     onFailed: (e) => failed(e, false),
-    onCancel: showButton,
+    onCancel: showIdle,
   });
   prewarmRef.current = inline.prewarm;
 
-  /**
-   * The widget's Sign in, or the page's NostrBridge.login(): Web3Auth's panel
-   * straight away (#123), or with the signer's own buttons, the sheet that
-   * opens their window.
-   */
   /** "Continue with Google" for a remembered provider (#149): its window straight away. */
   const startWith = (p: Provider) => void inline.start(p);
 
@@ -197,6 +218,12 @@ export function useSharedSignIn({
     if (signInUi !== 'buttons') return void inline.start();
     setSheetOpen(true);
     postToParent({ type: 'RESIZE', state: 'modal' });
+  };
+
+  /** Add another Google/Apple/X account while already signed in (#307). */
+  const addAccount = () => {
+    if (signInUi === 'buttons') return void google('sign-in', true);
+    void inline.start();
   };
 
   const sheet =
@@ -208,21 +235,14 @@ export function useSharedSignIn({
           // Only with the signer's own buttons: they're in the window.
           onGoogle: () => void google(),
           onNostrSigner: () => {
-            showButton();
+            showIdle();
             postToParent({ type: 'OPEN_NOSTR_SIGNER' });
           },
-          onCancel: showButton,
+          onCancel: showIdle,
         })
       : null);
 
-  const switcher = session
-    ? createElement(IdentitySwitcher, {
-        identities: session.cache.identities,
-        active: session.cache.active,
-        onSwitch: (pubkey: string) => void switchTo(pubkey),
-        onManage: () => void google('manage'),
-      })
-    : null;
+  const manage = useCallback(() => void google('manage'), [google]);
 
   /** Signed out on this site: forget what the cache held, and the page the provider (#149). */
   const forget = useCallback(() => {
@@ -265,15 +285,20 @@ export function useSharedSignIn({
   );
 
   return {
+    /** All cached global accounts on this site and the active one (#307). */
+    session,
     /** This site's grant (#272: its grants key and own-site marks), when signed in with it. */
     grant: session?.cache ?? null,
     restore,
     openSheet,
+    addAccount,
     startWith,
     /** The remembered provider's button, with Web3Auth's panel as the sign-in (#149). */
     shortcut: signInUi === 'buttons' ? undefined : provider,
     sheet,
-    switcher,
+    switchTo,
+    manage,
+    signOutActive,
     forget,
     backUp,
     restoreIn,

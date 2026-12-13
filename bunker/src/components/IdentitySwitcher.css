@@ -32,3 +32,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.identity-add-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--str-space-2);
+}

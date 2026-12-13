@@ -9,4 +9,6 @@ export const accountTabMessages = defineMessages('accountTab', {
   safariGotIt: 'Got it',
   logOut: 'Log out',
   logOutHint: 'Signs you out on this site only.',
+  logOutThis: 'Log out of this account',
+  logOutThisHint: 'Signs out of this account on this site. Your other accounts stay signed in.',
 });

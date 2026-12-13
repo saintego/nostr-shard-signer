@@ -20,29 +20,45 @@ import { setupErrorMessages } from './setupErrorMessages';
 import { isOriginBlocked } from './shared';
 import { setLastLogin } from './siteAccount';
 import {
+  activeAccountCache,
   type CacheSlot,
   deleteSiteCache,
-  loadSiteCache,
+  loadSiteCacheBook,
+  removeSiteCacheAccount,
   SHARED_SLOT,
   type SiteCache,
+  type SiteCacheBook,
   saveSiteCache,
+  switchSiteCacheAccount,
+  upsertSiteCache,
 } from './siteCache';
-import { activeIdentity, withActive } from './siteGrant';
+import { activeIdentity } from './siteGrant';
 import { markUsedElsewhere } from './trustCheck';
 import type { KeyMaterial } from './web3auth';
 import { endSession, SITE_SESSION } from './web3authSession';
 
-/** This site's signed-in state: the active identity and everything the cache holds. */
+/** This site's signed-in state: the active identity and every cached account (#307). */
 export interface SharedSession {
   readonly km: KeyMaterial;
   readonly cache: SiteCache;
+  readonly accounts: readonly SiteCache[];
   /** Set when the user saved a backup in the popup (#87). */
   readonly backedUp?: BackupMethod;
 }
 
+const sessionFromBook = (book: SiteCacheBook): SharedSession => {
+  const cache = activeAccountCache(book);
+  return {
+    km: keyMaterialFromSecret(activeIdentity(cache).secretKey),
+    cache,
+    accounts: book.accounts,
+  };
+};
+
 const session = (cache: SiteCache): SharedSession => ({
   km: keyMaterialFromSecret(activeIdentity(cache).secretKey),
   cache,
+  accounts: [cache],
 });
 
 /** Re-sends this site's stored marker (D7): no key needed, relays keep the newest. */
@@ -63,9 +79,10 @@ export async function restoreSharedSession(
   slot: CacheSlot = SHARED_SLOT,
   siteSignedIn = false
 ): Promise<SharedSession | null> {
-  const cache = await loadSiteCache(slot, { siteSignedIn }).catch(() => null);
-  if (!cache) return null;
-  if (slot.kind === 'shared') return session(cache);
+  const book = await loadSiteCacheBook(slot, { siteSignedIn }).catch(() => null);
+  if (!book) return null;
+  if (slot.kind === 'shared') return sessionFromBook(book);
+  const cache = activeAccountCache(book);
   const renewed = siteSignedIn ? { ...cache, lastSiteSignIn: Date.now() } : cache;
   if (siteSignedIn) await saveSiteCache(renewed, slot);
   resendMarker(renewed);
@@ -124,14 +141,20 @@ export async function keepAnswer(
           lastSiteSignIn: now,
           ...(checked ? { marker: checked } : {}),
         };
-  await saveSiteCache(cache, slot);
+  let s: SharedSession;
+  if (slot.kind === 'shared') {
+    s = sessionFromBook(await upsertSiteCache(cache, slot, now));
+  } else {
+    await saveSiteCache(cache, slot);
+    s = session(cache);
+  }
   // Keys that also exist elsewhere: this site's rewrites of their data ask (D13).
   for (const i of grant.identities) if (i.usedElsewhere) markUsedElsewhere(i.pubkey);
   if (slot.kind === 'site') {
     setLastLogin(slot.loginHash);
     resendMarker(cache);
   }
-  return backedUp ? { ...session(cache), backedUp } : session(cache);
+  return backedUp ? { ...s, backedUp } : s;
 }
 
 /**
@@ -192,17 +215,35 @@ export function signInFailure(
   return { title: m.loginFailed, message, code: 'LOGIN_FAILED' };
 }
 
-/** Switches this site to another of its identities (D14); null if it isn't one. */
+/**
+ * Switches this site to another of its identities (D14), within the active
+ * account or in another cached global account (#307); null if it isn't one.
+ */
 export async function switchSharedIdentity(
   pubkey: string,
+  slot: CacheSlot = SHARED_SLOT,
+  storeKey?: string
+): Promise<SharedSession | null> {
+  const book = await loadSiteCacheBook(slot, { siteSignedIn: true }).catch(() => null);
+  if (!book) return null;
+  const target = storeKey
+    ? book.accounts.find((a) => a.storeKey === storeKey)
+    : book.accounts.find((a) => a.identities.some((i) => i.pubkey === pubkey));
+  if (!target) return null;
+  const updated = await switchSiteCacheAccount(target.storeKey, pubkey, slot);
+  return updated ? sessionFromBook(updated) : null;
+}
+
+/**
+ * Signs out of one cached global account on this site (#307), keeping any
+ * other cached accounts. Returns the next active session, or null if none remain.
+ */
+export async function signOutSharedAccount(
+  storeKey: string,
   slot: CacheSlot = SHARED_SLOT
 ): Promise<SharedSession | null> {
-  const cache = await loadSiteCache(slot, { siteSignedIn: true }).catch(() => null);
-  const next = cache ? withActive(cache, pubkey) : null;
-  if (!cache || !next) return null;
-  const updated: SiteCache = { ...cache, active: next.active };
-  await saveSiteCache(updated, slot);
-  return session(updated);
+  const remaining = await removeSiteCacheAccount(storeKey, slot);
+  return remaining ? sessionFromBook(remaining) : null;
 }
 
 /**

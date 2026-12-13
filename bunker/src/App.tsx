@@ -1,5 +1,4 @@
 import type { Web3Auth } from '@web3auth/modal';
-import { npubEncode } from 'nostr-tools/nip19';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorBanner } from './components/ErrorBanner';
 import { LoadingOverlay } from './components/LoadingOverlay';
@@ -12,10 +11,10 @@ import { publishProfile } from './lib/nostr';
 import type { Provider } from './lib/popupLogin';
 import { profileRelays, readProfile } from './lib/profileRead';
 import { signInMode } from './lib/shared';
-import { signOutOnThisSite } from './lib/sharedSignIn';
 import type { GlobalLogin } from './lib/siteAccount';
 import type { KeyMaterial } from './lib/web3auth';
 import type { KeyInfo, UserProfile, ViewName } from './types';
+import { useAccountSessions } from './useAccountSessions';
 import { useBootstrap } from './useBootstrap';
 import { useConfirmations } from './useConfirmations';
 import { useEvolustr } from './useEvolustr';
@@ -52,6 +51,7 @@ interface AppProps {
 
 /** No groups declared: one array, so hooks see the same value each render. */
 const NONE_DECLARED: readonly GrantTarget[] = [];
+const BUSY_VIEWS = new Set<ViewName>(['loading', 'signing-in', 'working']);
 
 export function App({ parentOrigin, urlParams }: AppProps) {
   const { nostrSigner, protocol, poweredBy, nostrOnly, declared = NONE_DECLARED } = urlParams;
@@ -85,8 +85,12 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   const [profileLoading, setProfileLoading] = useState(false); // read from the relays after sign-in
   // The passkey step of an Evolustr prompt, answered from its click.
   const passkeysRef = useRef<SignerPasskeys | null>(null);
-  // ── WNJ profile mode: set when bridge sends WNJ_SESSION ───────────────────────
+  // ── WNJ external account: kept alongside Web3Auth accounts (#307) ─────────
   const [wnjPubkey, setWnjPubkey] = useState<string | null>(null);
+  const [wnjActive, setWnjActive] = useState(false);
+  const expectingWnjRef = useRef(false);
+  // Rejects pending confirmations & locks Evolustr before switching accounts (#307).
+  const resetActiveRef = useRef<() => void>(() => {});
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -124,10 +128,21 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   });
   const { check: checkProfileOffer, clear: clearProfileOffer } = profileOffer;
   const onLoginSuccess = useCallback(
-    async (km: KeyMaterial, w3aProfile?: { name?: string; picture?: string }) => {
+    async (km: KeyMaterial, w3aProfile?: { name?: string; picture?: string }, restored = false) => {
+      const switchingKey = privateKeyRef.current && privateKeyRef.current !== km.privateKeyBytes;
+      if (switchingKey || wnjActive) resetActiveRef.current();
+      if (switchingKey) privateKeyRef.current?.fill(0);
+      // On initial cache restore, allow the bridge's immediate WNJ_SESSION reply
+      // when an external signer was the last active login (#307).
+      expectingWnjRef.current = restored;
+      setWnjActive(false);
       privateKeyRef.current = km.privateKeyBytes;
       setKeyInfo({ publicKeyHex: km.publicKeyHex, nsecStr: km.nsecStr, npubStr: km.npubStr });
-      postToParent({ type: 'AUTH_SUCCESS', pubkey: km.publicKeyHex });
+      postToParent({
+        type: 'AUTH_SUCCESS',
+        pubkey: km.publicKeyHex,
+        ...(restored ? { restored: true } : {}),
+      });
       setView('avatar'); // now, not after the profile: a late reset would close a panel the user opened
       setBackupAsk(shouldAskForBackup(km.publicKeyHex));
       // A backup made on another site or device counts here too.
@@ -146,15 +161,20 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       clearProfileOffer();
       if (!profile) void checkProfileOffer(km.publicKeyHex, w3aProfile);
     },
-    [postToParent, publishRelays, clearProfileOffer, checkProfileOffer, setBackupAsk]
+    [postToParent, publishRelays, clearProfileOffer, checkProfileOffer, setBackupAsk, wnjActive]
   ); // publish relays, not the registry relays
   // Shared sign-in (#80): the widget's cache, or the global sign-in popup.
   const signerTab = useSignerTab(parentOrigin); // the signer in its own tab (#90)
+  const hasActiveAccount = useCallback(
+    () => privateKeyRef.current !== null || wnjActive,
+    [wnjActive]
+  );
   const sharedSignIn = useSharedSignIn({
     parentOrigin,
     nostrSigner,
     poweredBy,
     onSignedIn: onLoginSuccess,
+    hasActiveAccount,
     setView,
     postToParent,
     onError: showError,
@@ -192,8 +212,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   const grants = useGrants({
     origin: parentOrigin,
     keyInfo,
-    external: wnjPubkey !== null,
-    grant: sharedSignIn.grant,
+    external: wnjActive,
+    grant: wnjActive ? null : sharedSignIn.grant,
     popupPrompts,
     declared,
   });
@@ -210,7 +230,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   const { rejectAllConfirmations } = confirmations;
   const evolustr = useEvolustr({
     keyInfo,
-    wnjPubkey,
+    wnjPubkey: wnjActive ? wnjPubkey : null,
     publishRelays,
     shared,
     view,
@@ -222,6 +242,36 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     syncRef: grants.syncRef, // the app key's prompt follows the Sync group (#241)
   });
   const { lockEvolustr } = evolustr;
+  const resetActive = useCallback(
+    (reason: string) => {
+      rejectAllConfirmations(reason);
+      lockEvolustr();
+    },
+    [rejectAllConfirmations, lockEvolustr]
+  );
+  resetActiveRef.current = () => resetActive('Switched account');
+
+  const sessions = useAccountSessions({
+    shared,
+    nostrSigner,
+    publishRelays,
+    privateKeyRef,
+    web3authRef,
+    sharedSignIn,
+    siteAccount,
+    postToParent,
+    setKeyInfo,
+    setUserProfile,
+    setBackupAsk,
+    setView,
+    onLoginSuccess,
+    resetActive,
+    wnjPubkey,
+    setWnjPubkey,
+    wnjActive,
+    setWnjActive,
+    expectingWnjRef,
+  });
 
   // NostrBridge.login()/logout() handlers; set during render below, since the
   // callbacks are defined after the message handler.
@@ -246,29 +296,9 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     grants,
     declared,
     onSigning,
-    onWnjSession: (pk) => {
-      setWnjPubkey(pk);
-      setKeyInfo({ publicKeyHex: pk, nsecStr: '', npubStr: npubEncode(pk) });
-      postToParent({ type: 'AUTH_STATE', loggedIn: true, pubkey: pk });
-      setView('avatar');
-      readProfile(pk, publishRelays)
-        .then((profile) => {
-          if (profile) setUserProfile(profile);
-        })
-        .catch(() => {
-          /* ignore */
-        });
-    },
-    onWnjDisconnect: () => {
-      rejectAllConfirmations('Logged out');
-      lockEvolustr();
-      setWnjPubkey(null);
-      setBackupAsk(false);
-      setKeyInfo(null);
-      setUserProfile({});
-      setView('login');
-      postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null });
-    },
+    expectingWnjRef,
+    onWnjSession: sessions.onWnjSession,
+    onWnjDisconnect: sessions.onWnjDisconnect,
     onOpenLogin: () => {
       if (view === 'login') bridgeActionsRef.current.connect();
       else if (view === 'loading') pendingLoginRef.current = true;
@@ -327,35 +357,10 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     [publishRelays, keyInfo]
   );
 
-  const handleLogout = useCallback(async () => {
-    if (wnjPubkey) {
-      // WNJ profile mode: tell bridge to disconnect WNJ; bridge will send WNJ_DISCONNECT back.
-      postToParent({ type: 'WNJ_LOGOUT' });
-      return;
-    }
-    rejectAllConfirmations('Logged out');
-    lockEvolustr();
-    await signOutOnThisSite(web3authRef.current, sharedSignIn.currentSlot());
-    sharedSignIn.forget();
-    siteAccount.forget();
-    privateKeyRef.current?.fill(0); // zero the key material before dropping the reference
-    privateKeyRef.current = null;
-    setKeyInfo(null);
-    setBackupAsk(false);
-    setUserProfile({});
-    setView('login');
-    postToParent({ type: 'AUTH_STATE', loggedIn: false, pubkey: null });
-  }, [
-    postToParent,
-    wnjPubkey,
-    rejectAllConfirmations,
-    sharedSignIn,
-    siteAccount,
-    lockEvolustr,
-    setBackupAsk,
-  ]); // sharedSignIn: its current slot (#117)
-
-  bridgeActionsRef.current = { connect: handleConnect, logout: handleLogout };
+  bridgeActionsRef.current = {
+    connect: handleConnect,
+    logout: () => void sessions.clearAllSessions(),
+  };
 
   useEffect(() => {
     if (view !== 'login' || !pendingLoginRef.current) return;
@@ -367,8 +372,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
 
   if (siteAccount.choice) return siteAccount.choice; // #83: asked while the view is still 'loading'
   if (profileOffer.view && view === 'avatar') return profileOffer.view;
-  if (view === 'loading' || view === 'signing-in' || view === 'working')
-    return <LoadingOverlay onCard={view === 'working'} />;
+  if (BUSY_VIEWS.has(view)) return <LoadingOverlay onCard={view === 'working'} />;
   if (view === 'error' && errors.error) {
     return (
       <ErrorBanner
@@ -408,7 +412,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       setView={setView}
       origin={parentOrigin}
       keyInfo={keyInfo}
-      holdsKey={!wnjPubkey}
+      holdsKey={!wnjActive}
       profile={userProfile}
       profileLoading={profileLoading}
       shared={shared}
@@ -420,10 +424,11 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       grants={grants}
       signing={signing > 0}
       signerTab={signerTab}
-      identitySection={sharedSignIn.switcher ?? siteAccount.bringOver}
-      onBackUp={shared ? sharedSignIn.backUp : undefined}
+      identitySection={sessions.identitySection}
+      hasOtherAccounts={sessions.hasOtherAccounts}
+      onBackUp={shared && !wnjActive ? sharedSignIn.backUp : undefined}
       onSaveProfile={handleSaveProfile}
-      onLogout={handleLogout}
+      onLogout={sessions.handleLogout}
     />
   );
 }

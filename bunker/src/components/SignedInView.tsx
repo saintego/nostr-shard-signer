@@ -38,6 +38,7 @@ interface Props {
   readonly signing: boolean;
   readonly signerTab: ReturnType<typeof useSignerTab>;
   readonly identitySection?: ReactNode;
+  readonly hasOtherAccounts?: boolean;
   readonly onBackUp?: () => void;
   readonly onSaveProfile: (profile: UserProfile) => Promise<void>;
   readonly onLogout: () => void;
@@ -62,6 +63,7 @@ export function SignedInView({
   signing,
   signerTab,
   identitySection,
+  hasOtherAccounts = false,
   onBackUp,
   onSaveProfile,
   onLogout,
@@ -116,6 +118,7 @@ export function SignedInView({
         onClose={() => setView('avatar')}
         onOpenTab={signerTab.open}
         identitySection={identitySection}
+        hasOtherAccounts={hasOtherAccounts}
         evolustrSection={
           <EvolustrSettings
             status={evolustr.status}

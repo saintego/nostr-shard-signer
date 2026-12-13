@@ -8,13 +8,23 @@ import { profileModalMessages } from './ProfileModalMessages';
 interface Props {
   readonly keyInfo: KeyInfo;
   readonly profile: UserProfile;
+  readonly identitySection?: ReactNode;
   readonly evolustrSection?: ReactNode;
   readonly onOpenTab?: () => void;
   readonly onLogout: () => void;
+  readonly hasOtherAccounts?: boolean;
 }
 
 /** The profile panel with an extension or bunker: read-only, as that one signs. */
-export function ExternalAccount({ keyInfo, profile, evolustrSection, onOpenTab, onLogout }: Props) {
+export function ExternalAccount({
+  keyInfo,
+  profile,
+  identitySection,
+  evolustrSection,
+  onOpenTab,
+  onLogout,
+  hasOtherAccounts = false,
+}: Props) {
   const m = useMessages(profileModalMessages);
   return (
     <div className="tab-content">
@@ -45,12 +55,14 @@ export function ExternalAccount({ keyInfo, profile, evolustrSection, onOpenTab, 
         </div>
       )}
       <p className="str-hint">{m.signedElsewhere}</p>
+      {identitySection}
       {evolustrSection}
       <OpenInTab onOpenTab={onOpenTab} />
       <div className="modal-actions">
         <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
-          {m.logOut}
+          {hasOtherAccounts ? m.logOutThis : m.logOut}
         </button>
+        {hasOtherAccounts && <p className="str-hint">{m.logOutThisHint}</p>}
       </div>
     </div>
   );

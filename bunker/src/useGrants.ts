@@ -112,7 +112,11 @@ export function useGrants({
 }: Deps): Grants {
   const pubkey = external ? null : (keyInfo?.publicKeyHex ?? null);
   const syncRef = useRef<SyncGrant | null>(null);
-  const [store, setStore] = useState<GrantsStore>(() => localGrants());
+  const [storeState, setStoreState] = useState<{ key: string | null; store: GrantsStore }>(() => ({
+    key: null,
+    store: localGrants(),
+  }));
+  const { store } = storeState;
   const storeRef = useRef(store);
   storeRef.current = store;
   const [snapshot, setSnapshot] = useState<GrantsSnapshot>(EMPTY_SNAPSHOT);
@@ -122,20 +126,22 @@ export function useGrants({
   // The global account's store when the grant has its key; this device's otherwise.
   useEffect(() => {
     if (!grantsKey) {
-      setStore(localGrants());
+      setStoreState({ key: null, store: localGrants() });
       return;
     }
+    // Leave the previous account's store immediately on switch (#307).
+    setStoreState({ key: null, store: localGrants() });
     let open: GrantsStore | null = null;
     let stale = false;
     openEvoluGrants(hexToBytes(grantsKey)).then(
       (s) => {
         if (stale) return void s.close();
         open = s;
-        setStore(s);
+        setStoreState({ key: grantsKey, store: s });
       },
       (e: unknown) => {
         console.warn('[signer] grants store: kept on this device', e);
-        if (!stale) setStore(localGrants());
+        if (!stale) setStoreState({ key: grantsKey, store: localGrants() });
       }
     );
     return () => {
@@ -154,9 +160,9 @@ export function useGrants({
   }, [pubkey]);
 
   // This site uses the grant's identities: its row tells other sites (#272 b),
-  // and dates the own site's first week.
+  // and dates the own site's first week. Wait until the matching store is open (#307).
   useEffect(() => {
-    if (!grant) return;
+    if (!grant || storeState.key !== grantsKey) return;
     const known = store.snapshot().sites;
     for (const i of grant.identities) {
       const row = known.find((r) => r.site === origin && r.pubkey === i.pubkey);
@@ -168,7 +174,7 @@ export function useGrants({
         own: i.own === true,
       });
     }
-  }, [grant, store, origin]);
+  }, [grant, grantsKey, storeState.key, store, origin]);
 
   const account = useCallback(
     (pk: string): AccountContext => accountContext(grant, snapshot.sites, origin, pk, Date.now()),

@@ -31,6 +31,8 @@ export const profileModalMessages = defineMessages('profileModal', {
   lightning: 'Lightning address',
   signedElsewhere: 'Signing is handled by your connected extension or bunker.',
   logOut: 'Log out',
+  logOutThis: 'Log out of this account',
+  logOutThisHint: 'Signs out of this account on this site. Your other accounts stay signed in.',
   saved: 'Saved ✓',
   saveFailed: 'Error: {reason}',
   saving: 'Saving…',
