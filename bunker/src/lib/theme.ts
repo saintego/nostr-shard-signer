@@ -1,5 +1,5 @@
 // Light or dark (#168). The tokens switch with a `dark` class on the root
-// (@nostr-post/ui), which also sets `color-scheme: dark`.
+// (@stufftr/ui), which also sets `color-scheme: dark`.
 //
 // - The widget is a frame on the page: it is dark only when the bridge says
 //   so (`theme=` in its address, then THEME messages); without it (an older

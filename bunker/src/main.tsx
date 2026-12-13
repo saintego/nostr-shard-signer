@@ -1,5 +1,5 @@
 import './lib/bufferBase64url'; // before anything that loads Evolu (see the file)
-import './reset.css'; // the reset's layer; index.html puts it under nostr-post's
+import './reset.css'; // the reset's layer; index.html puts it under @stufftr/ui's
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
@@ -21,7 +21,7 @@ import { parseGlobalLogin } from './lib/siteAccount';
 import { sweepGlobalSession } from './lib/web3authSession';
 import { followPage, followSystem } from './lib/theme';
 import { LocaleContext } from './lib/useMessages';
-import './vendor/nostr-post-ui/ui.css';
+import './vendor/stufftr-ui/ui.css';
 import './theme.css';
 import './styles.css';
 // Older component styles, after the shared ones they build on.

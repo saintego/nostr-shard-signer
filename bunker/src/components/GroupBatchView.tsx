@@ -67,12 +67,12 @@ export function GroupBatchView({ questions, origin, waiting = 0, onAnswer }: Pro
             <li key={target.key}>
               <div className="group-batch-choose">
                 <span>{name}</span>
-                <fieldset className="np-segmented" aria-label={name}>
+                <fieldset className="str-segmented" aria-label={name}>
                   {(['allow', 'deny'] as const).map((a) => (
                     <button
                       key={a}
                       type="button"
-                      className="np-segment"
+                      className="str-segment"
                       aria-pressed={current(q) === a}
                       onClick={() => pick(q, a)}
                     >
@@ -83,7 +83,7 @@ export function GroupBatchView({ questions, origin, waiting = 0, onAnswer }: Pro
               </div>
               {summary && <p className="group-batch-summary">{summary}</p>}
               {notes.map((n) => (
-                <p key={n} className="np-message np-warning">
+                <p key={n} className="str-message str-warning">
                   {n}
                 </p>
               ))}
@@ -94,14 +94,14 @@ export function GroupBatchView({ questions, origin, waiting = 0, onAnswer }: Pro
       <div className="confirm-actions">
         <button
           type="button"
-          className="np-button np-outlined"
+          className="str-button str-outlined"
           onClick={() => answerAll(() => 'deny')}
         >
           {bm.denyAll}
         </button>
         <GuardedButton
           key={questions.length}
-          className="np-button np-filled"
+          className="str-button str-filled"
           disabled={open > 0}
           onClick={() => answerAll(selected)}
         >
@@ -111,17 +111,17 @@ export function GroupBatchView({ questions, origin, waiting = 0, onAnswer }: Pro
       {/* Less prominent than Allow and Deny: it can mean a question per message (#283). */}
       <GuardedButton
         key={`ask-${questions.length}`}
-        className="np-button np-text group-ask"
+        className="str-button str-text group-ask"
         onClick={() => answerAll(() => 'ask')}
       >
         {bm.askAll}
       </GuardedButton>
-      <p className="np-hint">
+      <p className="str-hint">
         {toChoose.length > 0 && `${bm.chooseHint} `}
         {bm.hint} {m.askHint}
       </p>
       {waiting > 0 && (
-        <p className="np-hint confirm-waiting">
+        <p className="str-hint confirm-waiting">
           {waiting === 1 ? cm.waitingOne : format(cm.waitingMany, { count: String(waiting) })}
         </p>
       )}

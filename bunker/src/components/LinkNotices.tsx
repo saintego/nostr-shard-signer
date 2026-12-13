@@ -26,7 +26,7 @@ export function LinkNotices({
   return (
     <>
       {relisted && (
-        <p className="np-message np-info">
+        <p className="str-message str-info">
           {format(m.relisted, {
             provider: providerName(relisted.provider, m),
             masked: relisted.masked,
@@ -34,7 +34,7 @@ export function LinkNotices({
         </p>
       )}
       {createdWith && (
-        <p className="np-message np-info">
+        <p className="str-message str-info">
           {format(m.createdWith, {
             provider: providerName(createdWith.provider, m),
             masked: createdWith.masked,
@@ -42,7 +42,7 @@ export function LinkNotices({
         </p>
       )}
       {recent.map((l) => (
-        <p key={l.pointerPubkey} className="np-hint">
+        <p key={l.pointerPubkey} className="str-hint">
           {format(m.recentlyLinked, {
             provider: providerName(l.provider, m),
             date: l.linkedAt.slice(0, 10),

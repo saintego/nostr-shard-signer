@@ -1,9 +1,9 @@
 # Agent Instructions
 
 Guidance for AI coding agents (and humans) working in this repo. Claude Code reads it through
-CLAUDE.md. Adapted from nostr-post's AGENTS.md, so the two projects look and read alike; where
-the signer differs (it holds keys, runs in an iframe on other sites' pages, and is React), the
-rule says why.
+CLAUDE.md. Adapted from the stufftr kit's AGENTS.md (the kit was nostr-post), so the two projects
+look and read alike; where the signer differs (it holds keys, runs in an iframe on other sites'
+pages, and is React), the rule says why.
 
 ## Technical standards
 
@@ -66,22 +66,22 @@ that embeds the signer could do with it.
 
 ## Styling
 
-One visual language with nostr-post: its design tokens and primitives (`@nostr-post/ui`), vendored
-in `bunker/src/vendor/nostr-post-ui/` by `scripts/vendor-nostr-post-ui.sh` until it's on npm: a
-pinned release from nostr-post's site, checked against the sums in `scripts/nostr-post-ui.sha256`
-(#174).
+One visual language with the stufftr kit (formerly nostr-post): its design tokens and primitives
+(`@stufftr/ui`), vendored in `bunker/src/vendor/stufftr-ui/` by `scripts/vendor-stufftr-ui.sh`
+until it's on npm: a pinned release from the kit's site, checked against the sums in
+`scripts/stufftr-ui.sha256` (#174).
 Material 3 is the reference for new UI (roles, states, spacing), not a dependency.
 
 - **Share, don't restyle**: for a button, field, chip, badge, card, list item, dialog, menu or
-  message, use the primitive's classes (`np-button np-filled`, `np-input`, `np-message np-error`,
-  …; see nostr-post's `packages/ui/README.md`, linked from the vendored README). A missing variant
-  goes to `@nostr-post/ui` first, then its next release is vendored. Keep a component's own class
+  message, use the primitive's classes (`str-button str-filled`, `str-input`, `str-message str-error`,
+  …; see the kit's `packages/ui/README.md`, linked from the vendored README). A missing variant
+  goes to `@stufftr/ui` first, then its next release is vendored. Keep a component's own class
   next to the primitive's when code or tests use it.
-- **Tokens only**: colors, font sizes, radii, spacing and shadows come from `--np-*` tokens; no
+- **Tokens only**: colors, font sizes, radii, spacing and shadows come from `--str-*` tokens; no
   hex/rgb values or px font sizes in styles, and no colors in React style objects.
 - **Dark theme from the tokens**: a `dark` class on the root swaps token values. Check every new or
   restyled view in both.
-- **Pages can't restyle the signer** (unlike nostr-post's components): no `::part`, no style
+- **Pages can't restyle the signer** (unlike the kit's components): no `::part`, no style
   overrides, no page CSS. A page may pass only a validated theme: light, dark or auto, a primary
   color, a radius and a font size. Never the error, warning or danger colors, which tell the user
   what is risky.
@@ -133,4 +133,4 @@ GitHub Issues are the single list of open work.
 - Work on a branch and open a PR; the user validates on the PR and merges. Commits and pushes to
   the work branch are fine; never push to `main` or merge.
 - v1 lands in one PR (#96) into the integration branch (`shared-mode`), one commit per issue.
-- Changes needed in other repos (evolustr, nostr-post) are proposed to the user first.
+- Changes needed in other repos (evolustr, the stufftr kit) are proposed to the user first.

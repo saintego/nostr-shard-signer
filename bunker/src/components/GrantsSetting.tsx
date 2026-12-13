@@ -120,12 +120,12 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
     return (
       <div className="grant-choice" key={target.key}>
         <span className="grant-level">{groupName(target, gm)}</span>
-        <fieldset className="np-segmented" aria-label={groupName(target, gm)}>
+        <fieldset className="str-segmented" aria-label={groupName(target, gm)}>
           {ACCESS.map((a) => (
             <button
               key={a}
               type="button"
-              className="np-segment"
+              className="str-segment"
               aria-pressed={current === a}
               onClick={() =>
                 current === a
@@ -163,16 +163,16 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
   return (
     <section className="settings-section grants-setting">
       <h4>{format(m.title, { site })}</h4>
-      <p className="np-hint">{m.hint}</p>
-      <p className="np-hint">{grants.shared ? m.syncedHint : m.deviceHint}</p>
+      <p className="str-hint">{m.hint}</p>
+      <p className="str-hint">{grants.shared ? m.syncedHint : m.deviceHint}</p>
       {account.kind === 'global' &&
         (account.own ? (
-          <div className="np-message np-info">
+          <div className="str-message str-info">
             {format(marked ? m.ownMarked : m.own, { site })}{' '}
             {marked && (
               <button
                 type="button"
-                className="np-button np-text np-small"
+                className="str-button str-text str-small"
                 onClick={() => grants.markOwn(pubkey, false)}
               >
                 {m.undoOwn}
@@ -182,15 +182,15 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
           </div>
         ) : (
           <div>
-            <button type="button" className="np-button np-outlined np-small" onClick={makeOwn}>
+            <button type="button" className="str-button str-outlined str-small" onClick={makeOwn}>
               {format(m.makeOwn, { site })}
             </button>
-            <p className="np-hint">{m.makeOwnHint}</p>
+            <p className="str-hint">{m.makeOwnHint}</p>
             <TrustedSiteDetails />
           </div>
         ))}
 
-      <label className="np-checkbox">
+      <label className="str-checkbox">
         <input
           type="checkbox"
           checked={unpackAll}
@@ -224,7 +224,7 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
           onPart={(level, part, a) => setPart(group, level, part, a)}
         />
       ))}
-      <p className="np-hint">{m.unusedHint}</p>
+      <p className="str-hint">{m.unusedHint}</p>
 
       {hosts.length > 0 && (
         <div className="grant-group">
@@ -235,20 +235,20 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
 
       <div className="grant-group">
         <h5>{m.chatSites}</h5>
-        <p className="np-hint">{chatSites.length ? chatSites.join(', ') : m.noChatSites}</p>
+        <p className="str-hint">{chatSites.length ? chatSites.join(', ') : m.noChatSites}</p>
       </div>
 
       {devices.length > 0 && (
         <div className="grant-group">
           <h5>{format(m.devices, { site })}</h5>
-          <ul className="np-list">
+          <ul className="str-list">
             {devices.map((d) => (
-              <li key={d.id} className="np-list-item">
+              <li key={d.id} className="str-list-item">
                 {new Date(d.at).toLocaleString()}
               </li>
             ))}
           </ul>
-          <p className="np-hint">{m.devicesHint}</p>
+          <p className="str-hint">{m.devicesHint}</p>
         </div>
       )}
 

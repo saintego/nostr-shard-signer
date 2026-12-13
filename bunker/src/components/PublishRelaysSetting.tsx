@@ -27,13 +27,13 @@ export function PublishRelaysSetting({ relays, onChange }: Props) {
   return (
     <section className="settings-section">
       <h4>{m.relaysTitle}</h4>
-      <p className="np-hint">{m.relaysHint}</p>
+      <p className="str-hint">{m.relaysHint}</p>
       {relays.map((r) => (
         <div key={r} className="relay-row">
           <span className="relay-url">{r}</span>
           <button
             type="button"
-            className="np-icon-button"
+            className="str-icon-button"
             onClick={() => removeRelay(r)}
             aria-label={format(m.removeRelay, { relay: r })}
           >
@@ -43,14 +43,14 @@ export function PublishRelaysSetting({ relays, onChange }: Props) {
       ))}
       <div className="relay-add-row">
         <input
-          className="np-input"
+          className="str-input"
           type="url"
           value={relayInput}
           onChange={(e) => setRelayInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && addRelay()}
           placeholder="wss://relay.example.com"
         />
-        <button type="button" className="np-button np-outlined" onClick={addRelay}>
+        <button type="button" className="str-button str-outlined" onClick={addRelay}>
           {m.add}
         </button>
       </div>

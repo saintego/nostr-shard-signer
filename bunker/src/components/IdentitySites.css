@@ -1,9 +1,9 @@
-/* IdentitySites: layout only; the look comes from the np-* primitives. */
+/* IdentitySites: layout only; the look comes from the str-* primitives. */
 .identity-site {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
 /* The host on its own line, the marks and Remove under it: a preview's host
    is long and has no break points (#228). */
@@ -15,25 +15,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
 .identity-site-ask {
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
 .identity-site-ask > p {
   margin: 0;
 }
 .identity-site-confirm {
   display: flex;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
-.identity-site-confirm .np-button {
+.identity-site-confirm .str-button {
   flex: 1;
 }
 /* Its own width at the row's end; the popup's buttons are full width otherwise. */
-.global-popup .identity-site-row > .np-button {
+.global-popup .identity-site-row > .str-button {
   flex: none;
   width: auto;
   margin-left: auto;

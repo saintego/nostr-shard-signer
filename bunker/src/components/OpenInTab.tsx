@@ -6,9 +6,9 @@ export function OpenInTab({ onOpenTab }: { onOpenTab?: () => void }) {
   const m = useMessages(profileModalMessages);
   if (!onOpenTab) return null;
   return (
-    <p className="np-hint">
+    <p className="str-hint">
       {m.openInTabHint}{' '}
-      <button type="button" className="np-button np-text np-small" onClick={onOpenTab}>
+      <button type="button" className="str-button str-text str-small" onClick={onOpenTab}>
         {m.openInTab}
       </button>
     </p>

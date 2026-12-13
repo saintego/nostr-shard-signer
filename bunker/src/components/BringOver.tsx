@@ -36,13 +36,13 @@ export function BringOver({ site, onBringOver, broughtOver = false }: Props) {
   return (
     <section className="settings-section">
       <h4>{m.title}</h4>
-      <p className="np-hint">{format(m.explain, { site })}</p>
+      <p className="str-hint">{format(m.explain, { site })}</p>
       {state === 'done' ? (
-        <p className="np-message np-success">{m.done}</p>
+        <p className="str-message str-success">{m.done}</p>
       ) : (
         <GuardedButton
           type="button"
-          className="np-button np-outlined np-small"
+          className="str-button str-outlined str-small"
           disabled={state === 'working'}
           onClick={start}
         >
@@ -50,7 +50,7 @@ export function BringOver({ site, onBringOver, broughtOver = false }: Props) {
         </GuardedButton>
       )}
       {typeof state === 'object' && (
-        <p className="np-message np-error">{format(m.failed, { reason: state.failed })}</p>
+        <p className="str-message str-error">{format(m.failed, { reason: state.failed })}</p>
       )}
     </section>
   );

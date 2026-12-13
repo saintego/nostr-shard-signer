@@ -64,12 +64,12 @@ test('the signer opens its windows without a name', () => {
   expect(offenders).toEqual([]);
 });
 
-// Unlayered rules beat @nostr-post/ui's layered primitives whatever their
+// Unlayered rules beat @stufftr/ui's layered primitives whatever their
 // specificity, so a bare `* { margin: 0; padding: 0 }` stripped every badge and
-// small button (#107). The reset lives in `@layer reset`, ordered under `np`.
-test("the base reset sits under nostr-post's layers", () => {
+// small button (#107). The reset lives in `@layer reset`, ordered under `str`.
+test("the base reset sits under @stufftr/ui's layers", () => {
   const html = readFileSync(path.join(root, 'bunker/index.html'), 'utf8');
-  const order = html.indexOf('@layer reset, np;');
+  const order = html.indexOf('@layer reset, str;');
   expect(order).toBeGreaterThan(0);
   expect(order).toBeLessThan(html.indexOf('</head>'));
   expect(readFileSync(path.join(root, 'bunker/src/reset.css'), 'utf8')).toMatch(

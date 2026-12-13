@@ -101,19 +101,23 @@ export function ProfileModal({
     <div id="view-profile" className="view active modal-view">
       <div className="modal-header">
         <h3>{m.title}</h3>
-        <button type="button" className="np-icon-button" onClick={onClose} aria-label={m.close}>
+        <button type="button" className="str-icon-button" onClick={onClose} aria-label={m.close}>
           ✕
         </button>
       </div>
 
       {backupAsk && !isWnjMode && (
-        <div className="np-message np-warning backup-banner">
+        <div className="str-message str-warning backup-banner">
           <p>{m.backupAsk}</p>
           <div className="backup-banner-actions">
-            <button type="button" className="np-button np-filled" onClick={onBackUp ?? onExportKey}>
+            <button
+              type="button"
+              className="str-button str-filled"
+              onClick={onBackUp ?? onExportKey}
+            >
               {m.backupNow}
             </button>
-            <button type="button" className="np-button np-outlined" onClick={onBackupLater}>
+            <button type="button" className="str-button str-outlined" onClick={onBackupLater}>
               {m.later}
             </button>
           </div>
@@ -130,14 +134,14 @@ export function ProfileModal({
         />
       ) : (
         <>
-          <div className="np-tabs tab-bar" role="tablist">
+          <div className="str-tabs tab-bar" role="tablist">
             {TABS.map((tab) => (
               <button
                 key={tab}
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab}
-                className="np-tab"
+                className="str-tab"
                 onClick={() => setActiveTab(tab)}
               >
                 {tabNames[tab]}

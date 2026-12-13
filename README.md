@@ -466,7 +466,7 @@ nostr-shard-signer/
 ├── bunker/                  # Vite + React + TypeScript bunker app
 │   ├── src/                 # App source (compiles → signer.html on the signer's origin)
 │   │   ├── lib/shared.ts    # Shared sign-in: the signer's own Web3Auth clientId and off switch
-│   │   └── vendor/nostr-post-ui/  # @nostr-post/ui 0.1.0, pinned and checked (scripts/vendor-nostr-post-ui.sh)
+│   │   └── vendor/stufftr-ui/  # @stufftr/ui 0.2.0, pinned and checked (scripts/vendor-stufftr-ui.sh)
 │   └── vite.config.ts
 ├── docs/                    # The documentation site (VitePress, #133): https://docs.shardsigner.com and an nsite; pages include regions of this README and llms-full.txt
 ├── portal/

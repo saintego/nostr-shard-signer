@@ -16,12 +16,12 @@ export function StoredBackupView({
   const m = useMessages(storedBackupMessages);
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{m.title}</h2>
-      <p className="np-message np-warning">{m.explain}</p>
-      <button type="button" className="np-button np-filled" onClick={onBackUp}>
+      <h2 className="str-title">{m.title}</h2>
+      <p className="str-message str-warning">{m.explain}</p>
+      <button type="button" className="str-button str-filled" onClick={onBackUp}>
         {m.backUp}
       </button>
-      <button type="button" className="np-button np-text" onClick={onSkip}>
+      <button type="button" className="str-button str-text" onClick={onSkip}>
         {m.skip}
       </button>
     </section>

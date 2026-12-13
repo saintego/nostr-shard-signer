@@ -29,18 +29,18 @@ export function SignerTabView() {
   if (status.state === 'connected') {
     const site = hostOf(status.site);
     return (
-      <main className="np-app global-popup">
-        <p className="np-message np-success">{format(m.connected, { site })}</p>
-        <p className="np-hint">{format(m.connectedHint, { site })}</p>
+      <main className="str-app global-popup">
+        <p className="str-message str-success">{format(m.connected, { site })}</p>
+        <p className="str-hint">{format(m.connectedHint, { site })}</p>
         <ConfirmPopupView keepOpen idle={m.idle} />
       </main>
     );
   }
   const text = { waiting: m.waiting, refused: m.refused, gone: m.gone }[status.state];
-  const kind = status.state === 'refused' ? 'np-error' : 'np-info';
+  const kind = status.state === 'refused' ? 'str-error' : 'str-info';
   return (
-    <main className="np-app global-popup">
-      <p className={`np-message ${kind}`}>{text}</p>
+    <main className="str-app global-popup">
+      <p className={`str-message ${kind}`}>{text}</p>
     </main>
   );
 }

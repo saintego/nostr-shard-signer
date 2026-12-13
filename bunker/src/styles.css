@@ -1,5 +1,5 @@
-/* Layout several views share. The look comes from the np-* primitives and
-   --np-* tokens of @nostr-post/ui (vendored; AGENTS.md, Styling). Sizes in px
+/* Layout several views share. The look comes from the str-* primitives and
+   --str-* tokens of @stufftr/ui (vendored; AGENTS.md, Styling). Sizes in px
    are the ones nostr-bridge.js gives the frame: the 48px avatar, the Sign in
    button with its margins. */
 
@@ -10,8 +10,8 @@ body,
 }
 
 body {
-  font-family: var(--np-font-family);
-  font-size: var(--np-text-md);
+  font-family: var(--str-font-family);
+  font-size: var(--str-text-md);
   background: transparent;
   overflow: hidden;
   display: flex;
@@ -43,8 +43,8 @@ body {
 .login-btn {
   width: 100%;
   height: 40px;
-  border-radius: var(--np-radius-sm);
-  font-size: var(--np-text-lg);
+  border-radius: var(--str-radius-sm);
+  font-size: var(--str-text-lg);
 }
 
 /* ── Avatar: AvatarView.css ── */
@@ -55,15 +55,15 @@ body {
 #view-export {
   position: fixed;
   inset: 0;
-  background: var(--np-color-surface);
-  border-radius: var(--np-radius-lg);
-  padding: var(--np-space-4);
+  background: var(--str-color-surface);
+  border-radius: var(--str-radius-lg);
+  padding: var(--str-space-4);
   overflow-y: auto;
-  gap: var(--np-space-3);
+  gap: var(--str-space-3);
 }
 /* In the widget, an edge the page can't blend into, dark on dark (#301). */
 :root.in-frame :is(.modal-view, #view-confirm, #view-export) {
-  border: 1px solid var(--np-color-outline-variant);
+  border: 1px solid var(--str-color-outline-variant);
 }
 .modal-view > *,
 #view-confirm > *,
@@ -74,22 +74,22 @@ body {
 .modal-header {
   display: flex;
   align-items: center;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
 .modal-header h3 {
   flex: 1;
-  font-size: var(--np-text-lg);
+  font-size: var(--str-text-lg);
   font-weight: 700;
 }
-.modal-header .np-icon-button {
-  font-size: var(--np-text-lg);
+.modal-header .str-icon-button {
+  font-size: var(--str-text-lg);
 }
 .modal-actions {
   display: flex;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
   align-items: center;
 }
-.modal-actions .np-button {
+.modal-actions .str-button {
   flex: 1;
 }
 
@@ -97,19 +97,19 @@ body {
 .key-row,
 .relay-row {
   display: flex;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
   align-items: center;
 }
 .key-display,
 .relay-url {
   flex: 1;
   min-width: 0;
-  padding: var(--np-space-2);
-  background: var(--np-color-surface-container-low);
-  border: 1px solid var(--np-color-outline-variant);
-  border-radius: var(--np-radius-xs);
-  font-family: var(--np-font-family-mono);
-  font-size: var(--np-text-xs);
+  padding: var(--str-space-2);
+  background: var(--str-color-surface-container-low);
+  border: 1px solid var(--str-color-outline-variant);
+  border-radius: var(--str-radius-xs);
+  font-family: var(--str-font-family-mono);
+  font-size: var(--str-text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

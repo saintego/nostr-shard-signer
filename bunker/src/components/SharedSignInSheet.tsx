@@ -28,19 +28,19 @@ export function SharedSignInSheet({
 }: Props) {
   const m = useMessages(sharedSignInMessages);
   return (
-    <div className="shared-sheet np-card" role="dialog" aria-label={m.title}>
-      <h2 className="np-title">{m.title}</h2>
+    <div className="shared-sheet str-card" role="dialog" aria-label={m.title}>
+      <h2 className="str-title">{m.title}</h2>
       <TestVersionNotice />
-      <button type="button" className="np-button np-filled" onClick={onGoogle}>
+      <button type="button" className="str-button str-filled" onClick={onGoogle}>
         {m.google}
       </button>
-      <p className="np-hint">{m.googleHint}</p>
+      <p className="str-hint">{m.googleHint}</p>
       {nostrSigner && (
-        <button type="button" className="np-button np-outlined" onClick={onNostrSigner}>
+        <button type="button" className="str-button str-outlined" onClick={onNostrSigner}>
           {nostrSigner === 'extension' ? m.extension : m.bunker}
         </button>
       )}
-      <button type="button" className="np-button np-text" onClick={onCancel}>
+      <button type="button" className="str-button str-text" onClick={onCancel}>
         {m.cancel}
       </button>
       {poweredBy && (

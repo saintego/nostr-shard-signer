@@ -14,9 +14,9 @@ export function SiteName({ origin }: { readonly origin: string }) {
   } catch (_) {}
   return (
     <div className="site-name">
-      <p className="np-hint">{m.asksPrefix}</p>
+      <p className="str-hint">{m.asksPrefix}</p>
       <p className="site-name-host">{host}</p>
-      {host !== origin && <p className="np-hint site-name-origin">{origin}</p>}
+      {host !== origin && <p className="str-hint site-name-origin">{origin}</p>}
     </div>
   );
 }

@@ -26,16 +26,16 @@ export function RestoreIdentities({ root, identities, onExported }: Props) {
   const m = useMessages(restoreMessages);
   return (
     <section className="restore-section">
-      <h2 className="np-title">{m.identitiesTitle}</h2>
-      <p className="np-message np-warning">{m.evolustrWarning}</p>
+      <h2 className="str-title">{m.identitiesTitle}</h2>
+      <p className="str-message str-warning">{m.evolustrWarning}</p>
       <ul className="welcome-list restore-list">
         {identities.map((i, n) => (
-          <li key={i.pubkey} className="np-list-item welcome-item">
+          <li key={i.pubkey} className="str-list-item welcome-item">
             <span className="welcome-identity">
               <strong>{i.label ?? format(m.unnamed, { n: String((i.index ?? n) + 1) })}</strong>
-              <span className="np-hint welcome-npub">{npubEncode(i.pubkey)}</span>
+              <span className="str-hint welcome-npub">{npubEncode(i.pubkey)}</span>
               {i.sites.length > 0 && (
-                <span className="np-hint">
+                <span className="str-hint">
                   {format(m.usedOn, { sites: i.sites.map(host).join(', ') })}
                 </span>
               )}
@@ -76,7 +76,7 @@ function ExportKey({
     return (
       <button
         type="button"
-        className="np-button np-outlined np-small"
+        className="str-button str-outlined str-small"
         onClick={() => setOpen(true)}
       >
         {m.exportKey}
@@ -88,20 +88,20 @@ function ExportKey({
         <code className="backup-key">{key}</code>
         <button
           type="button"
-          className="np-button np-outlined np-small"
+          className="str-button str-outlined str-small"
           onClick={() => void navigator.clipboard.writeText(key).then(() => setCopied(true))}
         >
           {copied ? m.copied : m.copy}
         </button>
-        <p className="np-hint">{m.exportHint}</p>
+        <p className="str-hint">{m.exportHint}</p>
       </>
     );
   return (
     <>
-      <label className="np-field">
-        <span className="np-label">{m.exportPassword}</span>
+      <label className="str-field">
+        <span className="str-label">{m.exportPassword}</span>
         <input
-          className="np-input"
+          className="str-input"
           type="password"
           autoComplete="new-password"
           value={password}
@@ -110,13 +110,17 @@ function ExportKey({
       </label>
       <button
         type="button"
-        className="np-button np-filled np-small"
+        className="str-button str-filled str-small"
         disabled={password.length < 8}
         onClick={() => void show(true)}
       >
         {m.show}
       </button>
-      <button type="button" className="np-button np-text np-small" onClick={() => void show(false)}>
+      <button
+        type="button"
+        className="str-button str-text str-small"
+        onClick={() => void show(false)}
+      >
         {m.showPlain}
       </button>
     </>

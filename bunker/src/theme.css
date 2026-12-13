@@ -1,11 +1,11 @@
-/* The signer's brand on the shared tokens (@nostr-post/ui): its purple as the
+/* The signer's brand on the shared tokens (@stufftr/ui): its purple as the
    primary color, light and dark. Pages can't change these (AGENTS.md, Styling). */
-@layer np.tokens {
+@layer str.tokens {
   :root {
-    --np-color-primary: #7c3aed;
+    --str-color-primary: #7c3aed;
   }
   .dark {
-    --np-color-primary: #c4b5fd;
+    --str-color-primary: #c4b5fd;
   }
 }
 
@@ -19,27 +19,27 @@
 /* Form fields and buttons without colours of their own (#168). The widget
    keeps color-scheme normal, so the browser would draw them light (white
    fields) also in the dark theme. In the lowest layer: any style of their own
-   (np-input, np-button, a component's) wins. */
+   (str-input, str-button, a component's) wins. */
 @layer reset {
   /* Text without a colour of its own (the npub on the Keys tab): the theme's,
      not the browser's black. */
   body {
-    color: var(--np-color-on-surface);
+    color: var(--str-color-on-surface);
   }
   :root.in-frame
     :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) {
-    background-color: var(--np-color-surface-container-lowest);
-    color: var(--np-color-on-surface);
+    background-color: var(--str-color-surface-container-lowest);
+    color: var(--str-color-on-surface);
   }
   :root.in-frame :where(input, textarea, select):disabled {
-    background-color: var(--np-color-surface-container);
-    color: var(--np-color-on-surface-variant);
+    background-color: var(--str-color-surface-container);
+    color: var(--str-color-on-surface-variant);
   }
   :root.in-frame :where(input, textarea)::placeholder {
-    color: var(--np-color-outline);
+    color: var(--str-color-outline);
   }
   :root.in-frame.dark :where(button) {
-    background-color: var(--np-color-surface-container-high);
-    color: var(--np-color-on-surface);
+    background-color: var(--str-color-surface-container-high);
+    color: var(--str-color-on-surface);
   }
 }

@@ -6,7 +6,7 @@ import './LoadingOverlay.css';
  */
 export function LoadingOverlay({ onCard = false }: { onCard?: boolean }) {
   return (
-    <div id="loading-overlay" className={onCard ? 'loading-on-card np-card' : undefined}>
+    <div id="loading-overlay" className={onCard ? 'loading-on-card str-card' : undefined}>
       <div className="spinner" />
     </div>
   );

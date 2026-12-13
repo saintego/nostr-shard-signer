@@ -2,24 +2,24 @@
 .grants-setting .grant-group {
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-1);
-  padding-top: var(--np-space-2);
+  gap: var(--str-space-1);
+  padding-top: var(--str-space-2);
 }
 .grants-setting h5 {
   margin: 0;
-  font-size: var(--np-text-md);
+  font-size: var(--str-text-md);
   font-weight: 600;
 }
 .grant-choice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
 }
 .grant-level {
   min-width: 7em;
-  font-size: var(--np-text-sm);
-  color: var(--np-color-on-surface-variant);
+  font-size: var(--str-text-sm);
+  color: var(--str-color-on-surface-variant);
   overflow-wrap: anywhere;
 }
 .grant-name,
@@ -27,7 +27,7 @@
   flex: 1 1 8em;
 }
 .grant-part {
-  padding-left: var(--np-space-3);
+  padding-left: var(--str-space-3);
 }
 .grant-unpack {
   align-self: flex-start;

@@ -29,12 +29,12 @@ export function KeysTab({
   const m = useMessages(profileModalMessages);
   return (
     <div className="tab-content">
-      <div className="np-message np-warning">
+      <div className="str-message str-warning">
         ⚠️&ensp;
         <BoldText text={shared ? m.keyWarningShared : m.keyWarningApp} />
       </div>
       {shared && (
-        <p className="np-hint">
+        <p className="str-hint">
           {m.sharedKey}
           {SUPPORT_URL && (
             <>
@@ -49,15 +49,15 @@ export function KeysTab({
       <NpubField npub={keyInfo.npubStr} />
 
       {keyInWindow ? (
-        <p className="np-hint">{m.keyInWindow}</p>
+        <p className="str-hint">{m.keyInWindow}</p>
       ) : (
-        <div className="np-field">
-          <span className="np-label">{m.nsec}</span>
+        <div className="str-field">
+          <span className="str-label">{m.nsec}</span>
           <div className="key-row">
             <code className="key-display">{nsecVisible ? keyInfo.nsecStr : '•'.repeat(32)}</code>
             <button
               type="button"
-              className="np-icon-button"
+              className="str-icon-button"
               onClick={() => onNsecVisible(!nsecVisible)}
               aria-label={nsecVisible ? m.hide : m.reveal}
             >
@@ -69,7 +69,7 @@ export function KeysTab({
       )}
 
       <div className="modal-actions">
-        <button type="button" className="np-button np-outlined" onClick={onExportKey}>
+        <button type="button" className="str-button str-outlined" onClick={onExportKey}>
           {m.exportKey}
         </button>
       </div>

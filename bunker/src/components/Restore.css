@@ -1,11 +1,11 @@
-/* RestoreView: layout only; the look comes from the np-* primitives. */
+/* RestoreView: layout only; the look comes from the str-* primitives. */
 .restore-page {
   max-width: 36rem;
 }
 .restore-section {
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-3);
+  gap: var(--str-space-3);
 }
 .restore-list {
   max-height: none;
@@ -14,7 +14,7 @@
 .publish-items {
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
   margin: 0;
   padding: 0;
   list-style: none;

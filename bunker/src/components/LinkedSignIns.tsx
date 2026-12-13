@@ -24,10 +24,10 @@ export function LinkedSignIns({ account, busy, onLink, onUnlink, choices }: Prop
   const used = new Set([account.primary?.provider, ...live.map((l) => l.provider)]);
   return (
     <section className="welcome-back">
-      <h3 className="np-label">{m.signInsTitle}</h3>
+      <h3 className="str-label">{m.signInsTitle}</h3>
       <ul className="welcome-list">
         {account.primary && (
-          <li className="np-list-item">
+          <li className="str-list-item">
             {format(m.primaryRow, {
               provider: providerName(account.primary.provider, m),
               masked: account.primary.masked,
@@ -35,7 +35,7 @@ export function LinkedSignIns({ account, busy, onLink, onUnlink, choices }: Prop
           </li>
         )}
         {live.map((l) => (
-          <li key={l.pointerPubkey} className="np-list-item welcome-item">
+          <li key={l.pointerPubkey} className="str-list-item welcome-item">
             <span>
               {format(m.linkedRow, {
                 provider: providerName(l.provider, m),
@@ -43,7 +43,7 @@ export function LinkedSignIns({ account, busy, onLink, onUnlink, choices }: Prop
                 date: day(l.linkedAt),
               })}
               {l.scope !== 'full' && (
-                <span className="np-hint">
+                <span className="str-hint">
                   {' '}
                   · {format(m.restrictedRow, { n: String(l.scope.length) })}
                 </span>
@@ -51,7 +51,7 @@ export function LinkedSignIns({ account, busy, onLink, onUnlink, choices }: Prop
             </span>
             <button
               type="button"
-              className="np-button np-outlined np-danger"
+              className="str-button str-outlined str-danger"
               disabled={busy}
               onClick={() => onUnlink(l.pointerPubkey)}
             >
@@ -60,7 +60,7 @@ export function LinkedSignIns({ account, busy, onLink, onUnlink, choices }: Prop
           </li>
         ))}
       </ul>
-      {live.length > 0 && <p className="np-hint">{m.unlinkHint}</p>}
+      {live.length > 0 && <p className="str-hint">{m.unlinkHint}</p>}
       {account.primary &&
         choices
           .filter((p) => !used.has(p))
@@ -68,7 +68,7 @@ export function LinkedSignIns({ account, busy, onLink, onUnlink, choices }: Prop
             <button
               key={p}
               type="button"
-              className="np-button np-tonal"
+              className="str-button str-tonal"
               disabled={busy}
               onClick={() => onLink(p)}
             >

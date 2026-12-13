@@ -154,15 +154,15 @@ export function WelcomeBackView({
     const others = account.list.filter((i) => !paired.some((p) => p.pubkey === i.pubkey));
     return (
       <section className="welcome-back">
-        <h2 className="np-title">{format(m.manageTitle, { site: host })}</h2>
+        <h2 className="str-title">{format(m.manageTitle, { site: host })}</h2>
         <ul className="welcome-list">
           {paired.map((i, n) => (
-            <li key={i.pubkey} className="np-list-item welcome-item">
+            <li key={i.pubkey} className="str-list-item welcome-item">
               <IdentityText identity={i} name={nameOf(i, n)} />
               {sitesButton(i)}
               <button
                 type="button"
-                className="np-button np-outlined np-danger"
+                className="str-button str-outlined str-danger"
                 disabled={busy}
                 onClick={() => void run(() => account.unpair(i.pubkey))}
               >
@@ -171,23 +171,23 @@ export function WelcomeBackView({
             </li>
           ))}
         </ul>
-        <p className="np-hint">
+        <p className="str-hint">
           {format(paired.length ? m.unpairHint : m.noneLeft, { site: host })}
         </p>
         {initialMode === 'manage' && (
-          <p className="np-hint">{format(m.applyHint, { site: host })}</p>
+          <p className="str-hint">{format(m.applyHint, { site: host })}</p>
         )}
         {others.length > 0 && (
           <>
-            <h3 className="np-label">{m.others}</h3>
+            <h3 className="str-label">{m.others}</h3>
             <ul className="welcome-list">
               {others.map((i) => (
-                <li key={i.pubkey} className="np-list-item welcome-item">
+                <li key={i.pubkey} className="str-list-item welcome-item">
                   <IdentityText identity={i} name={nameOf(i, account.list.indexOf(i))} />
                   {sitesButton(i)}
                   <button
                     type="button"
-                    className="np-button np-outlined"
+                    className="str-button str-outlined"
                     disabled={busy}
                     onClick={() => void run(() => account.pair(i.pubkey))}
                   >
@@ -200,7 +200,7 @@ export function WelcomeBackView({
         )}
         <button
           type="button"
-          className="np-button np-outlined"
+          className="str-button str-outlined"
           disabled={busy}
           onClick={() => setMode('create')}
         >
@@ -208,7 +208,7 @@ export function WelcomeBackView({
         </button>
         <button
           type="button"
-          className="np-button np-filled"
+          className="str-button str-filled"
           disabled={busy}
           onClick={() => {
             // Back to the main page (#225): Back up, Create, and, when opened for
@@ -232,32 +232,34 @@ export function WelcomeBackView({
 
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{m.title}</h2>
+      <h2 className="str-title">{m.title}</h2>
       <p>{format(m.choose, { site: host })}</p>
       {account.listRestored && (
-        <p className="np-message np-info">{format(m.listRestored, { restore: restoreAddress })}</p>
+        <p className="str-message str-info">
+          {format(m.listRestored, { restore: restoreAddress })}
+        </p>
       )}
       {account.complete && account.listMissing && (
-        <p className="np-message np-warning">
+        <p className="str-message str-warning">
           {format(m.listMissing, { restore: restoreAddress })}
         </p>
       )}
-      {!account.complete && <p className="np-message np-warning">{m.incomplete}</p>}
+      {!account.complete && <p className="str-message str-warning">{m.incomplete}</p>}
       <LinkNotices account={account} createdWith={createdWith} />
       {account.markerStatus === 'not-yours' && (
-        <p className="np-message np-warning">{m.noteNotYours}</p>
+        <p className="str-message str-warning">{m.noteNotYours}</p>
       )}
       {account.markerStatus === 'unpaired' && (
-        <p className="np-message np-info">{format(m.noteUnpaired, { site: host })}</p>
+        <p className="str-message str-info">{format(m.noteUnpaired, { site: host })}</p>
       )}
       <ul className="welcome-list">
         {account.list.map((i, n) => (
-          <li key={i.pubkey} className="np-list-item welcome-item">
+          <li key={i.pubkey} className="str-list-item welcome-item">
             <IdentityText identity={i} name={nameOf(i, n)} />
             {sitesButton(i)}
             <button
               type="button"
-              className={`np-button ${isPaired(i) ? 'np-filled' : 'np-outlined'}`}
+              className={`str-button ${isPaired(i) ? 'str-filled' : 'str-outlined'}`}
               disabled={busy}
               onClick={() =>
                 void run(async () => {
@@ -275,7 +277,7 @@ export function WelcomeBackView({
         {initialMode === 'manage' && (
           <button
             type="button"
-            className="np-button np-filled"
+            className="str-button str-filled"
             disabled={busy}
             onClick={backToSite}
           >
@@ -284,7 +286,7 @@ export function WelcomeBackView({
         )}
         <button
           type="button"
-          className="np-button np-tonal"
+          className="str-button str-tonal"
           disabled={busy}
           onClick={() => setMode('create')}
         >
@@ -292,7 +294,7 @@ export function WelcomeBackView({
         </button>
         <button
           type="button"
-          className="np-button np-text"
+          className="str-button str-text"
           disabled={busy}
           onClick={() => setMode('backup')}
         >
@@ -301,7 +303,7 @@ export function WelcomeBackView({
         {account.paired.length > 0 && (
           <button
             type="button"
-            className="np-button np-text"
+            className="str-button str-text"
             disabled={busy}
             onClick={() => setMode('manage')}
           >
@@ -325,7 +327,7 @@ function SitesButton({ identity, busy, onClick }: SitesButtonProps) {
   return (
     <button
       type="button"
-      className="np-button np-text np-small welcome-sites"
+      className="str-button str-text str-small welcome-sites"
       disabled={busy}
       onClick={onClick}
     >
@@ -340,12 +342,14 @@ function IdentityText({ identity, name }: { identity: ListedIdentity; name: stri
   return (
     <span className="welcome-identity">
       <strong>{name}</strong>
-      <span className="np-hint welcome-npub">{shortNpub(identity.pubkey)}</span>
+      <span className="str-hint welcome-npub">{shortNpub(identity.pubkey)}</span>
       {identity.createdOn && (
-        <span className="np-hint">{format(m.createdOn, { site: hostOf(identity.createdOn) })}</span>
+        <span className="str-hint">
+          {format(m.createdOn, { site: hostOf(identity.createdOn) })}
+        </span>
       )}
-      <span className="np-hint">{sites ? format(m.pairedWith, { sites }) : m.notPaired}</span>
-      {identity.usedElsewhere && <span className="np-hint np-warning">{m.usedElsewhere}</span>}
+      <span className="str-hint">{sites ? format(m.pairedWith, { sites }) : m.notPaired}</span>
+      {identity.usedElsewhere && <span className="str-hint str-warning">{m.usedElsewhere}</span>}
     </span>
   );
 }
@@ -365,19 +369,19 @@ function CreateIdentity({ signInProfile, busy, onBack, onCreate }: CreateProps) 
   const [useProfile, setUseProfile] = useState(false);
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{m.createTitle}</h2>
-      <p className="np-hint">{m.createExplain}</p>
-      <label className="np-field">
-        <span className="np-label">{m.labelField}</span>
+      <h2 className="str-title">{m.createTitle}</h2>
+      <p className="str-hint">{m.createExplain}</p>
+      <label className="str-field">
+        <span className="str-label">{m.labelField}</span>
         <input
-          className="np-input"
+          className="str-input"
           value={label}
           maxLength={100}
           onChange={(e) => setLabel(e.target.value)}
         />
       </label>
       {signInProfile && (signInProfile.name || signInProfile.picture) && (
-        <label className="np-checkbox welcome-profile">
+        <label className="str-checkbox welcome-profile">
           <input
             type="checkbox"
             checked={useProfile}
@@ -385,14 +389,14 @@ function CreateIdentity({ signInProfile, busy, onBack, onCreate }: CreateProps) 
           />
           <span>
             {m.useGoogleProfile}
-            <span className="np-hint">{m.useGoogleProfileHint}</span>
+            <span className="str-hint">{m.useGoogleProfileHint}</span>
           </span>
         </label>
       )}
       <div className="welcome-actions">
         <button
           type="button"
-          className="np-button np-filled"
+          className="str-button str-filled"
           disabled={busy}
           onClick={() =>
             onCreate(label.trim() || null, useProfile && signInProfile ? signInProfile : undefined)
@@ -400,7 +404,7 @@ function CreateIdentity({ signInProfile, busy, onBack, onCreate }: CreateProps) 
         >
           {m.createConfirm}
         </button>
-        <button type="button" className="np-button np-text" disabled={busy} onClick={onBack}>
+        <button type="button" className="str-button str-text" disabled={busy} onClick={onBack}>
           {m.back}
         </button>
       </div>

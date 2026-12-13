@@ -10,7 +10,7 @@ const signer = (page) => page.frameLocator('#nostr-signer-iframe');
 // to review the question in a popup.
 const approve = (page) =>
   signer(page)
-    .locator('#view-confirm .np-filled')
+    .locator('#view-confirm .str-filled')
     .first()
     .or(signer(page).locator('#review-request'));
 

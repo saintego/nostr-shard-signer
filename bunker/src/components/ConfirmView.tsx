@@ -67,15 +67,15 @@ export function ConfirmView({
   const stop = stopAsking && target && onStopAsking;
   return (
     <div id="view-confirm" className="view active">
-      <p className="np-hint">{format(m.asks, { site })}</p>
-      {target && <span className="np-chip confirm-group">{groupName(target, gm)}</span>}
+      <p className="str-hint">{format(m.asks, { site })}</p>
+      {target && <span className="str-chip confirm-group">{groupName(target, gm)}</span>}
       <h3>{title}</h3>
       {summary && <p className="confirm-summary">{summary}</p>}
-      {warning && <p className="np-message np-warning">⚠️&ensp;{warning}</p>}
-      {why && why !== warning && <p className="np-message np-warning">{why}</p>}
+      {warning && <p className="str-message str-warning">⚠️&ensp;{warning}</p>}
+      {why && why !== warning && <p className="str-message str-warning">{why}</p>}
       <RequestDetails method={method} params={params} />
       {remember && (
-        <label className="np-checkbox">
+        <label className="str-checkbox">
           <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} />
           {remember.what === 'chats'
             ? m.chatRemember
@@ -84,15 +84,15 @@ export function ConfirmView({
       )}
       <div className="confirm-actions">
         {stop && (
-          <button type="button" className="np-button np-filled" onClick={onStopAsking}>
+          <button type="button" className="str-button str-filled" onClick={onStopAsking}>
             {gm.stop}
           </button>
         )}
-        <button type="button" className="np-button np-outlined" onClick={onReject}>
+        <button type="button" className="str-button str-outlined" onClick={onReject}>
           {m.reject}
         </button>
         <GuardedButton
-          className={`np-button ${stop ? 'np-outlined' : 'np-filled'}`}
+          className={`str-button ${stop ? 'str-outlined' : 'str-filled'}`}
           onClick={() => onApprove(!!remember && always)}
         >
           {m.approve}
@@ -100,7 +100,7 @@ export function ConfirmView({
       </div>
       <AllowAll confirmation={confirmation} onAllowGroup={onAllowGroup} />
       {waiting > 0 && (
-        <p className="np-hint confirm-waiting">
+        <p className="str-hint confirm-waiting">
           {waiting === 1 ? m.waitingOne : format(m.waitingMany, { count: String(waiting) })}
         </p>
       )}
@@ -119,7 +119,7 @@ function AllowAll({
   const gm = useMessages(groupMessages);
   if (!onAllowGroup || !offersAllowAll(confirmation)) return null;
   return (
-    <GuardedButton className="np-button np-text confirm-allow-all" onClick={onAllowGroup}>
+    <GuardedButton className="str-button str-text confirm-allow-all" onClick={onAllowGroup}>
       {format(gm.allowAll, { group: groupName(confirmation.target, gm) })}
     </GuardedButton>
   );

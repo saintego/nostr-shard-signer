@@ -5,12 +5,12 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--np-space-3);
+  gap: var(--str-space-3);
 }
 .group-batch-summary {
-  margin: var(--np-space-1) 0 0;
-  font-size: var(--np-text-sm);
-  color: var(--np-color-on-surface-variant);
+  margin: var(--str-space-1) 0 0;
+  font-size: var(--str-text-sm);
+  color: var(--str-color-on-surface-variant);
 }
 /* Each row: its name, and Allow or Deny (#297). */
 .group-batch-choose {
@@ -18,6 +18,6 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--np-space-2);
+  gap: var(--str-space-2);
   font-weight: 600;
 }

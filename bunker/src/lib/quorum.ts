@@ -1,5 +1,5 @@
-// The quorum rule for relay reads (#111, #139, #153), the same as nostr-post's
-// `@nostr-post/local` (packages/local/src/relays/quorum.ts), which was ported
+// The quorum rule for relay reads (#111, #139, #153), the same as the stufftr
+// kit's `@stufftr/local` (packages/local/src/relays/quorum.ts), which was ported
 // from here: keep the names, signatures and behaviour identical. Once that
 // package is on npm, this file becomes a re-export of it (TODO(#175)); each
 // project keeps its own relay connection (queryOne: nostr-tools here).

@@ -19,20 +19,20 @@ export function RestrictedView({ envelope, site, busy, onUse }: Props) {
   const provider = providerName(envelope.primary.provider, m);
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{m.restrictedTitle}</h2>
-      <p className="np-hint">
+      <h2 className="str-title">{m.restrictedTitle}</h2>
+      <p className="str-hint">
         {format(m.restrictedExplain, { provider, masked: envelope.primary.masked })}
       </p>
       <ul className="welcome-list">
         {envelope.identities.map((i) => (
-          <li key={i.pubkey} className="np-list-item welcome-item">
+          <li key={i.pubkey} className="str-list-item welcome-item">
             <span className="welcome-identity">
               {i.label && <strong>{i.label}</strong>}
-              <span className="np-hint welcome-npub">{npubEncode(i.pubkey)}</span>
+              <span className="str-hint welcome-npub">{npubEncode(i.pubkey)}</span>
             </span>
             <button
               type="button"
-              className="np-button np-filled"
+              className="str-button str-filled"
               disabled={busy}
               onClick={() => onUse(i.pubkey)}
             >

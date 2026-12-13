@@ -75,18 +75,20 @@ export function PublishAgain({ events, createdAt }: { events: BackupEvents; crea
 
   return (
     <section className="restore-section">
-      <h2 className="np-title">{m.publishTitle}</h2>
+      <h2 className="str-title">{m.publishTitle}</h2>
       <p>{m.publishExplain}</p>
       {!fresh && events.pointers.length > 0 && (
-        <p className="np-message np-warning">{format(m.publishOldLinks, { days: String(days) })}</p>
+        <p className="str-message str-warning">
+          {format(m.publishOldLinks, { days: String(days) })}
+        </p>
       )}
       {states === null ? (
-        <p className="np-message np-info">{m.publishChecking}</p>
+        <p className="str-message str-info">{m.publishChecking}</p>
       ) : (
         <ul className="publish-items">
           {items.map((item, i) => (
             <li key={item.event.id}>
-              <label className="np-checkbox">
+              <label className="str-checkbox">
                 <input
                   type="checkbox"
                   checked={ticked[i] ?? false}
@@ -105,15 +107,15 @@ export function PublishAgain({ events, createdAt }: { events: BackupEvents; crea
           ))}
         </ul>
       )}
-      {states !== null && <p className="np-message np-info">{m.publishOldNote}</p>}
+      {states !== null && <p className="str-message str-info">{m.publishOldNote}</p>}
       {typeof sent === 'object' ? (
-        <p className="np-message np-success">
+        <p className="str-message str-success">
           {format(m.published, { ok: String(sent.ok), count: String(sent.count) })}
         </p>
       ) : (
         <button
           type="button"
-          className="np-button np-tonal"
+          className="str-button str-tonal"
           disabled={sent === 'sending' || chosen.length === 0}
           onClick={() => void send()}
         >

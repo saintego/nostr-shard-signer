@@ -82,22 +82,22 @@ export function BackupView({ account, restoreAddress, onDone, onCancel }: Props)
   const done = wroteDown || fileSaved;
   return (
     <section className="welcome-back">
-      <h2 className="np-title">{m.title}</h2>
-      <p className="np-hint">{m.explain}</p>
+      <h2 className="str-title">{m.title}</h2>
+      <p className="str-hint">{m.explain}</p>
 
-      <h3 className="np-label">{m.masterTitle}</h3>
+      <h3 className="str-label">{m.masterTitle}</h3>
       {key ? (
         <>
           <code className="backup-key">{key.text}</code>
           <button
             type="button"
-            className="np-button np-outlined np-small"
+            className="str-button str-outlined str-small"
             onClick={() => void navigator.clipboard.writeText(key.text).then(() => setCopied(true))}
           >
             {copied ? m.copied : m.copy}
           </button>
-          <p className="np-message np-warning">{format(m.label, { restore: restoreAddress })}</p>
-          <label className="np-checkbox welcome-profile">
+          <p className="str-message str-warning">{format(m.label, { restore: restoreAddress })}</p>
+          <label className="str-checkbox welcome-profile">
             <input
               type="checkbox"
               checked={wroteDown}
@@ -108,65 +108,65 @@ export function BackupView({ account, restoreAddress, onDone, onCancel }: Props)
         </>
       ) : (
         <>
-          <label className="np-field">
-            <span className="np-label">{m.password}</span>
+          <label className="str-field">
+            <span className="str-label">{m.password}</span>
             <input
-              className="np-input"
+              className="str-input"
               type="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
-          <label className="np-field">
-            <span className="np-label">{m.repeat}</span>
+          <label className="str-field">
+            <span className="str-label">{m.repeat}</span>
             <input
-              className="np-input"
+              className="str-input"
               type="password"
               autoComplete="new-password"
               value={repeat}
               onChange={(e) => setRepeat(e.target.value)}
             />
           </label>
-          {error && <p className="np-message np-error">{error}</p>}
+          {error && <p className="str-message str-error">{error}</p>}
           <button
             type="button"
-            className="np-button np-filled"
+            className="str-button str-filled"
             disabled={password.length < MIN_PASSWORD}
             onClick={() => show(true)}
           >
             {m.show}
           </button>
-          <button type="button" className="np-button np-text" onClick={() => show(false)}>
+          <button type="button" className="str-button str-text" onClick={() => show(false)}>
             {m.showPlain}
           </button>
-          <p className="np-hint">{m.plainWarning}</p>
+          <p className="str-hint">{m.plainWarning}</p>
         </>
       )}
 
-      <h3 className="np-label">{m.fileTitle}</h3>
-      <p className="np-hint">{m.fileExplain}</p>
-      <button type="button" className="np-button np-tonal" onClick={() => void download()}>
+      <h3 className="str-label">{m.fileTitle}</h3>
+      <p className="str-hint">{m.fileExplain}</p>
+      <button type="button" className="str-button str-tonal" onClick={() => void download()}>
         {m.download}
       </button>
       {canShare && (
-        <button type="button" className="np-button np-text" onClick={() => void share()}>
+        <button type="button" className="str-button str-text" onClick={() => void share()}>
           {m.share}
         </button>
       )}
-      <p className="np-hint">{m.sameAccount}</p>
-      {fileSaved && <p className="np-message np-success">{m.saved}</p>}
+      <p className="str-hint">{m.sameAccount}</p>
+      {fileSaved && <p className="str-message str-success">{m.saved}</p>}
 
       <div className="welcome-actions">
         <button
           type="button"
-          className="np-button np-filled"
+          className="str-button str-filled"
           disabled={!done}
           onClick={() => onDone(key?.method ?? 'ncryptsec')}
         >
           {m.done}
         </button>
-        <button type="button" className="np-button np-text" onClick={onCancel}>
+        <button type="button" className="str-button str-text" onClick={onCancel}>
           {m.later}
         </button>
       </div>

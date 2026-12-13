@@ -4,19 +4,19 @@
 #loading-overlay {
   position: fixed;
   inset: 8px 6px;
-  background: var(--np-color-primary);
+  background: var(--str-color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 9999;
-  border-radius: var(--np-radius-sm);
+  border-radius: var(--str-radius-sm);
 }
 .spinner {
   width: 22px;
   height: 22px;
-  border: 3px solid color-mix(in srgb, var(--np-color-on-primary) 35%, transparent);
-  border-top-color: var(--np-color-on-primary);
-  border-radius: var(--np-radius-full);
+  border: 3px solid color-mix(in srgb, var(--str-color-on-primary) 35%, transparent);
+  border-top-color: var(--str-color-on-primary);
+  border-radius: var(--str-radius-full);
   animation: spin 0.75s linear infinite;
 }
 @keyframes spin {

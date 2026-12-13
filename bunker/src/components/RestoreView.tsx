@@ -33,9 +33,9 @@ export function RestoreView() {
   const refusal = restoreRefusal(window);
   if (!refusal) return <RestorePage />;
   return (
-    <main className="global-popup np-app">
-      <h1 className="np-title">{m.title}</h1>
-      <p className="np-message np-error">{refusal === 'framed' ? m.framed : m.opened}</p>
+    <main className="global-popup str-app">
+      <h1 className="str-title">{m.title}</h1>
+      <p className="str-message str-error">{refusal === 'framed' ? m.framed : m.opened}</p>
     </main>
   );
 }
@@ -141,13 +141,15 @@ function RestorePage() {
   };
 
   return (
-    <main className="global-popup restore-page np-app">
-      <h1 className="np-title">{m.title}</h1>
+    <main className="global-popup restore-page str-app">
+      <h1 className="str-title">{m.title}</h1>
       <p>{m.intro}</p>
-      <p className="np-message np-info">{m.checkAddress}</p>
+      <p className="str-message str-info">{m.checkAddress}</p>
       {unlocked ? (
         <>
-          {unlocked.signerHeldRoot && <p className="np-message np-warning">{m.removeFromSigner}</p>}
+          {unlocked.signerHeldRoot && (
+            <p className="str-message str-warning">{m.removeFromSigner}</p>
+          )}
           {unlocked.fromFile && (
             <PutBack
               backup={unlocked.identities}
@@ -162,33 +164,33 @@ function RestorePage() {
           {unlocked.backup && (
             <PublishAgain events={unlocked.backup.events} createdAt={unlocked.backup.createdAt} />
           )}
-          <button type="button" className="np-button np-text" onClick={() => location.reload()}>
+          <button type="button" className="str-button str-text" onClick={() => location.reload()}>
             {m.startOver}
           </button>
         </>
       ) : (
         <>
           <section className="restore-section">
-            <h2 className="np-title">{m.fileTitle}</h2>
-            <label className="np-field">
-              <span className="np-label">{m.fileField}</span>
+            <h2 className="str-title">{m.fileTitle}</h2>
+            <label className="str-field">
+              <span className="str-label">{m.fileField}</span>
               <input
-                className="np-input"
+                className="str-input"
                 type="file"
                 accept="application/json,.json,text/plain,.txt"
                 onChange={(e) => void readFile(e.target.files?.[0])}
               />
             </label>
             {file && (
-              <p className="np-hint">{format(m.fileFor, { npub: npubEncode(file.rootPubkey) })}</p>
+              <p className="str-hint">{format(m.fileFor, { npub: npubEncode(file.rootPubkey) })}</p>
             )}
           </section>
           <section className="restore-section">
-            <h2 className="np-title">{m.keyTitle}</h2>
-            <label className="np-field">
-              <span className="np-label">{m.keyField}</span>
+            <h2 className="str-title">{m.keyTitle}</h2>
+            <label className="str-field">
+              <span className="str-label">{m.keyField}</span>
               <input
-                className="np-input"
+                className="str-input"
                 type="password"
                 autoComplete="off"
                 value={masterKey}
@@ -196,10 +198,10 @@ function RestorePage() {
               />
             </label>
             {needsPassword(masterKey) && (
-              <label className="np-field">
-                <span className="np-label">{m.password}</span>
+              <label className="str-field">
+                <span className="str-label">{m.password}</span>
                 <input
-                  className="np-input"
+                  className="str-input"
                   type="password"
                   autoComplete="off"
                   value={password}
@@ -209,7 +211,7 @@ function RestorePage() {
             )}
             <button
               type="button"
-              className="np-button np-filled"
+              className="str-button str-filled"
               disabled={busy || !masterKey}
               onClick={() => void openWithKey()}
             >
@@ -221,17 +223,17 @@ function RestorePage() {
               {extension() && (
                 <button
                   type="button"
-                  className="np-button np-tonal"
+                  className="str-button str-tonal"
                   disabled={busy}
                   onClick={() => void openWithExtension()}
                 >
                   {m.unlockExtension}
                 </button>
               )}
-              <label className="np-field">
-                <span className="np-label">{m.bunkerField}</span>
+              <label className="str-field">
+                <span className="str-label">{m.bunkerField}</span>
                 <input
-                  className="np-input"
+                  className="str-input"
                   value={bunker}
                   onChange={(e) => setBunker(e.target.value)}
                   placeholder="bunker://…"
@@ -239,7 +241,7 @@ function RestorePage() {
               </label>
               <button
                 type="button"
-                className="np-button np-outlined"
+                className="str-button str-outlined"
                 disabled={busy || !bunker}
                 onClick={() => void openWithBunker()}
               >
@@ -247,8 +249,8 @@ function RestorePage() {
               </button>
             </section>
           )}
-          {busy && <p className="np-loading">{m.working}</p>}
-          {error && <p className="np-message np-error">{error}</p>}
+          {busy && <p className="str-loading">{m.working}</p>}
+          {error && <p className="str-message str-error">{error}</p>}
         </>
       )}
     </main>
