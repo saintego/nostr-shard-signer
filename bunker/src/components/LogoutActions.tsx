@@ -1,9 +1,10 @@
 import { useMessages } from '../lib/useMessages';
 import { logoutActionsMessages } from './LogoutActionsMessages';
+import './LogoutActions.css';
 
 interface Props {
-  /** The layout of the place it sits in (the Account tab's sticky bar, the panel's actions). */
-  readonly className: string;
+  /** Extra layout class for where it sits (e.g. the Account tab's sticky bar). */
+  readonly className?: string;
   /** Logs out of the account in use. */
   readonly onLogout: () => void;
   /** Other logins are signed in on this site (#307): logs out of every one of them. */
@@ -19,9 +20,10 @@ interface Props {
  */
 export function LogoutActions({ className, onLogout, onLogoutAll, hint = true }: Props) {
   const m = useMessages(logoutActionsMessages);
+  const rootClass = className ? `logout-actions ${className}` : 'logout-actions';
   if (!onLogoutAll) {
     return (
-      <div className={className}>
+      <div className={rootClass}>
         <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
           {m.logOut}
         </button>
@@ -30,7 +32,7 @@ export function LogoutActions({ className, onLogout, onLogoutAll, hint = true }:
     );
   }
   return (
-    <div className={className}>
+    <div className={rootClass}>
       <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
         {m.logOutThis}
       </button>

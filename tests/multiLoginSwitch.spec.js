@@ -295,7 +295,16 @@ test.describe('Web3Auth alongside an external Nostr bunker', () => {
   }) => {
     const { signer, init } = await signInWithBunker({ context, page, pages });
     await openProfile(signer);
-    await signer.getByRole('button', { name: 'Log out of all accounts' }).click();
+    const logOutThis = signer.getByRole('button', { name: 'Log out of this account' });
+    const logOutAll = signer.getByRole('button', { name: 'Log out of all accounts' });
+    const [thisBox, allBox] = await Promise.all([
+      logOutThis.boundingBox(),
+      logOutAll.boundingBox(),
+    ]);
+    expect(thisBox).not.toBeNull();
+    expect(allBox).not.toBeNull();
+    expect(allBox.y).toBeGreaterThanOrEqual(thisBox.y + thisBox.height);
+    await logOutAll.click();
     await expect
       .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)))
       .toBeNull();

@@ -60,12 +60,7 @@ export function ExternalAccount({
       {identitySection}
       {evolustrSection}
       <OpenInTab onOpenTab={onOpenTab} />
-      <LogoutActions
-        className="modal-actions"
-        onLogout={onLogout}
-        onLogoutAll={onLogoutAll}
-        hint={false}
-      />
+      <LogoutActions onLogout={onLogout} onLogoutAll={onLogoutAll} hint={false} />
     </div>
   );
 }
