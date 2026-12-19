@@ -25,7 +25,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "serve": "^14.2.8"
   },
   "overrides": {
