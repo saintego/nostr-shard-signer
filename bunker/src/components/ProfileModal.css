@@ -3,6 +3,20 @@
   flex: 1;
   padding: var(--str-space-2) var(--str-space-1);
 }
+/* A phone's width: all the tabs show, More at the end too. */
+@media (max-width: 399px) {
+  .tab-bar {
+    gap: 0;
+  }
+  .tab-bar .str-tab {
+    padding-inline: 1px;
+    font-size: var(--str-text-sm);
+  }
+}
+/* The tabs and More, which isn't one, share the bar's row. */
+.tab-list {
+  display: contents;
+}
 .tab-content {
   display: flex;
   flex-direction: column;

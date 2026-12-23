@@ -1,4 +1,4 @@
-// "App settings" in the widget (#221): only when the page asked for it, in the
+// "More" in the widget (#221): only when the page asked for it, in the
 // signer's own words, and a click only tells the page to open its own settings.
 import {
   BUNKER,
@@ -42,7 +42,7 @@ test.describe('signed in with the signer', () => {
     await expect(container).toHaveCSS('width', '420px');
     const box = await container.boundingBox();
     await page.evaluate(record);
-    await signer.getByRole('button', { name: 'App settings' }).click();
+    await signer.getByRole('button', { name: 'More' }).click();
 
     await expect(container).toHaveCSS('width', '48px');
     const seen = await page.evaluate(() => {
@@ -57,11 +57,24 @@ test.describe('signed in with the signer', () => {
     ]);
   });
 
+  for (const width of [390, 320])
+    test(`every tab and More fit at ${width}px`, async ({ context, page, pages }) => {
+      const signer = await signInShared({ context, page, pages }, userKey, { appSettings: true });
+      await page.setViewportSize({ width, height: 640 });
+      await signer.getByRole('button', { name: openProfile }).click();
+      await expect(signer.getByRole('button', { name: 'More' })).toBeVisible();
+      await expect
+        .poll(() => signer.locator('.tab-bar').evaluate((el) => el.scrollWidth - el.clientWidth))
+        .toBeLessThanOrEqual(0);
+      const shot = await page.locator('#nostr-signer-container').screenshot();
+      await test.info().attach(`tabs-${width}`, { body: shot, contentType: 'image/png' });
+    });
+
   test('without the option there is no button', async ({ context, page, pages }) => {
     const signer = await signInShared({ context, page, pages }, userKey);
     await signer.getByRole('button', { name: openProfile }).click();
     await expect(signer.getByRole('tab', { name: 'Settings' })).toBeVisible();
-    await expect(signer.getByRole('button', { name: 'App settings' })).toHaveCount(0);
+    await expect(signer.getByRole('button', { name: 'More' })).toHaveCount(0);
   });
 });
 
@@ -81,7 +94,7 @@ test.describe('signed in with an extension', () => {
     const signer = page.frameLocator('#nostr-signer-iframe');
     await signer.getByRole('button', { name: openProfile }).click();
     await page.evaluate(record);
-    await signer.getByRole('button', { name: 'App settings' }).click();
+    await signer.getByRole('button', { name: 'More' }).click();
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { opened: unknown[] }).opened.length))
       .toBe(1);

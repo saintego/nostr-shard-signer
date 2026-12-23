@@ -37,7 +37,7 @@ export async function main(): Promise<void> {
   const wrapKey: string = await window.nostr.evolustr.getWrapKey();
   console.log(caps.appId, caps.ready, wrapKey);
 
-  // The widget's "App settings" button (#221).
+  // The widget's "More" button (#221).
   window.addEventListener('nostr-bridge:app-settings', (e) => {
     const top: number = e.detail.top;
     console.log(top);

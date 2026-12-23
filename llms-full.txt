@@ -156,7 +156,7 @@ Attributes map to the `init()` options: `data-client-id`, `data-nostr-only`, `da
 | `locale`        | string                              | the browser's language                               | Language code for the widget (`"es"`, `"pt-BR"`). Used only if the signer has that language, else the browser's, else English. Pages can't supply or change the signer's text. |
 | `theme`         | `"auto"` \| `"light"` \| `"dark"`     | `"auto"`                                             | The widget light or dark. `"auto"` follows the system setting. Change it later with `NostrBridge.setTheme()` (a page with its own dark-mode toggle). The signer's windows follow the system. Pages can't pass colours. |
 | `permissions`   | string[] \| string                  | none                                                 | Permission groups the app needs (#286): `"posting"`, `"lists"`, `"chats"`, `"marmot"`, `"sync"`, `"profile"`, `"uploads"`, or NIP-46 permissions (`"sign_event:13"`, `"nip44_decrypt"`). The unset ones are asked on the same screen as the first group question, so a restore asks once. The user can untick any. Ignored by extensions and bunkers. |
-| `appSettings`   | boolean                             | `false`                                              | `true`: an "App settings" button in the widget's profile panel that opens the page's own settings (see below) |
+| `appSettings`   | boolean                             | `false`                                              | `true`: "More" next to the tabs of the widget's profile panel opens the page's own settings (see below) |
 | `signInUi`      | `"panel"` \| `"buttons"`           | `"panel"`                                            | Shared sign-in: Web3Auth's own panel in the widget (every provider the project offers, wallets hidden, Web3Auth's languages) or the signer's own Google, Apple, Facebook and X buttons in the sign-in window (the signer's languages and design) |
 
 Rejects if `bunkerOrigin` is not a valid URL (a corrected call may then retry). Later calls return the first call's promise and ignore their config. On load it:
@@ -165,9 +165,9 @@ Rejects if `bunkerOrigin` is not a valid URL (a corrected call may then retry). 
 3. Replaces `window.nostr` with its own object, and injects the signer iframe (the Sign in button / avatar widget).
 4. Restores a session from a previous visit if there is one.
 
-### App settings button
+### App settings ("More")
 
-With `appSettings: true`, clicking *App settings* in the widget closes it and fires a `CustomEvent` on window; the page shows its own settings panel there:
+With `appSettings: true`, clicking *More* in the widget closes it and fires a `CustomEvent` on window; the page shows its own settings panel there:
 
 ```js
 window.addEventListener("nostr-bridge:app-settings", (e) => {

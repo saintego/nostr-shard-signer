@@ -41,7 +41,7 @@
     <button type="button" id="logout" hidden>Sign out</button>
     <textarea id="note" rows="3" cols="40">Hello Nostr!</textarea>
     <button type="button" id="publish" disabled>Publish note</button>
-    <!-- Optional: the page's own settings, also opened by "App settings" in the widget (#221). -->
+    <!-- Optional: the page's own settings, also opened by "More" in the widget (#221). -->
     <button type="button" popovertarget="settings">App settings</button>
     <div id="settings" popover>
       <h2>App settings</h2>
@@ -86,7 +86,7 @@ wss://nos.lol</textarea>
       loginBtn.addEventListener("click", () => NostrBridge.login());
       logoutBtn.addEventListener("click", () => NostrBridge.logout());
 
-      // "App settings" in the widget: this page's settings, in the widget's place.
+      // "More" in the widget: this page's settings, in the widget's place.
       window.addEventListener("nostr-bridge:app-settings", (e) => {
         const { left, top, width, height } = e.detail;
         const panel = document.getElementById("settings");

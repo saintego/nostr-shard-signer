@@ -44,7 +44,7 @@
  *       locale:         "es",                         // the widget's language, if the signer has it
  *       signInUi:       "panel",                      // shared sign-in: "panel" (Web3Auth's, in the widget) | "buttons" (the signer's own, in its window)
  *       permissions:    ["chats", "sync"],            // permission groups the app needs, asked together once (also NIP-46 perms)
- *       appSettings:    false,                        // true: an "App settings" button in the widget, see below
+ *       appSettings:    false,                        // true: "More" in the widget opens your page's settings, see below
  *     });
  *   </script>
  *
@@ -574,7 +574,7 @@
       // The permission groups the app needs (#286): names only, the signer
       // checks them against its own groups and words the question itself.
       permissions: permissionsParam(config.permissions),
-      // An "App settings" button in the profile panel (#221), in the signer's words.
+      // "More" in the profile panel (#221), in the signer's words.
       appSettings: config.appSettings === true && '1',
     };
   }
@@ -1220,7 +1220,7 @@
     return found;
   }
 
-  // The user clicked "App settings" (#221). The page shows its own panel; the
+  // The user clicked "More" (#221). The page shows its own panel; the
   // widget is still open here, so its place is where the user is looking.
   function onOpenAppSettings() {
     if (config.appSettings !== true || !containerEl) return;

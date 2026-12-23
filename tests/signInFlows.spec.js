@@ -56,7 +56,7 @@ async function closingClick(win, button) {
  * would close the panel it opened (#159).
  */
 async function openPanel(signer) {
-  if (await signer.getByRole('tab', { name: 'Account' }).isVisible()) return;
+  if (await signer.getByRole('tab', { name: 'Accounts' }).isVisible()) return;
   await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
 }
 
@@ -353,7 +353,7 @@ test("shared mode: the widget's Keys tab doesn't show the nsec; Export key opens
   await opened;
 });
 
-test('Account tab: full height on a phone, Log out in view; Back up opens the window at Backup', async ({
+test('Accounts tab: full height on a phone, Log out in view; Back up opens the window at Backup', async ({
   page,
   pages,
 }) => {
@@ -361,7 +361,7 @@ test('Account tab: full height on a phone, Log out in view; Back up opens the wi
   await signUp(page, signer);
   await expect(async () => {
     await openPanel(signer);
-    await expect(signer.getByRole('tab', { name: 'Account' })).toHaveAttribute(
+    await expect(signer.getByRole('tab', { name: 'Accounts' })).toHaveAttribute(
       'aria-selected',
       'true',
       { timeout: 1000 }
@@ -641,7 +641,7 @@ test.describe('in Safari (#75 day 8)', () => {
   }) => {
     const signer = await openApp(page, pages);
     await signUp(page, signer);
-    // The dot on the avatar, then the notice in the Account tab.
+    // The dot on the avatar, then the notice in the Accounts tab.
     await expect(signer.getByRole('button', { name: /Open Nostr profile/ })).toBeVisible();
     await signer.getByRole('button', { name: /Open Nostr profile/ }).click();
     const notice = signer.getByText(/Safari signs you out of sites when you quit it/);

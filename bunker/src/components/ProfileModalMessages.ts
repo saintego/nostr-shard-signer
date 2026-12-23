@@ -3,7 +3,7 @@ import { defineMessages } from '../lib/i18n';
 
 export const profileModalMessages = defineMessages('profileModal', {
   openInTab: 'Open in a new tab',
-  tabAccount: 'Account',
+  tabAccount: 'Accounts',
   tabProfile: 'Profile',
   tabKeys: 'Keys',
   tabSettings: 'Settings',
@@ -13,9 +13,9 @@ export const profileModalMessages = defineMessages('profileModal', {
   viaExtension:
     'Signed in through your extension or bunker. It tells this signer which account you use; the signer never holds that key.',
   openInTabHint: 'Want to see where your account lives? Open the signer in its own tab.',
-  title: 'My Nostr Identity',
+  title: 'My identity',
   close: 'Close',
-  appSettings: 'App settings',
+  more: 'More',
   backupAsk: 'Back up your Nostr key, so you never lose this account.',
   backupNow: 'Back up now',
   later: 'Later',

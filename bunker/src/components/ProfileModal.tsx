@@ -60,7 +60,7 @@ interface Props {
   initialTab?: (typeof TABS)[number];
   /** Other logins are signed in on this site (#307): Log out of all accounts. */
   onLogoutAll?: () => void;
-  /** The page asked for an "App settings" button (#221): it opens its own settings. */
+  /** The page asked for the "More" button (#221): it opens its own settings. */
   onAppSettings?: () => void;
 }
 
@@ -107,9 +107,10 @@ export function ProfileModal({
     <div id="view-profile" className="view active modal-view">
       <div className="modal-header">
         <h3>{m.title}</h3>
-        {onAppSettings && (
+        {/* No tabs with an extension or bunker: More goes here. */}
+        {isWnjMode && onAppSettings && (
           <button type="button" className="str-button str-text str-small" onClick={onAppSettings}>
-            {m.appSettings}
+            {m.more}
           </button>
         )}
         <button type="button" className="str-icon-button" onClick={onClose} aria-label={m.close}>
@@ -147,19 +148,27 @@ export function ProfileModal({
         />
       ) : (
         <>
-          <div className="str-tabs tab-bar" role="tablist">
-            {TABS.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab}
-                className="str-tab"
-                onClick={() => setActiveTab(tab)}
-              >
-                {tabNames[tab]}
+          <div className="str-tabs tab-bar">
+            <div className="tab-list" role="tablist">
+              {TABS.map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab}
+                  className="str-tab"
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {tabNames[tab]}
+                </button>
+              ))}
+            </div>
+            {/* Looks like a tab, but the page's own settings open instead (#221). */}
+            {onAppSettings && (
+              <button type="button" className="str-tab" onClick={onAppSettings}>
+                {m.more}
               </button>
-            ))}
+            )}
           </div>
 
           {/* (#132): switching, back up, log out */}

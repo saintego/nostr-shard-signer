@@ -200,7 +200,7 @@ declare global {
      */
     permissions?: readonly string[] | string;
     /**
-     * Show an "App settings" button in the widget's profile panel (#221), for
+     * Show "More" next to the tabs of the widget's profile panel (#221), for
      * signed-in users. Clicking it closes the widget and fires
      * "nostr-bridge:app-settings" on `window`; the page then shows its own
      * settings. The signer never shows the page's settings or text. Default false.
@@ -295,7 +295,7 @@ declare global {
     /** Fired on `window` when the user logs in or out. */
     "nostr-bridge:auth": CustomEvent<NostrBridgeAuthState>;
     /**
-     * Fired on `window` when the user clicks "App settings" in the widget
+     * Fired on `window` when the user clicks "More" in the widget
      * (`appSettings: true`). `detail`: where the open widget was, in viewport
      * pixels, so the page's panel can take its place.
      */

@@ -49,7 +49,7 @@ interface AppProps {
     globalLogin: GlobalLogin;
     signInUi?: 'buttons'; // own buttons, not Web3Auth's panel (#113)
     declared?: readonly GrantTarget[]; // the groups the app says it needs (#286)
-    appSettings?: boolean; // the page asked for an "App settings" button (#221)
+    appSettings?: boolean; // the page asked for the "More" button (#221)
   };
 }
 

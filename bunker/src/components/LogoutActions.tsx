@@ -3,7 +3,7 @@ import { logoutActionsMessages } from './LogoutActionsMessages';
 import './LogoutActions.css';
 
 interface Props {
-  /** Extra layout class for where it sits (e.g. the Account tab's sticky bar). */
+  /** Extra layout class for where it sits (e.g. the Accounts tab's sticky bar). */
   readonly className?: string;
   /** Logs out of the account in use. */
   readonly onLogout: () => void;

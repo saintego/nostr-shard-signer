@@ -43,7 +43,7 @@ interface Props {
   readonly onBackUp?: () => void;
   readonly onSaveProfile: (profile: UserProfile) => Promise<void>;
   readonly onLogout: () => void;
-  /** The page asked for an "App settings" button (#221): it opens its own settings. */
+  /** The page asked for the "More" button (#221): it opens its own settings. */
   readonly onAppSettings?: () => void;
 }
 

@@ -62,7 +62,7 @@ test("the widget switches between the site's identities; the page sees each swit
   // The widget finishes loading the profile from relays (offline here) first.
   await expect(async () => {
     // Once: a second click on the avatar would close the panel (#159).
-    if (!(await signer.getByRole('tab', { name: 'Account' }).isVisible()))
+    if (!(await signer.getByRole('tab', { name: 'Accounts' }).isVisible()))
       await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
     await expect(signer.getByText('Identities on this site')).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
@@ -89,7 +89,7 @@ test("the widget switches between the site's identities; the page sees each swit
   // Signing out deletes this site's cache: a reload stays signed out (#117).
   await expect(async () => {
     // Once: a second click on the avatar would close the panel (#159).
-    if (!(await signer.getByRole('tab', { name: 'Account' }).isVisible()))
+    if (!(await signer.getByRole('tab', { name: 'Accounts' }).isVisible()))
       await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
     await signer.getByRole('button', { name: 'Log out' }).first().click({ timeout: 1000 });
   }).toPass({ timeout: 15000 });

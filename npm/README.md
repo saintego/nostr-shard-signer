@@ -44,7 +44,7 @@ useEffect(() => {
 }, []);
 ```
 
-`loadNostrBridge(config)` takes the same options as `NostrBridge.init(config)`: `clientId`, `nostrOnly`, `globalLogin`, `layout`, `buttonSize`, `mountSelector`, `forceIframe`, `poweredBy`, `locale`, `theme` (`"auto"`, `"light"`, `"dark"`; `NostrBridge.setTheme()` later), `signInUi`, `permissions` (the permission groups the app needs, asked together once), `appSettings` (an *App settings* button in the widget that fires `nostr-bridge:app-settings` on `window`, so your page shows its own settings), and `bunkerOrigin` for a self-hosted signer. A user who chose their own signer in the widget ("Use my own signer") gets that one instead, without your `clientId`.
+`loadNostrBridge(config)` takes the same options as `NostrBridge.init(config)`: `clientId`, `nostrOnly`, `globalLogin`, `layout`, `buttonSize`, `mountSelector`, `forceIframe`, `poweredBy`, `locale`, `theme` (`"auto"`, `"light"`, `"dark"`; `NostrBridge.setTheme()` later), `signInUi`, `permissions` (the permission groups the app needs, asked together once), `appSettings` (*More* in the widget, which fires `nostr-bridge:app-settings` on `window`, so your page shows its own settings), and `bunkerOrigin` for a self-hosted signer. A user who chose their own signer in the widget ("Use my own signer") gets that one instead, without your `clientId`.
 
 ## OAuth login on Nostr
 
