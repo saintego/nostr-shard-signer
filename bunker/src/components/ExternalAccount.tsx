@@ -9,6 +9,8 @@ import { profileModalMessages } from './ProfileModalMessages';
 interface Props {
   readonly keyInfo: KeyInfo;
   readonly profile: UserProfile;
+  /** What signs for an external account, for the text (#169). */
+  readonly nostrSigner: 'bunker' | 'extension' | null;
   readonly identitySection?: ReactNode;
   readonly evolustrSection?: ReactNode;
   readonly onOpenTab?: () => void;
@@ -21,6 +23,7 @@ interface Props {
 export function ExternalAccount({
   keyInfo,
   profile,
+  nostrSigner,
   identitySection,
   evolustrSection,
   onOpenTab,
@@ -28,6 +31,12 @@ export function ExternalAccount({
   onLogoutAll,
 }: Props) {
   const m = useMessages(profileModalMessages);
+  const whereAccounts =
+    nostrSigner === 'extension'
+      ? m.accountsInExtension
+      : nostrSigner === 'bunker'
+        ? m.accountsInBunker
+        : m.accountsElsewhere;
   return (
     <div className="tab-content">
       <p className="str-hint wnj-via">{m.viaExtension}</p>
@@ -57,6 +66,8 @@ export function ExternalAccount({
         </div>
       )}
       <p className="str-hint">{m.signedElsewhere}</p>
+      {/* Why there is no "Add or manage identities" here (#169). */}
+      <p className="str-hint">{whereAccounts}</p>
       {identitySection}
       {evolustrSection}
       <OpenInTab onOpenTab={onOpenTab} />

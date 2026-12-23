@@ -6,7 +6,7 @@ Some Nostr apps let you sign in with Google, Apple, Facebook or X. Behind that b
 - **The app never sees your key.** The signer runs on its own address (`signer.shardsigner.com`), which the browser keeps apart from the app's page. The app only gets your public key and the posts you sign.
 - **Nothing to install.** Sign in with an account you already have. The key is made from that sign-in, so the same sign-in gives you the same account again, on another device too.
 - **Several identities.** One account can hold several Nostr identities, for example one for work and one for friends. You choose which one each site uses.
-- **Already on Nostr?** The same Sign in button offers your browser extension (Alby, nos2x…) or a bunker such as Amber. Then the signer never holds your key at all.
+- **Already on Nostr?** The same Sign in button offers your browser extension (Alby, nos2x…) or a bunker such as Amber. Then the signer never holds your key at all, and you add or switch accounts there: do that first, then log out here and sign in again.
 
 ## What the signer asks you
 

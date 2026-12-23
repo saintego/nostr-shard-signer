@@ -24,6 +24,8 @@ interface Props {
   readonly keyInfo: KeyInfo | null;
   /** False when an extension or bunker signs. */
   readonly holdsKey: boolean;
+  /** What signs for an external account, for the text (#169). */
+  readonly nostrSigner: 'bunker' | 'extension' | null;
   readonly profile: UserProfile;
   readonly profileLoading: boolean;
   readonly shared: boolean;
@@ -58,6 +60,7 @@ export function SignedInView({
   origin,
   keyInfo,
   holdsKey,
+  nostrSigner,
   profile,
   profileLoading,
   shared,
@@ -113,6 +116,7 @@ export function SignedInView({
         publishRelays={settings.publishRelays}
         origin={origin}
         isWnjMode={!holdsKey}
+        nostrSigner={nostrSigner}
         shared={shared}
         keyInWindow={popupPrompts}
         backupAsk={backup.backupAsk}

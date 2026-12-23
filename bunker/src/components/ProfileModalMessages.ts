@@ -12,6 +12,12 @@ export const profileModalMessages = defineMessages('profileModal', {
     'To see or copy your secret key, use Export key: it opens in the signer’s own window, where this site can’t see or cover it.',
   viaExtension:
     'Signed in through your extension or bunker. It tells this signer which account you use; the signer never holds that key.',
+  accountsInExtension:
+    'Your accounts are kept in your extension, so add or switch them there. Then log out here and sign in again.',
+  accountsInBunker:
+    'Your accounts are kept in your signer app, such as Amber, so add or switch them there. Then log out here and sign in again.',
+  accountsElsewhere:
+    'Your accounts are kept in your extension or signer app, so add or switch them there. Then log out here and sign in again.',
   openInTabHint: 'Want to see where your account lives? Open the signer in its own tab.',
   title: 'My identity',
   close: 'Close',

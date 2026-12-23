@@ -449,6 +449,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       onSaveProfile={handleSaveProfile}
       onLogout={sessions.handleLogout}
       onLogoutAll={sessions.logoutAll}
+      nostrSigner={nostrSigner}
       onAppSettings={openAppSettings}
       openedByPage={panel.byPage}
       onUserOpen={panel.onUserOpen}
