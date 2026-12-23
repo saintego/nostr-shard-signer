@@ -620,7 +620,10 @@ test("#144: the window sends nothing once the site navigated the widget's frame"
   await expect(popup.getByRole('button', { name: 'Back' })).toHaveCount(0);
   await Promise.all([
     popup.waitForEvent('close'),
-    popup.getByRole('button', { name: 'Close' }).click(),
+    popup
+      .getByRole('button', { name: 'Close' })
+      .click()
+      .catch(() => {}), // the click closes the window
   ]);
 });
 
