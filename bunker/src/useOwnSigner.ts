@@ -10,8 +10,7 @@ import { signerAddress } from './lib/ownSigner';
 import { useMessages } from './lib/useMessages';
 
 type ParentMessage =
-  | { type: 'USE_SIGNER'; url: string | null }
-  | { type: 'RESIZE'; state: 'modal'; height: number };
+  { type: 'USE_SIGNER'; url: string | null } | { type: 'RESIZE'; state: 'modal'; height: number };
 
 interface Deps {
   /** This signer is the user's own, chosen on this site. */

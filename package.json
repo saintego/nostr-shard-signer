@@ -24,14 +24,15 @@
     "format:check": "biome format ."
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@playwright/test": "^1.66.0",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "^1.66.1",
     "serve": "^14.2.8"
   },
   "overrides": {
     "@metamask/utils": {
       "uuid": "^11.1.1"
     },
+    "es-toolkit": "^1.53.1",
     "ws@^8.0.0": "^8.23.0"
   }
 }
