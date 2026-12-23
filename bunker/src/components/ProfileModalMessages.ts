@@ -15,6 +15,7 @@ export const profileModalMessages = defineMessages('profileModal', {
   openInTabHint: 'Want to see where your account lives? Open the signer in its own tab.',
   title: 'My Nostr Identity',
   close: 'Close',
+  appSettings: 'App settings',
   backupAsk: 'Back up your Nostr key, so you never lose this account.',
   backupNow: 'Back up now',
   later: 'Later',

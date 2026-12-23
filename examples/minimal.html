@@ -41,11 +41,21 @@
     <button type="button" id="logout" hidden>Sign out</button>
     <textarea id="note" rows="3" cols="40">Hello Nostr!</textarea>
     <button type="button" id="publish" disabled>Publish note</button>
+    <!-- Optional: the page's own settings, also opened by "App settings" in the widget (#221). -->
+    <button type="button" popovertarget="settings">App settings</button>
+    <div id="settings" popover>
+      <h2>App settings</h2>
+      <label>Relays to publish to, one per line<br />
+        <textarea id="relays" rows="4" cols="34">wss://relay.damus.io
+wss://nos.lol</textarea>
+      </label>
+      <p><button type="button" popovertarget="settings" popovertargetaction="hide">Close</button></p>
+    </div>
 
     <script type="module">
       import { SimplePool } from "https://cdn.jsdelivr.net/npm/nostr-tools@2/+esm";
 
-      const RELAYS = ["wss://relay.damus.io", "wss://nos.lol"];
+      const relays = () => document.getElementById("relays").value.split(/\s+/).filter(Boolean);
       const statusEl = document.getElementById("status");
       const publishBtn = document.getElementById("publish");
       const loginBtn = document.getElementById("login");
@@ -76,8 +86,19 @@
       loginBtn.addEventListener("click", () => NostrBridge.login());
       logoutBtn.addEventListener("click", () => NostrBridge.logout());
 
+      // "App settings" in the widget: this page's settings, in the widget's place.
+      window.addEventListener("nostr-bridge:app-settings", (e) => {
+        const { left, top, width, height } = e.detail;
+        const panel = document.getElementById("settings");
+        Object.assign(panel.style, {
+          inset: "auto", margin: 0, boxSizing: "border-box",
+          left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`,
+        });
+        panel.showPopover();
+      });
+
       // Safe to call more than once; later calls return the same promise.
-      await NostrBridge.init();
+      await NostrBridge.init({ appSettings: true });
 
       publishBtn.addEventListener("click", async () => {
         const signed = await window.nostr.signEvent({
@@ -88,8 +109,8 @@
         });
         // The bridge only signs; publishing to relays is up to the app.
         const pool = new SimplePool();
-        await Promise.any(pool.publish(RELAYS, signed));
-        pool.close(RELAYS);
+        await Promise.any(pool.publish(relays(), signed));
+        pool.close(relays());
         statusEl.textContent = `Published ${signed.id}`;
       });
     </script>

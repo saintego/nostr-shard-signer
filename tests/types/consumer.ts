@@ -12,6 +12,7 @@ const config: NostrBridgeConfig = {
   layout: 'in-place',
   mountSelector: '#signer',
   theme: 'auto',
+  appSettings: true,
 };
 const version: 1 = API_VERSION;
 
@@ -35,6 +36,12 @@ export async function main(): Promise<void> {
   const caps: NostrBridgeEvolustrCapabilities = await window.nostr.evolustr.capabilities();
   const wrapKey: string = await window.nostr.evolustr.getWrapKey();
   console.log(caps.appId, caps.ready, wrapKey);
+
+  // The widget's "App settings" button (#221).
+  window.addEventListener('nostr-bridge:app-settings', (e) => {
+    const top: number = e.detail.top;
+    console.log(top);
+  });
 
   // Light or dark (#168), also later.
   bridge.setTheme('dark');

@@ -793,9 +793,21 @@ For a self-hosted signer, pass `bunkerOrigin`. Without it, the bridge uses the h
     theme: "auto", // light or dark: "auto" (the system's, default), "light" or "dark"; NostrBridge.setTheme() changes it later
     signInUi: "panel", // shared sign-in: Web3Auth's panel in the widget, or "buttons" (the signer's own, in its window)
     permissions: ["chats", "marmot", "sync"], // permission groups the app needs, asked together once (see Permission groups)
+    appSettings: true, // an "App settings" button in the widget that opens your page's own settings (see below)
   });
 </script>
 ```
+
+**App settings** ([#221](https://github.com/saintego/nostr-shard-signer/issues/221)): with `appSettings: true`, the profile panel has an *App settings* button. Clicking it closes the widget and fires an event on your page, which shows its own settings in the same place:
+
+```js
+window.addEventListener("nostr-bridge:app-settings", (e) => {
+  const { left, top, width, height } = e.detail; // where the open widget was, a DOMRect
+  openMySettings({ left, top, width, height });
+});
+```
+
+The signer never shows your settings or your text: the button's label is its own. The button is in the panel of signed-in users only, so keep a way to your settings on the page too.
 
 `window.nostr` is installed once `NostrBridge.init()` resolves (await it). Calls made before the iframe reports its auth state are queued automatically.
 
@@ -886,6 +898,7 @@ Separately, `NostrBridge.apiVersion` versions the page-facing API that `nostr-br
 | `{ type: "AUTH_STATE", loggedIn: bool, pubkey: string\|null, settled?: true }` | On iframe load (passive session check). `settled: true` with `loggedIn: false`: the signer finished restoring and has no session for this page, so a page that saved one stops waiting for it (otherwise it waits up to 10 s) |
 | `{ type: "AUTH_SUCCESS", pubkey: string }`                     | After user completes OAuth flow        |
 | `{ type: "RESIZE", state: "button"\|"avatar"\|"modal" }`       | On every view transition               |
+| `{ type: "OPEN_APP_SETTINGS" }`                                | The user clicked *App settings* (only with `appSettings: true`), just before the widget closes. Nothing else is sent; the bridge fires `nostr-bridge:app-settings` on the page |
 | `{ type: "EVOLUSTR_SIGN", requestId, event }`                  | Extension/bunker mode: the signer asks the bridge to sign its Evolustr vault (kind 30078, `d` starting `evolustr:v1:signer:`); the bridge answers `{ type: "EVOLUSTR_SIGN_RESULT", requestId, event \| error }` |
 
 ### UI control (custom schema, parent → iframe)
@@ -1116,6 +1129,7 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 
 **Added:**
 
+- `appSettings` option, `data-app-settings` attribute and the `nostr-bridge:app-settings` window event ([#221](https://github.com/saintego/nostr-shard-signer/issues/221)): an *App settings* button in the widget that opens the page's own settings.
 - `permissions` option and `data-permissions` attribute ([#286](https://github.com/saintego/nostr-shard-signer/issues/286)): the permission groups the app needs (or NIP-46 permissions), asked together with the first group question. See [Permission groups](#permission-groups).
 - Questions for other groups that arrive while one is open join it as one screen ([#285](https://github.com/saintego/nostr-shard-signer/issues/285)); a group that needs the popup moves the whole question there, and every declared group joins it ([#294](https://github.com/saintego/nostr-shard-signer/issues/294)).
 - Text a site encrypts to the user (NIP-44 to their own key) is marked as that site's; reading it back there goes by Sync instead of asking each time ([#294](https://github.com/saintego/nostr-shard-signer/issues/294)).

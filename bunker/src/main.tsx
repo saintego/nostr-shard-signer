@@ -62,6 +62,8 @@ const urlParams = {
   provider: parseProvider(searchParams.get('provider')),
   // The groups the app says it needs (#286), checked against the signer's own.
   declared: parseDeclared(searchParams.get('permissions')),
+  // "1": the page has settings of its own to open from the profile panel (#221).
+  appSettings: searchParams.get('appSettings') === '1',
   // "buttons": the signer's own provider buttons instead of Web3Auth's panel (#113).
   signInUi: searchParams.get('signInUi') === 'buttons' ? ('buttons' as const) : undefined,
 };

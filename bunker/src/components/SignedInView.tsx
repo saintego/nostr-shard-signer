@@ -43,6 +43,8 @@ interface Props {
   readonly onBackUp?: () => void;
   readonly onSaveProfile: (profile: UserProfile) => Promise<void>;
   readonly onLogout: () => void;
+  /** The page asked for an "App settings" button (#221): it opens its own settings. */
+  readonly onAppSettings?: () => void;
 }
 
 /** The signed-in user's views: a prompt, the key export, the profile panel, or the avatar. */
@@ -68,6 +70,7 @@ export function SignedInView({
   onBackUp,
   onSaveProfile,
   onLogout,
+  onAppSettings,
 }: Props) {
   // With the dot, the avatar's click opens Activity (#272).
   const [openAt, setOpenAt] = useState<'account' | 'activity'>('account');
@@ -118,6 +121,7 @@ export function SignedInView({
         initialTab={openAt}
         onClose={() => setView('avatar')}
         onOpenTab={signerTab.open}
+        onAppSettings={onAppSettings}
         identitySection={identitySection}
         onLogoutAll={onLogoutAll}
         evolustrSection={

@@ -17,6 +17,7 @@ import type { GlobalLogin } from './lib/siteAccount';
 import type { KeyMaterial } from './lib/web3auth';
 import type { KeyInfo, UserProfile, ViewName } from './types';
 import { useAccountSessions } from './useAccountSessions';
+import { useAppSettings } from './useAppSettings';
 import { useBootstrap } from './useBootstrap';
 import { useConfirmations } from './useConfirmations';
 import { useEvolustr } from './useEvolustr';
@@ -48,6 +49,7 @@ interface AppProps {
     globalLogin: GlobalLogin;
     signInUi?: 'buttons'; // own buttons, not Web3Auth's panel (#113)
     declared?: readonly GrantTarget[]; // the groups the app says it needs (#286)
+    appSettings?: boolean; // the page asked for an "App settings" button (#221)
   };
 }
 
@@ -354,6 +356,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     [postToParent]
   );
 
+  const openAppSettings = useAppSettings(urlParams.appSettings, postToParent, setView);
+
   const handleSaveProfile = useCallback(
     async (profile: UserProfile) => {
       const pk = privateKeyRef.current;
@@ -437,6 +441,7 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       onSaveProfile={handleSaveProfile}
       onLogout={sessions.handleLogout}
       onLogoutAll={sessions.logoutAll}
+      onAppSettings={openAppSettings}
     />
   );
 }

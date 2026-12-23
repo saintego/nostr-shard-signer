@@ -85,7 +85,7 @@ jobs:
           # it should try this build instead (#96).
           ex=_preview/nostr-shard-signer/examples/minimal.html
           sed -i -e 's#src="https://signer.shardsigner.com/nostr-bridge.js"#src="/nostr-shard-signer/nostr-bridge.js"#' \
-            -e 's#await NostrBridge.init()#await NostrBridge.init({ bunkerOrigin: location.origin + "/nostr-shard-signer" })#' "$ex"
+            -e 's#await NostrBridge.init({#await NostrBridge.init({ bunkerOrigin: location.origin + "/nostr-shard-signer",#' "$ex"
           grep -q 'src="/nostr-shard-signer/nostr-bridge.js"' "$ex" && grep -q 'bunkerOrigin: location.origin' "$ex"
           echo "/ /nostr-shard-signer/portal/ 302" > _preview/_redirects
 

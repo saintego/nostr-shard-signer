@@ -60,6 +60,8 @@ interface Props {
   initialTab?: (typeof TABS)[number];
   /** Other logins are signed in on this site (#307): Log out of all accounts. */
   onLogoutAll?: () => void;
+  /** The page asked for an "App settings" button (#221): it opens its own settings. */
+  onAppSettings?: () => void;
 }
 
 export function ProfileModal({
@@ -86,6 +88,7 @@ export function ProfileModal({
   popupPrompts = false,
   initialTab = 'account',
   onLogoutAll,
+  onAppSettings,
 }: Props) {
   const m = useMessages(profileModalMessages);
   const am = useMessages(activityMessages);
@@ -104,6 +107,11 @@ export function ProfileModal({
     <div id="view-profile" className="view active modal-view">
       <div className="modal-header">
         <h3>{m.title}</h3>
+        {onAppSettings && (
+          <button type="button" className="str-button str-text str-small" onClick={onAppSettings}>
+            {m.appSettings}
+          </button>
+        )}
         <button type="button" className="str-icon-button" onClick={onClose} aria-label={m.close}>
           ✕
         </button>

@@ -44,6 +44,7 @@
  *       locale:         "es",                         // the widget's language, if the signer has it
  *       signInUi:       "panel",                      // shared sign-in: "panel" (Web3Auth's, in the widget) | "buttons" (the signer's own, in its window)
  *       permissions:    ["chats", "sync"],            // permission groups the app needs, asked together once (also NIP-46 perms)
+ *       appSettings:    false,                        // true: an "App settings" button in the widget, see below
  *     });
  *   </script>
  *
@@ -71,6 +72,12 @@
  *
  *   The legacy form still fires: a "message" event with
  *   e.data.type === "AUTH_STATE" and e.origin === "".
+ *
+ * OPTIONAL: Open your app's settings from the widget (appSettings: true). The
+ * widget closes and the page shows its own panel; e.detail is the DOMRect
+ * the widget had, to put the panel in the same place:
+ *
+ *   window.addEventListener("nostr-bridge:app-settings", (e) => openSettings(e.detail));
  *
  * OPTIONAL: React to setup errors (also logged to the console with a fix hint):
  *
@@ -567,6 +574,8 @@
       // The permission groups the app needs (#286): names only, the signer
       // checks them against its own groups and words the question itself.
       permissions: permissionsParam(config.permissions),
+      // An "App settings" button in the profile panel (#221), in the signer's words.
+      appSettings: config.appSettings === true && '1',
     };
   }
 
@@ -1211,6 +1220,15 @@
     return found;
   }
 
+  // The user clicked "App settings" (#221). The page shows its own panel; the
+  // widget is still open here, so its place is where the user is looking.
+  function onOpenAppSettings() {
+    if (config.appSettings !== true || !containerEl) return;
+    global.dispatchEvent(
+      new CustomEvent('nostr-bridge:app-settings', { detail: containerEl.getBoundingClientRect() })
+    );
+  }
+
   // NIP-46 RPC responses
   function onRpcResponse(data) {
     const pending = pendingRequests[data.id];
@@ -1236,6 +1254,7 @@
     ['SIGNER_WARNING', onSignerWarning],
     ['RESIZE', onResize],
     ['CONFIRM_PENDING', onConfirmPending],
+    ['OPEN_APP_SETTINGS', onOpenAppSettings],
   ]);
 
   // Only messages from our own iframe, on the origin it first spoke from.
@@ -2253,7 +2272,7 @@
       'theme',
       'permissions',
     ];
-    var flags = ['forceIframe', 'poweredBy', 'nostrOnly'];
+    var flags = ['forceIframe', 'poweredBy', 'nostrOnly', 'appSettings'];
     if (!ds || !keys.concat(flags).some((key) => ds[key] !== undefined)) return;
     var cfg = {};
     keys.forEach((key) => {
