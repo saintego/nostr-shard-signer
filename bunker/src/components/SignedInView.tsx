@@ -14,8 +14,6 @@ import { EvolustrSettings } from './EvolustrSettings';
 import { KeyExportView } from './KeyExportView';
 import { ProfileModal } from './ProfileModal';
 
-const DEFAULT_AVATAR = 'https://robohash.org/nostr?set=set4&size=48x48';
-
 interface Props {
   readonly view: ViewName;
   readonly setView: SetView;
@@ -153,10 +151,10 @@ export function SignedInView({
   }
 
   // Default: avatar view
-  const avatarUrl = profile.picture || DEFAULT_AVATAR;
   return (
     <AvatarView
-      avatarUrl={avatarUrl}
+      picture={profile.picture}
+      name={profile.name}
       attention={backup.backupAsk || (holdsKey && safariNoticeDue())}
       unseen={holdsKey && grants.unseen}
       signing={signing}

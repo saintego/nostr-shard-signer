@@ -14,6 +14,7 @@
     "dev:bunker": "npm run dev --workspace=bunker",
     "dev:registrar": "npm run dev --workspace=registrar",
     "local": "./scripts/local.sh",
+    "freeze:bridge": "node scripts/freezeBridge.mjs",
     "test": "npm run build && npm run test:types && playwright test",
     "test:e2e": "playwright test",
     "test:types": "npm run sync-files --workspace=npm && tsc -p tests/types",

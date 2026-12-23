@@ -17,6 +17,8 @@ Each site has a **per-site store** (D2's store key) holding only that site's ide
 
 Shared-sign-in sites keep the 30-day lifetime. Built in #83.
 
+**What the limits protect against (#145):** the 7 days and the 30 days are enforced by the running signer only. The cache is sealed with the device secret alone, so a copy of the device's storage opens it after those days too, and after the site's session expired. The claim is therefore: a site's store can't be opened after **Sign out on that site**, not after logout elsewhere or session expiry.
+
 ## Changes in draft 10 (accepted 2026-12-09, built)
 
 What building v1 (#96) and its review (#135–#145) changed:

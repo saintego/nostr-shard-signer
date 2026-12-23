@@ -14,6 +14,7 @@
       "!**/dist",
       "!**/test-results",
       "!**/vendor",
+      "!bridgeVersions/*/nostr-bridge.js",
       "!**/*.d.ts",
       "!bunker/src/lib/derive.vectors.json"
     ]

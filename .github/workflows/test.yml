@@ -29,6 +29,18 @@ jobs:
       - name: Install browsers
         run: npx playwright install --with-deps chromium firefox webkit
 
+      # Apps pin released bridges by their hash (#18): a copy never changes. The
+      # script checks the hashes; the diff catches a copy and its hash edited together.
+      - name: Released bridges are unchanged
+        run: |
+          node scripts/freezeBridge.mjs --check
+          git fetch --depth=1 origin "${{ github.event.repository.default_branch }}"
+          changed=$(git diff --name-only --no-renames --diff-filter=a FETCH_HEAD HEAD -- 'bridgeVersions/*/nostr-bridge.js')
+          if [ -n "$changed" ]; then
+            echo "::error::Released bridges never change: $changed"
+            exit 1
+          fi
+
       # Errors fail; warnings (mostly complexity) are the debt left in #97.
       - name: Lint and formatting
         run: npm run lint && npm run format:check
