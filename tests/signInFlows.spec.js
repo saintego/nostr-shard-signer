@@ -623,7 +623,9 @@ test("#144: the window sends nothing once the site navigated the widget's frame"
     popup
       .getByRole('button', { name: 'Close' })
       .click()
-      .catch(() => {}), // the click closes the window
+      .catch((e) => {
+        if (!/closed/.test(String(e))) throw e; // the click closes the window
+      }),
   ]);
 });
 
