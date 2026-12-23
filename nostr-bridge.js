@@ -230,7 +230,7 @@
     resolveIframeLoaded = resolve;
   });
   // The iframe's app has reported its own state (AUTH_STATE / AUTH_SUCCESS): it
-  // is listening and done restoring. Before that a LOGOUT is lost (#121).
+  // is listening and done restoring. Before that a message to it is lost (#121).
   let resolveIframeAnswered;
   const iframeAnswered = new Promise((resolve) => {
     resolveIframeAnswered = resolve;
@@ -2193,6 +2193,18 @@
     if (config._ownSigner) checkOwnSignerAnswers();
   }
 
+  // Waits until the signer listens: its frame's "load" fires earlier, and a
+  // message sent then is lost. Goes on after a while if it never answers.
+  async function signerListens() {
+    await iframeLoaded;
+    await Promise.race([
+      iframeAnswered,
+      new Promise((resolve) => {
+        setTimeout(resolve, IFRAME_AUTH_STATE_TIMEOUT_MS);
+      }),
+    ]);
+  }
+
   // Opens the signer's sign-in modal, the same one the widget's "Sign in"
   // button opens (it also offers window.nostr.js / the extension when present).
   // Resolves once the modal was requested; onAuthChange reports the outcome.
@@ -2200,7 +2212,8 @@
     if (!initPromise) throw new Error('nostr-bridge: call NostrBridge.init() before login()');
     await readyPromise;
     if (authState === 'loggedIn') return;
-    await iframeLoaded;
+    await signerListens();
+    if (authState === 'loggedIn') return; // restored meanwhile
     postToIframe({ type: 'OPEN_LOGIN' });
   }
 
@@ -2211,7 +2224,7 @@
     if (!initPromise) throw new Error('nostr-bridge: call NostrBridge.init() before openPanel()');
     await readyPromise;
     if (authState !== 'loggedIn') return login();
-    await iframeLoaded;
+    await signerListens();
     postToIframe({ type: 'OPEN_PANEL' });
   }
 
@@ -2230,16 +2243,10 @@
     }
     // A pending session restore would swallow the iframe's AUTH_STATE:false.
     sessionRestoreProtect = false;
-    await iframeLoaded;
     // After a reload the bridge restores its saved session at once, before the
     // iframe has restored its own: a LOGOUT sent then was lost, and the site
     // stayed signed in (#121). Wait for the iframe's own state first.
-    await Promise.race([
-      iframeAnswered,
-      new Promise((resolve) => {
-        setTimeout(resolve, IFRAME_AUTH_STATE_TIMEOUT_MS);
-      }),
-    ]);
+    await signerListens();
     await new Promise((resolve) => {
       var done = false;
       var unsubscribe = () => {};
