@@ -80,7 +80,8 @@ test('a large backup (300 identities on hundreds of sites) round-trips; only the
   const refused = await openBackupFile(file.value, withRoot(other));
   expect(refused.ok).toBe(false);
   // Tampering is caught.
-  const tampered = { ...file.value, body: `A${file.value.body.slice(1)}` };
+  const { body: sealed } = file.value;
+  const tampered = { ...file.value, body: (sealed[0] === 'A' ? 'B' : 'A') + sealed.slice(1) };
   expect((await openBackupFile(tampered, withRoot(root))).ok).toBe(false);
   expect(parseBackupFile('{"type":"other"}').ok).toBe(false);
 });
