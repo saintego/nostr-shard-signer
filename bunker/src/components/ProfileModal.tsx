@@ -57,6 +57,8 @@ interface Props {
   grants: Grants;
   /** Shared sign-in: sensitive choices go through the signer's popup. */
   popupPrompts?: boolean;
+  /** What signs for an external account, for the text (#169). */
+  nostrSigner?: 'bunker' | 'extension' | null;
   /** The tab to open at: Activity from the avatar's dot (#272). */
   initialTab?: (typeof TABS)[number];
   /** Other logins are signed in on this site (#307): Log out of all accounts. */
@@ -73,6 +75,7 @@ export function ProfileModal({
   publishRelays,
   origin,
   isWnjMode = false,
+  nostrSigner = null,
   shared = false,
   keyInWindow = false,
   backupAsk = false,
@@ -159,6 +162,7 @@ export function ProfileModal({
           <ExternalAccount
             keyInfo={keyInfo}
             profile={profile}
+            nostrSigner={nostrSigner}
             identitySection={identitySection}
             evolustrSection={evolustrSection}
             onOpenTab={onOpenTab}

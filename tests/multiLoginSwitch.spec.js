@@ -240,6 +240,7 @@ test.describe('Web3Auth alongside an external Nostr bunker', () => {
     await expect(
       signer.locator('.identity-item', { hasText: 'Extension or bunker' })
     ).toBeVisible();
+    await expect(signer.getByText('kept in your signer app, such as Amber')).toBeVisible(); // #169
 
     // Switch back to Web3Auth without disconnecting the bunker.
     await signer.getByRole('button', { name: 'Use this one' }).click();
