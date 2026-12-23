@@ -22,6 +22,7 @@ import './GrantsSetting.css';
 import { GroupGrant } from './GroupGrant';
 import { RememberedKinds } from './RememberedKinds';
 import { TrustedSiteDetails } from './TrustedSiteDetails';
+import { PanelButton } from './PanelButton';
 
 interface Props {
   /** The host page. */
@@ -122,7 +123,7 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
         <span className="grant-level">{groupName(target, gm)}</span>
         <fieldset className="str-segmented" aria-label={groupName(target, gm)}>
           {ACCESS.map((a) => (
-            <button
+            <PanelButton
               key={a}
               type="button"
               className="str-segment"
@@ -134,7 +135,7 @@ export function GrantsSetting({ origin, pubkey, site, grants, popupPrompts }: Pr
               }
             >
               {m[a]}
-            </button>
+            </PanelButton>
           ))}
         </fieldset>
       </div>

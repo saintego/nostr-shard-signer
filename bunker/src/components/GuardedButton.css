@@ -6,6 +6,10 @@
   opacity: 1;
   cursor: progress;
 }
+.str-segment[data-armed="false"]:disabled {
+  color: var(--str-color-outline);
+  cursor: progress;
+}
 .str-button.str-filled[data-armed="false"]:disabled {
   background: color-mix(in srgb, var(--str-color-primary) 55%, var(--str-color-surface));
   border-color: transparent;

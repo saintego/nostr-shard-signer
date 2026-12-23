@@ -69,6 +69,7 @@
  *   window.addEventListener("nostr-bridge:auth", (e) => e.detail); // same data
  *   NostrBridge.login();  // opens the sign-in modal
  *   NostrBridge.logout();
+ *   NostrBridge.openPanel(); // opens the widget's panel, as a click on the avatar does
  *
  *   The legacy form still fires: a "message" event with
  *   e.data.type === "AUTH_STATE" and e.origin === "".
@@ -2203,6 +2204,17 @@
     postToIframe({ type: 'OPEN_LOGIN' });
   }
 
+  // Opens the widget's profile panel, as a click on the avatar does (#221): the
+  // way back from the page's own settings. Signed out, the same as login().
+  // The signer ignores it while it asks something or a sign-in is under way.
+  async function openPanel() {
+    if (!initPromise) throw new Error('nostr-bridge: call NostrBridge.init() before openPanel()');
+    await readyPromise;
+    if (authState !== 'loggedIn') return login();
+    await iframeLoaded;
+    postToIframe({ type: 'OPEN_PANEL' });
+  }
+
   // Signs the user out (Web3Auth session, or the window.nostr.js / extension
   // routing). Resolves once the bridge reports the logged-out state.
   async function logout() {
@@ -2295,6 +2307,7 @@
     onAuthChange,
     login,
     logout,
+    openPanel,
     setTheme,
     // Returns the current auth state synchronously.  Portals can call this
     // after awaiting init() as a fallback when the session-restore dispatch

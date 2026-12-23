@@ -43,6 +43,10 @@ export async function main(): Promise<void> {
     console.log(top);
   });
 
+  await bridge.openPanel();
+  // @ts-expect-error: the page can't choose a tab
+  await bridge.openPanel('settings');
+
   // Light or dark (#168), also later.
   bridge.setTheme('dark');
   // @ts-expect-error: theme is a union

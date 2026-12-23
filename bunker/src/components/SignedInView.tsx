@@ -45,6 +45,10 @@ interface Props {
   readonly onLogout: () => void;
   /** The page asked for the "More" button (#221): it opens its own settings. */
   readonly onAppSettings?: () => void;
+  /** The page opened the panel (`openPanel()`), not the user's click on the avatar. */
+  readonly openedByPage: boolean;
+  /** The user clicked the avatar. */
+  readonly onUserOpen: () => void;
 }
 
 /** The signed-in user's views: a prompt, the key export, the profile panel, or the avatar. */
@@ -71,6 +75,8 @@ export function SignedInView({
   onSaveProfile,
   onLogout,
   onAppSettings,
+  openedByPage,
+  onUserOpen,
 }: Props) {
   // With the dot, the avatar's click opens Activity (#272).
   const [openAt, setOpenAt] = useState<'account' | 'activity'>('account');
@@ -118,7 +124,8 @@ export function SignedInView({
         onRelaysChange={settings.handleRelaysChange}
         grants={grants}
         popupPrompts={popupPrompts}
-        initialTab={openAt}
+        initialTab={openedByPage ? 'account' : openAt}
+        openedByPage={openedByPage}
         onClose={() => setView('avatar')}
         onOpenTab={signerTab.open}
         onAppSettings={onAppSettings}
@@ -150,6 +157,7 @@ export function SignedInView({
       unseen={holdsKey && grants.unseen}
       signing={signing}
       onClick={() => {
+        onUserOpen();
         setOpenAt(holdsKey && grants.unseen ? 'activity' : 'account');
         grants.markSeen();
         setView('profile');

@@ -176,6 +176,8 @@ window.addEventListener("nostr-bridge:app-settings", (e) => {
 });
 ```
 
+To lead back, e.g. from an "Accounts" tab in your panel, close it and call `NostrBridge.openPanel()`.
+
 It works with every kind of sign-in. Only signed-in users see it, so also link the settings from the page. The signer never shows the page's settings or text. Never ask for the user's nsec in that panel.
 
 ### `NostrBridge.ready: Promise<void>`
@@ -195,6 +197,10 @@ Opens the sign-in modal, the same as the widget's "Sign in" button (it also offe
 ### `NostrBridge.logout(): Promise<void>`
 
 Signs the user out (Web3Auth session, or the extension/bunker connection as far as the bridge is concerned). Resolves once the logged-out state has been reported.
+
+### `NostrBridge.openPanel(): Promise<void>`
+
+Opens the widget's profile panel at its first tab, as a click on the avatar does, with every kind of sign-in. Use it to lead back from your own settings (see App settings); close your panel first if it's in the widget's place, or it covers the widget. Signed out, it does the same as `login()`. Takes no arguments. Ignored while the signer asks the user something or has a window open. The panel's buttons react about a second after it opens this way, so a page can't put them under a click. Rejects if `init()` was never called.
 
 ### `NostrBridge.setTheme(theme): void`
 

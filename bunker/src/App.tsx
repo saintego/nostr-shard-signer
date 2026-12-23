@@ -23,6 +23,7 @@ import { useConfirmations } from './useConfirmations';
 import { useEvolustr } from './useEvolustr';
 import { useGrants } from './useGrants'; // permission groups (#272)
 import { useKeyBackup } from './useKeyBackup';
+import { useOpenPanel } from './useOpenPanel';
 import { useOwnSigner } from './useOwnSigner';
 import { useProfileOffer } from './useProfileOffer';
 import { useReturning } from './useReturning';
@@ -292,6 +293,13 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   // NostrBridge.login() arrived while still loading: open once the button shows.
   const pendingLoginRef = useRef(false);
 
+  const sheet = ownSignerFlow.sheet ?? sharedSignIn.sheet;
+  const panel = useOpenPanel(
+    view,
+    [sheet, siteAccount.choice, profileOffer.view].some(Boolean), // shown in the avatar's place
+    setView
+  );
+
   useSignerMessages({
     parentOrigin,
     privateKeyRef,
@@ -313,10 +321,10 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       if (view === 'login') bridgeActionsRef.current.connect();
       else if (view === 'loading') pendingLoginRef.current = true;
     },
+    onOpenPanel: panel.onOpenPanel,
     onLogout: () => bridgeActionsRef.current.logout(),
   });
 
-  const sheet = ownSignerFlow.sheet ?? sharedSignIn.sheet;
   useViewSize(view, errors.errorCollapsed, sheet !== null, postToParent);
 
   useBootstrap({
@@ -442,6 +450,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       onLogout={sessions.handleLogout}
       onLogoutAll={sessions.logoutAll}
       onAppSettings={openAppSettings}
+      openedByPage={panel.byPage}
+      onUserOpen={panel.onUserOpen}
     />
   );
 }

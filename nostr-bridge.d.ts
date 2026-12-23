@@ -250,6 +250,15 @@ declare global {
      * Rejects if init() was never called.
      */
     login(): Promise<void>;
+    /**
+     * Opens the widget's profile panel at its first tab, as a click on the
+     * avatar does (#221), e.g. to lead back from your app's settings. Signed
+     * out, it does the same as `login()`. Ignored while the signer asks the
+     * user something or has a window open. Close your own panel first if it's in
+     * the widget's place. Resolves once the panel was requested; its buttons
+     * react about a second after it opens. Rejects if init() was never called.
+     */
+    openPanel(): Promise<void>;
     /** Signs the user out. Resolves once the logged-out state is reported. */
     logout(): Promise<void>;
     /**

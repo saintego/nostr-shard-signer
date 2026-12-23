@@ -16,6 +16,7 @@ import type { GroupAskReason } from './groupRule';
 import type { GrantTarget } from './groups';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
 import type { RememberRequest } from './remember';
+import { signerWindowDone, trackSignerWindow } from './signerWindows';
 
 export const CONFIRM_PARAM = 'confirm';
 
@@ -110,7 +111,7 @@ export function openConfirmPopup(): void {
   readyPopup = null;
   // Unnamed (#77): the page that embeds the signer could find a named
   // popup with window.open('', name) and navigate it. We keep `popup`.
-  popup = window.open(url.toString(), '_blank', 'popup,width=440,height=620');
+  popup = trackSignerWindow(window.open(url.toString(), '_blank', 'popup,width=440,height=620'));
 }
 
 /** Sends a request to the open popup and waits for the answer; closing it answers "closed". */
@@ -145,8 +146,10 @@ export function askInPopupWith(
       return;
     }
     let sent = false;
+    trackSignerWindow(w);
     const done = () => {
       clearInterval(closedPoll);
+      signerWindowDone(w);
       window.removeEventListener('message', listener);
     };
     const send = () => {

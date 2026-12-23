@@ -50,6 +50,8 @@ interface Deps {
   readonly wnjTrust: () => Omit<WnjTrust, 'holdsKey'>;
   /** NostrBridge.login() / logout(). */
   readonly onOpenLogin: () => void;
+  /** NostrBridge.openPanel() (#221). */
+  readonly onOpenPanel: () => void;
   readonly onLogout: () => void;
 }
 
@@ -119,6 +121,7 @@ export function useSignerMessages({
   onWnjDisconnect,
   wnjTrust,
   onOpenLogin,
+  onOpenPanel,
   onLogout,
 }: Deps) {
   // A ref, so the one listener always runs the latest render's handler.
@@ -339,6 +342,9 @@ export function useSignerMessages({
           return true;
         case 'OPEN_LOGIN':
           onOpenLogin();
+          return true;
+        case 'OPEN_PANEL':
+          onOpenPanel();
           return true;
         case 'LOGOUT':
           onLogout();

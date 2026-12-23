@@ -20,6 +20,7 @@
 import type { BackupMethod } from './backup';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
 import { parseSiteGrant, type SiteGrant } from './siteGrant';
+import { signerWindowDone, trackSignerWindow } from './signerWindows';
 
 export const GLOBAL_PARAM = 'global-signin';
 
@@ -110,7 +111,7 @@ export function openGlobalPopup(): Window | null {
   url.search = `?${GLOBAL_PARAM}=1`;
   if (locale) url.searchParams.set('locale', locale);
   url.hash = '';
-  return window.open(url.toString(), '_blank', 'popup,width=440,height=640');
+  return trackSignerWindow(window.open(url.toString(), '_blank', 'popup,width=440,height=640'));
 }
 
 /** The popup's answer, checked field by field. */
@@ -137,8 +138,10 @@ export function awaitGlobalResult(
     b.toString(16).padStart(2, '0')
   ).join('');
   return new Promise((resolve, reject) => {
+    trackSignerWindow(popup);
     const done = () => {
       clearInterval(closedPoll);
+      signerWindowDone(popup);
       window.removeEventListener('message', listener);
     };
     const listener = (e: MessageEvent) => {

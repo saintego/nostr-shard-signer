@@ -202,6 +202,7 @@ The bridge detects a stored session on load and switches modes transparently. Bo
 | A site obtaining shared-mode users' keys | The shared project's Web3Auth allowlist lists only the signer's origin, so no site can run Web3Auth with its `clientId`. If someone adds a site there, the signer pauses new shared sign-ins and a check every 6 hours alerts the operator ([Watching the shared project](#watching-the-shared-project)) |
 | Rogue iframe injected by attacker       | `event.source === window.parent` check + `_parentOrigin` derived from `document.ancestorOrigins` (not URL params) |
 | Host page hiding or covering a prompt (clickjacking) | Approve, Allow, Unlock and reveal-key buttons react only 0.7 s after they appear, after the iframe is resized, or after the tab becomes visible again; in Chromium, also only while the browser vouches that nothing covers or hides them. In shared sign-in, where any site may embed the signer, decrypts, profile, follow-list and relay-list replacements, deletions, Evolustr app keys and key export are shown in a popup on the signer's own origin, which no page can frame or style (two clicks). Moving the iframe under the cursor without resizing it isn't detected in the iframe itself |
+| Host page opening the profile panel under the user's click (`NostrBridge.openPanel()`) | The page can't pick a tab or text, and it never opens over a question or next to an open signer window. A panel the page opened ignores every click for 0.7 s after it appears or changes size; Log out, switching identity, Allow / Ask / Deny and showing the secret key are also guarded like the prompts above (in Chromium, only while nothing covers them) |
 | A third site framing the app            | The signer refuses to run when the page that embeds it is itself inside a frame (`NESTED_FRAME`): only the direct parent's origin is known |
 | null-origin postMessage attacks         | All `window.addEventListener("message")` handlers reject `event.origin === "null"` unconditionally                |
 
@@ -809,6 +810,15 @@ window.addEventListener("nostr-bridge:app-settings", (e) => {
 
 The signer never shows your settings or your text: the button's label is its own. The button is in the panel of signed-in users only, so keep a way to your settings on the page too.
 
+`NostrBridge.openPanel()` is the way back: it opens the widget's panel, as a click on the avatar does (signed out, it's the same as `login()`). Close your own panel first, e.g. from an "Accounts" tab in it:
+
+```js
+accountsTab.onclick = () => {
+  closeMySettings();
+  NostrBridge.openPanel();
+};
+```
+
 `window.nostr` is installed once `NostrBridge.init()` resolves (await it). Calls made before the iframe reports its auth state are queued automatically.
 
 ```js
@@ -906,6 +916,7 @@ Separately, `NostrBridge.apiVersion` versions the page-facing API that `nostr-br
 | Message                  | Sent by                 | Effect                                       |
 | ------------------------ | ----------------------- | -------------------------------------------- |
 | `{ type: "OPEN_LOGIN" }` | `NostrBridge.login()`   | Opens the sign-in modal (as the button does) |
+| `{ type: "OPEN_PANEL" }` | `NostrBridge.openPanel()` | Opens the profile panel at its first tab, only from the avatar: ignored while the signer asks something or has a window open. Its buttons are guarded ([Security model](#security-model)) |
 | `{ type: "LOGOUT" }`     | `NostrBridge.logout()`  | Logs out of Web3Auth, replies `AUTH_STATE`   |
 | `{ type: "RETURNING", returning: bool, provider: string\|null }` | `nostr-bridge.js`, on `SIGNER_HELLO` | Repeats the address's `returning=` and `provider=` (#149): a restored tab can reload the frame at an earlier address, from before the sign-in (#277). Only the Sign in button's label, and readying the provider's window |
 
@@ -1129,7 +1140,7 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 
 **Added:**
 
-- `appSettings` option, `data-app-settings` attribute and the `nostr-bridge:app-settings` window event ([#221](https://github.com/saintego/nostr-shard-signer/issues/221)): *More* in the widget that opens the page's own settings.
+- `appSettings` option, `data-app-settings` attribute and the `nostr-bridge:app-settings` window event ([#221](https://github.com/saintego/nostr-shard-signer/issues/221)): *More* in the widget that opens the page's own settings. `NostrBridge.openPanel()` leads back to the widget's panel.
 - `permissions` option and `data-permissions` attribute ([#286](https://github.com/saintego/nostr-shard-signer/issues/286)): the permission groups the app needs (or NIP-46 permissions), asked together with the first group question. See [Permission groups](#permission-groups).
 - Questions for other groups that arrive while one is open join it as one screen ([#285](https://github.com/saintego/nostr-shard-signer/issues/285)); a group that needs the popup moves the whole question there, and every declared group joins it ([#294](https://github.com/saintego/nostr-shard-signer/issues/294)).
 - Text a site encrypts to the user (NIP-44 to their own key) is marked as that site's; reading it back there goes by Sync instead of asking each time ([#294](https://github.com/saintego/nostr-shard-signer/issues/294)).

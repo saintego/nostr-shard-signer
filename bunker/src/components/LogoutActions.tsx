@@ -1,6 +1,7 @@
 import { useMessages } from '../lib/useMessages';
 import { logoutActionsMessages } from './LogoutActionsMessages';
 import './LogoutActions.css';
+import { PanelButton } from './PanelButton';
 
 interface Props {
   /** Extra layout class for where it sits (e.g. the Accounts tab's sticky bar). */
@@ -24,22 +25,26 @@ export function LogoutActions({ className, onLogout, onLogoutAll, hint = true }:
   if (!onLogoutAll) {
     return (
       <div className={rootClass}>
-        <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
+        <PanelButton
+          type="button"
+          className="str-button str-outlined str-danger"
+          onClick={onLogout}
+        >
           {m.logOut}
-        </button>
+        </PanelButton>
         {hint && <p className="str-hint">{m.logOutHint}</p>}
       </div>
     );
   }
   return (
     <div className={rootClass}>
-      <button type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
+      <PanelButton type="button" className="str-button str-outlined str-danger" onClick={onLogout}>
         {m.logOutThis}
-      </button>
+      </PanelButton>
       <p className="str-hint">{m.logOutThisHint}</p>
-      <button type="button" className="str-button str-text str-danger" onClick={onLogoutAll}>
+      <PanelButton type="button" className="str-button str-text str-danger" onClick={onLogoutAll}>
         {m.logOutAll}
-      </button>
+      </PanelButton>
       <p className="str-hint">{m.logOutAllHint}</p>
     </div>
   );

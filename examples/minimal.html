@@ -44,6 +44,8 @@
     <!-- Optional: the page's own settings, also opened by "More" in the widget (#221). -->
     <button type="button" popovertarget="settings">App settings</button>
     <div id="settings" popover>
+      <!-- The way back to the widget's panel (NostrBridge.openPanel). -->
+      <button type="button" id="accounts">Accounts</button>
       <h2>App settings</h2>
       <label>Relays to publish to, one per line<br />
         <textarea id="relays" rows="4" cols="34">wss://relay.damus.io
@@ -95,6 +97,10 @@ wss://nos.lol</textarea>
           left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`,
         });
         panel.showPopover();
+      });
+      document.getElementById("accounts").addEventListener("click", () => {
+        document.getElementById("settings").hidePopover(); // first: it's in the widget's place
+        NostrBridge.openPanel();
       });
 
       // Safe to call more than once; later calls return the same promise.
