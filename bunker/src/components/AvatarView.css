@@ -21,12 +21,34 @@
   background: var(--str-color-warning);
   border: 2px solid var(--str-color-surface);
 }
-#avatar-img {
+.avatar-picture {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   width: 48px;
   height: 48px;
+  overflow: hidden;
   border-radius: var(--str-radius-full);
   border: 2px solid var(--str-color-primary);
+  background: var(--str-color-secondary-container);
+  color: var(--str-color-on-secondary-container);
+  font-size: var(--str-text-lg);
+  font-weight: 600;
+  line-height: 1;
+}
+/* Over the initial, once it has loaded (#314). */
+.avatar-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  visibility: hidden;
+}
+.avatar-photo[data-loaded="true"] {
+  visibility: visible;
 }
 /* Approved without a question since the user last looked (#272): fits in the 48px widget. */
 .avatar-new {
@@ -40,7 +62,7 @@
   border: 2px solid var(--str-color-surface);
 }
 /* The signer is signing or decrypting: the border turns. */
-#view-avatar.signing #avatar-img {
+#view-avatar.signing .avatar-picture {
   border-color: var(--str-color-tertiary);
   border-style: dashed;
   animation: avatar-signing 1.2s linear infinite;
@@ -51,7 +73,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #view-avatar.signing #avatar-img {
+  #view-avatar.signing .avatar-picture {
     animation: none;
   }
 }
