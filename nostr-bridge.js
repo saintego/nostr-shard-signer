@@ -1113,59 +1113,102 @@
     if (pending) clearTimeout(pending.timer);
   }
 
-  // ── Above the page's modal dialogs (#257) ────────────────────────────────────
+  // ── Above the page's modal dialogs (#257, #317) ──────────────────────────────
   // A page's modal <dialog> makes the rest of the page inert, the widget too,
   // so a question the signer asks can't be answered. While the widget is open
   // (a question, sign-in, the profile), it becomes a modal dialog itself, on
   // top; then a plain box again.
+  // The dialog can be anywhere, also in a shadow root this script can't look
+  // into. So a probe in the widget tells whether the widget is inert: then a
+  // click doesn't find it, whatever else is over it. No event tells when a
+  // dialog in a shadow root opens, so it's checked while the widget is open.
+  const DIALOG_CHECK_MS = 250;
   let widgetOpen = false;
-  let dialogWatch = null;
-
-  function pageModalOpen() {
-    try {
-      return Array.from(document.querySelectorAll('dialog:modal')).some(
-        (d) => d !== containerEl && !d.contains(containerEl)
-      );
-    } catch (_) {
-      return false; // no :modal in this browser
-    }
-  }
+  let dialogTimer = null;
+  let probeEl = null;
+  let coveringDialogs = []; // the page's modal dialogs found when the widget went on top
+  let raiseFailed = false; // going on top didn't help: not again until the widget reopens
 
   function placeAbovePageDialogs() {
-    const waiting = widgetOpen;
-    watchPageDialogs(waiting);
-    if (!containerEl || typeof containerEl.showModal !== 'function') return;
+    if (widgetOpen && !dialogTimer) {
+      dialogTimer = setInterval(checkPageDialogs, DIALOG_CHECK_MS);
+    } else if (!widgetOpen && dialogTimer) {
+      clearInterval(dialogTimer);
+      dialogTimer = null;
+      raiseFailed = false;
+    }
+    checkPageDialogs();
+  }
+
+  function checkPageDialogs() {
+    if (!containerEl?.isConnected || typeof containerEl.showModal !== 'function') return;
     let onTop = false;
     try {
       onTop = containerEl.matches(':modal');
     } catch (_) {
       return; // no :modal in this browser
     }
-    const wanted = waiting && pageModalOpen();
-    if (!wanted && !onTop) return;
-    // Also when already on top: a dialog the page opened since is above it.
+    showProbe(widgetOpen);
+    // Dialogs in a closed shadow root aren't found: then on top until the widget closes.
+    const gone = coveringDialogs.length > 0 && !coveringDialogs.some(isOpenModal);
+    if (onTop && (!widgetOpen || gone)) {
+      leaveTop();
+      onTop = false;
+    }
+    // Also when on top: a dialog the page opened since is above it.
+    if (!widgetOpen || raiseFailed || !isInert()) return;
+    coveringDialogs = modalDialogsIn(document).filter((d) => d !== containerEl);
     containerEl.close();
-    containerEl.classList.toggle('nss-top', wanted);
-    if (wanted) containerEl.showModal();
-    else containerEl.setAttribute('open', '');
+    containerEl.classList.add('nss-top');
+    containerEl.showModal();
+    if (!isInert()) return;
+    raiseFailed = true;
+    leaveTop();
   }
 
-  // Dialogs the page opens or closes while the widget is open.
-  function watchPageDialogs(on) {
-    if (!on || typeof MutationObserver !== 'function') {
-      if (dialogWatch) dialogWatch.disconnect();
-      dialogWatch = null;
+  function leaveTop() {
+    coveringDialogs = [];
+    containerEl.close();
+    containerEl.classList.remove('nss-top');
+    containerEl.setAttribute('open', '');
+  }
+
+  // One pixel in the page's corner, behind the iframe, so it never counts as
+  // something over the signer. Inert exactly when the widget is.
+  function showProbe(on) {
+    if (!on) {
+      probeEl?.remove();
       return;
     }
-    if (dialogWatch) return;
-    dialogWatch = new MutationObserver((records) => {
-      if (records.some((r) => r.target !== containerEl)) placeAbovePageDialogs();
+    if (!probeEl) {
+      probeEl = document.createElement('div');
+      probeEl.setAttribute('aria-hidden', 'true');
+      probeEl.style.cssText =
+        'position: fixed; left: 0; top: 0; width: 1px; height: 1px; z-index: -1;' +
+        ' visibility: visible; pointer-events: auto;';
+    }
+    if (probeEl.parentNode !== containerEl) containerEl.appendChild(probeEl);
+  }
+
+  function isInert() {
+    const box = probeEl.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    // Not rendered or out of view: a click can't tell.
+    if (!box.width || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    return !probeEl.getRootNode().elementsFromPoint(x, y).includes(probeEl);
+  }
+
+  const isOpenModal = (dialog) => dialog.isConnected && dialog.matches(':modal');
+
+  // The open modal dialogs of a document or shadow root, also in the open
+  // shadow roots inside it.
+  function modalDialogsIn(root) {
+    const found = Array.from(root.querySelectorAll('dialog:modal'));
+    root.querySelectorAll('*').forEach((el) => {
+      if (el.shadowRoot) found.push(...modalDialogsIn(el.shadowRoot));
     });
-    dialogWatch.observe(document.documentElement, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['open'],
-    });
+    return found;
   }
 
   // NIP-46 RPC responses
