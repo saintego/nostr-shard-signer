@@ -74,8 +74,7 @@ export async function buildMarker(
 
 /** What the site's sign-in sees without the root. */
 export type MarkerHint =
-  | { readonly found: false }
-  | { readonly found: true; readonly eventId: string };
+  { readonly found: false } | { readonly found: true; readonly eventId: string };
 
 /** Without the root: is there any note at the address? ("a note was found", D5). */
 export function markerHint(events: readonly Event[], address: string): MarkerHint {

@@ -21,8 +21,7 @@ export const MAX_SITE_ACCOUNTS = 8;
 
 /** Which cache: the shared-sign-in site's, or one site login's (own clientId). */
 export type CacheSlot =
-  | { readonly kind: 'shared' }
-  | { readonly kind: 'site'; readonly loginHash: string };
+  { readonly kind: 'shared' } | { readonly kind: 'site'; readonly loginHash: string };
 
 export const SHARED_SLOT: CacheSlot = { kind: 'shared' };
 
