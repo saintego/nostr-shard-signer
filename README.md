@@ -250,6 +250,21 @@ const NostrBridge = await loadNostrBridge({ clientId: "YOUR_WEB3AUTH_CLIENT_ID" 
 ```
 
 Either way you get `NostrBridge` and a standard `window.nostr`. The npm section further down has the details.
+
+#### Pin a version of the bridge
+
+The address above always serves the newest bridge. To choose yourself when it changes, load a released version with its hash; the browser then refuses any other content:
+
+```html
+<script src="https://signer.shardsigner.com/v/0.2.0/nostr-bridge.js"
+        integrity="sha384-unxlcLAEILwu6l/T43WCJNC1oC2Jxe9gUN/nqjahTgnTPBsfL5xTgAPMlPRg43jr"
+        crossorigin="anonymous"></script>
+```
+
+- A released version never changes. All versions and their hashes: [`bridgeVersions/versions.json`](https://github.com/saintego/nostr-shard-signer/blob/main/bridgeVersions/versions.json).
+- **You then get no fixes to the bridge until you change the version**, security fixes included, so watch the [releases](https://github.com/saintego/nostr-shard-signer/releases).
+- It pins only the script in your page. The signer in the iframe, which holds the key, is always the newest. Its tests run every released bridge, but how long old ones stay supported isn't decided yet ([#19](https://github.com/saintego/nostr-shard-signer/issues/19)).
+- The npm package's `loadNostrBridge()` loads the newest bridge.
 <!-- #endregion install -->
 
 ### 3. Call standard `window.nostr` — just like any NIP-07 extension
@@ -462,6 +477,7 @@ nostr-shard-signer/
 ├── nostr-bridge.d.ts        # TypeScript declarations for NostrBridge
 ├── nostr-bridge-window.d.ts # Opt-in: types window.nostr as the bridge's signer
 ├── llms.txt, llms-full.txt  # Docs for AI coding agents (published to GitHub Pages)
+├── bridgeVersions/          # Released copies of nostr-bridge.js, never changed; apps can pin them (#18)
 ├── npm/                     # npm package "nostr-shard-signer": loadNostrBridge() + types
 ├── tests/                   # Playwright smoke tests (bridge + signer + loader), type tests
 ├── examples/minimal.html    # Minimal integration example
@@ -522,7 +538,7 @@ A release is only needed when the types or the loader change. Changes to `nostr-
    npm version minor --workspace=npm   # 0.1.0 → 0.2.0: breaking changes (while 0.x)
    ```
 
-   This edits `npm/package.json` and `package-lock.json` only (no git tag). Commit, open a PR, merge. Use npm 11 (`npm install -g npm@11`, or Node 24): npm 10 rewrites the lockfile, dropping its `libc` entries.
+   This edits `npm/package.json` and `package-lock.json` only (no git tag). Then run `npm run freeze:bridge`: it keeps this version's copy of `nostr-bridge.js` in `bridgeVersions/`, hosted at `/v/<version>/nostr-bridge.js` once merged. That copy can't change afterwards, so do it last, and put the new hash in "Pin a version of the bridge" (README, `llms-full.txt`). Commit, open a PR, merge. Use npm 11 (`npm install -g npm@11`, or Node 24): npm 10 rewrites the lockfile, dropping its `libc` entries.
 
 2. **Create a GitHub release** from `main`: Releases → Draft a new release → new tag `npm-v<version>` (e.g. `npm-v0.1.1`), target `main`, title `nostr-shard-signer <version>`, notes: the version's entry from the [Changelog](#changelog), behaviour changes first → Publish release.
 
@@ -1136,21 +1152,6 @@ If you are contributing or using this in production, please be aware of the foll
 
 Changes to `nostr-bridge.js` and the signer reach every page that loads them from the hosted signer, without a release on the page's side. Behaviour changes are listed first. Each npm release copies its entry into the GitHub release notes.
 
-### Unreleased
-
-**Added:**
-
-- `appSettings` option, `data-app-settings` attribute and the `nostr-bridge:app-settings` window event ([#221](https://github.com/saintego/nostr-shard-signer/issues/221)): *More* in the widget that opens the page's own settings. `NostrBridge.openPanel()` leads back to the widget's panel.
-- `permissions` option and `data-permissions` attribute ([#286](https://github.com/saintego/nostr-shard-signer/issues/286)): the permission groups the app needs (or NIP-46 permissions), asked together with the first group question. See [Permission groups](#permission-groups).
-- Questions for other groups that arrive while one is open join it as one screen ([#285](https://github.com/saintego/nostr-shard-signer/issues/285)); a group that needs the popup moves the whole question there, and every declared group joins it ([#294](https://github.com/saintego/nostr-shard-signer/issues/294)).
-- Text a site encrypts to the user (NIP-44 to their own key) is marked as that site's; reading it back there goes by Sync instead of asking each time ([#294](https://github.com/saintego/nostr-shard-signer/issues/294)).
-- Settings show one Allow / Ask / Deny per group, each unpacked into its kinds on demand, Mixed when they differ; this replaces Advanced mode and the separate "Trust {site}" for lists. In a question about several groups, chats, Marmot and sync need an explicit choice on a site that isn't trusted, and an unticked group stays not set instead of denied ([#295](https://github.com/saintego/nostr-shard-signer/issues/295)).
-- Private chats cover any message the other person sealed, deletions and edits included ([#293](https://github.com/saintego/nostr-shard-signer/issues/293)).
-- A question about several groups shows Allow and Deny on every row; reading back the user's own copies of hide, mute and app data in a chat (43, 44, 78) goes by Private chats ([#297](https://github.com/saintego/nostr-shard-signer/issues/297)).
-- Reading a Marmot device link (4459) the user's other devices sent them goes by Marmot instead of asking on each new site; other data the user encrypted to themselves still asks, and the question names the kind of event inside when there is one ([#299](https://github.com/saintego/nostr-shard-signer/issues/299)).
-- On phones (narrower than 600px), the open widget takes the screen's height, Log out stays at its bottom edge while the Accounts tab scrolls, and the signer's windows have an outline so they stand out on a dark page ([#301](https://github.com/saintego/nostr-shard-signer/issues/301)).
-- An identity's sites can be removed one at a time in the sign-in window, with what each was allowed and its history ([#303](https://github.com/saintego/nostr-shard-signer/issues/303)).
-
 ### 0.2.0: shared sign-in
 
 **The hosted signer moved to its own origin, `https://signer.shardsigner.com` (#60).** It was `https://saintego.github.io/nostr-shard-signer`, which it shared with the portal, the examples and other sites. The bridge's default `bunkerOrigin` follows; load the bridge from `https://signer.shardsigner.com/nostr-bridge.js`. With your own `clientId`, add `https://signer.shardsigner.com` to the project's Web3Auth allowlist, or sign-in fails with `WEB3AUTH_INIT_FAILED`. Users' keys don't change (they depend on the `clientId`), but passkeys made for the old address don't carry over, and neither do Evolustr app keys set up there: the signer's Evolustr vault is now bound to a fixed name instead of the address (#154), and nothing is migrated from the old one (nobody used it there but tests). `https://saintego.github.io/nostr-shard-signer/nostr-bridge.js`, jsDelivr `@main` and the npm package already load the new bridge; a copy of an old bridge, or `bunkerOrigin` set to the old address, gets `SIGNER_MOVED` in the console.
@@ -1170,6 +1171,17 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 
 **Added:**
 
+- `appSettings` option, `data-app-settings` attribute and the `nostr-bridge:app-settings` window event ([#221](https://github.com/saintego/nostr-shard-signer/issues/221)): *More* in the widget that opens the page's own settings. `NostrBridge.openPanel()` leads back to the widget's panel.
+- `permissions` option and `data-permissions` attribute ([#286](https://github.com/saintego/nostr-shard-signer/issues/286)): the permission groups the app needs (or NIP-46 permissions), asked together with the first group question. See [Permission groups](#permission-groups).
+- Questions for other groups that arrive while one is open join it as one screen ([#285](https://github.com/saintego/nostr-shard-signer/issues/285)); a group that needs the popup moves the whole question there, and every declared group joins it ([#294](https://github.com/saintego/nostr-shard-signer/issues/294)).
+- Text a site encrypts to the user (NIP-44 to their own key) is marked as that site's; reading it back there goes by Sync instead of asking each time ([#294](https://github.com/saintego/nostr-shard-signer/issues/294)).
+- Settings show one Allow / Ask / Deny per group, each unpacked into its kinds on demand, Mixed when they differ; this replaces Advanced mode and the separate "Trust {site}" for lists. In a question about several groups, chats, Marmot and sync need an explicit choice on a site that isn't trusted, and an unticked group stays not set instead of denied ([#295](https://github.com/saintego/nostr-shard-signer/issues/295)).
+- Private chats cover any message the other person sealed, deletions and edits included ([#293](https://github.com/saintego/nostr-shard-signer/issues/293)).
+- A question about several groups shows Allow and Deny on every row; reading back the user's own copies of hide, mute and app data in a chat (43, 44, 78) goes by Private chats ([#297](https://github.com/saintego/nostr-shard-signer/issues/297)).
+- Reading a Marmot device link (4459) the user's other devices sent them goes by Marmot instead of asking on each new site; other data the user encrypted to themselves still asks, and the question names the kind of event inside when there is one ([#299](https://github.com/saintego/nostr-shard-signer/issues/299)).
+- On phones (narrower than 600px), the open widget takes the screen's height, Log out stays at its bottom edge while the Accounts tab scrolls, and the signer's windows have an outline so they stand out on a dark page ([#301](https://github.com/saintego/nostr-shard-signer/issues/301)).
+- An identity's sites can be removed one at a time in the sign-in window, with what each was allowed and its history ([#303](https://github.com/saintego/nostr-shard-signer/issues/303)).
+- Released versions of the bridge are hosted under `/v/<version>/` and never change, so a page can pin one with its hash ([#18](https://github.com/saintego/nostr-shard-signer/issues/18)). See [Pin a version](#pin-a-version-of-the-bridge).
 - `nostrOnly` option and `data-nostr-only` attribute (npm types in 0.2.0).
 - `locale` option and `data-locale` attribute: the widget's language, if the signer has it. The signer's text is bundled with it; pages can't change it.
 - `theme` option and `data-theme` attribute (#168): the widget light or dark. `"auto"` (default) follows the system setting, `"light"` and `"dark"` are the page's choice; `NostrBridge.setTheme()` changes it later, for a page with its own dark-mode toggle. Only the widget's colours change (the frame keeps `color-scheme: normal`, so Chrome paints no backdrop behind it), and Web3Auth's panel follows. The signer's own windows (sign-in, prompts, its tab, `/restore`) follow the system setting. A page can't pass colours.
@@ -1183,6 +1195,11 @@ Changes to `nostr-bridge.js` and the signer reach every page that loads them fro
 - **Safari and every iPhone/iPad browser** keep the widget's stored data only until the browser quits. Users sign in again and get the same identities; the widget tells them once, and its button then says "Sign in again" (the bridge passes `returning=1` when the page remembers a sign-in through the signer). In these browsers only, the widget also tells the page which provider the user signed in with (Google, Apple, Facebook or X); the bridge keeps it in the page's `localStorage` (`nostr-bridge:provider`, cleared on log out) and the widget then offers "Continue with Google" with one tap, and "⋯" for the other ways. Your page can read that value, so a site can learn which provider a user signs in with in Safari and on iOS (#158). A site already in use signs in again from the relays' list copy, without waiting for Evolu.
 - The account's list (names, which sites each identity is used on) also has an encrypted copy on the relays, without keys, and backups keep signed copies of the account's Nostr events, which `/restore` can publish again. The copy stays on relays and in their archives: whoever gets the account's root later (a stolen backup or master key) can read the account's site history in it, and its size and update times show roughly how many identities and sites an account has (#158).
 - Self-hosting on Vercel with one click (`vercel.json`), the signer only.
+
+**Fixed:**
+
+- `NostrBridge.login()` called right after `init()` was lost when the signer wasn't listening yet; it now waits for it.
+- A profile picture that can't be loaded shows the user's initial instead of a broken image, and users without a picture get their initial or a person icon instead of one from robohash.org ([#314](https://github.com/saintego/nostr-shard-signer/issues/314)).
 
 **Changed for registrar API users:** `POST /register` now takes two steps like `/update` (a nonce, then a signed event), and answers 503 while Web3Auth's settings can't be read (#68). The portal does both steps for you.
 

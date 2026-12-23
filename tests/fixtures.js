@@ -102,8 +102,11 @@ function fakeExtension(pubkey) {
 const SIGNER_ORIGINS = [SIGNER_ORIGIN, SECURE_SIGNER_ORIGIN, OWN_SIGNER_ORIGIN];
 const html = (body) => ({ contentType: 'text/html', body });
 
-async function bridgeScript(patch) {
-  const src = await readFile(path.join(root, 'nostr-bridge.js'), 'utf8');
+const bridgeFile = (version) =>
+  path.join(root, version ? `bridgeVersions/${version}` : '', 'nostr-bridge.js');
+
+async function bridgeScript(patch, version) {
+  const src = await readFile(bridgeFile(version), 'utf8');
   // A patch that matches nothing would test the unpatched bridge.
   if (patch && !src.includes(patch.from))
     throw new Error(`bridgePatch not found in nostr-bridge.js: ${patch.from}`);
@@ -114,7 +117,7 @@ async function bridgeScript(patch) {
 }
 
 /** What the signer's origin serves at `url`; null when it has nothing there. */
-async function signerFile(url, build, pages, bridgePatch) {
+async function signerFile(url, build, pages, bridgePatch, bridgeVersion) {
   const p = url.pathname.replace(/^\/nostr-shard-signer/, '');
   // Test pages on the signer's origin: pages.set("signer:/path", html).
   if (pages.has(`signer:${p}`)) return html(pages.get(`signer:${p}`));
@@ -122,7 +125,10 @@ async function signerFile(url, build, pages, bridgePatch) {
   if (p === '/restore/') return { path: path.join(build, 'restore.html') };
   if (p.startsWith('/assets/')) return { path: path.join(build, p) };
   if (p.startsWith('/examples/') || p === '/site-config.js') return { path: path.join(root, p) };
-  return p === '/nostr-bridge.js' ? bridgeScript(bridgePatch) : null;
+  const released = p.match(/^\/v\/([^/]+)\/nostr-bridge\.js$/);
+  if (released)
+    return { path: bridgeFile(released[1]), headers: { 'access-control-allow-origin': '*' } };
+  return p === '/nostr-bridge.js' ? bridgeScript(bridgePatch, bridgeVersion) : null;
 }
 
 /** What the framing site and the app's origins serve at `url`; null when there's nothing. */
@@ -141,17 +147,19 @@ export const test = base.extend({
   // Optional { from, to } text replacement in nostr-bridge.js, to simulate
   // another bridge version.
   bridgePatch: [null, { option: true }],
+  // A released bridge instead of the current one (bridgeVersions/, #20).
+  bridgeVersion: [null, { option: true }],
   // Which signer build the signer's origin serves: "dist", or "dist-fake" (#127).
   signerBuild: ['dist', { option: true }],
   // Relays answer from memory instead of refusing connections (#127); a
   // number delays their answers to profile (kind 0) reads by that many ms.
   fakeRelays: [false, { option: true }],
 
-  context: async ({ context, pages, bridgePatch, signerBuild, fakeRelays }, use) => {
+  context: async ({ context, pages, bridgePatch, bridgeVersion, signerBuild, fakeRelays }, use) => {
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
       const answer = SIGNER_ORIGINS.includes(url.origin)
-        ? await signerFile(url, builds[signerBuild], pages, bridgePatch)
+        ? await signerFile(url, builds[signerBuild], pages, bridgePatch, bridgeVersion)
         : appFile(url, pages);
       if (answer) return route.fulfill(answer);
       // Everything else (window.nostr.js CDN, avatars, …) is offline.
