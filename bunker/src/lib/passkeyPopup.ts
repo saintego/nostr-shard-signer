@@ -10,6 +10,7 @@
 
 import { webauthnPasskeys, type Passkeys } from '@evolustr/core';
 import { openerDocument, sameOpenerDocument } from './openerGuard';
+import { signerWindowDone, trackSignerWindow } from './signerWindows';
 
 export const POPUP_PARAM = 'evolustr-passkey';
 
@@ -44,7 +45,7 @@ export function openPasskeyPopup(): void {
   url.hash = '';
   // Unnamed (#77): the page that embeds the signer could find a named
   // popup with window.open('', name) and navigate it. We keep `popup`.
-  popup = window.open(url.toString(), '_blank', 'popup,width=440,height=560');
+  popup = trackSignerWindow(window.open(url.toString(), '_blank', 'popup,width=440,height=560'));
 }
 
 /** Keeps the DOMException name: callers tell errors apart by it. */
@@ -64,8 +65,10 @@ function run<T>(request: Op): Promise<T> {
       return;
     }
     let sent = false;
+    trackSignerWindow(w);
     const done = () => {
       clearInterval(closedPoll);
+      signerWindowDone(w);
       window.removeEventListener('message', listener);
     };
     const send = () => {

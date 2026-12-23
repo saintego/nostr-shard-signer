@@ -5,6 +5,7 @@ import { format } from '../lib/i18n';
 import { useMessages } from '../lib/useMessages';
 import { identitySwitcherMessages } from './IdentitySwitcherMessages';
 import './IdentitySwitcher.css';
+import { PanelButton } from './PanelButton';
 
 interface Props {
   readonly identities: readonly SwitchableIdentity[];
@@ -69,13 +70,13 @@ export function IdentitySwitcher({
               {i.id === activeId ? (
                 <span className="str-badge str-primary">{m.active}</span>
               ) : (
-                <button
+                <PanelButton
                   type="button"
                   className="str-button str-outlined str-small"
                   onClick={() => onSwitch(i)}
                 >
                   {m.use}
-                </button>
+                </PanelButton>
               )}
             </li>
           );

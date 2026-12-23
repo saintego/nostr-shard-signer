@@ -17,11 +17,13 @@ import type { GlobalLogin } from './lib/siteAccount';
 import type { KeyMaterial } from './lib/web3auth';
 import type { KeyInfo, UserProfile, ViewName } from './types';
 import { useAccountSessions } from './useAccountSessions';
+import { useAppSettings } from './useAppSettings';
 import { useBootstrap } from './useBootstrap';
 import { useConfirmations } from './useConfirmations';
 import { useEvolustr } from './useEvolustr';
 import { useGrants } from './useGrants'; // permission groups (#272)
 import { useKeyBackup } from './useKeyBackup';
+import { useOpenPanel } from './useOpenPanel';
 import { useOwnSigner } from './useOwnSigner';
 import { useProfileOffer } from './useProfileOffer';
 import { useReturning } from './useReturning';
@@ -48,6 +50,7 @@ interface AppProps {
     globalLogin: GlobalLogin;
     signInUi?: 'buttons'; // own buttons, not Web3Auth's panel (#113)
     declared?: readonly GrantTarget[]; // the groups the app says it needs (#286)
+    appSettings?: boolean; // the page asked for the "More" button (#221)
   };
 }
 
@@ -290,6 +293,13 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   // NostrBridge.login() arrived while still loading: open once the button shows.
   const pendingLoginRef = useRef(false);
 
+  const sheet = ownSignerFlow.sheet ?? sharedSignIn.sheet;
+  const panel = useOpenPanel(
+    view,
+    [sheet, siteAccount.choice, profileOffer.view].some(Boolean), // shown in the avatar's place
+    setView
+  );
+
   useSignerMessages({
     parentOrigin,
     privateKeyRef,
@@ -311,10 +321,10 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       if (view === 'login') bridgeActionsRef.current.connect();
       else if (view === 'loading') pendingLoginRef.current = true;
     },
+    onOpenPanel: panel.onOpenPanel,
     onLogout: () => bridgeActionsRef.current.logout(),
   });
 
-  const sheet = ownSignerFlow.sheet ?? sharedSignIn.sheet;
   useViewSize(view, errors.errorCollapsed, sheet !== null, postToParent);
 
   useBootstrap({
@@ -353,6 +363,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     },
     [postToParent]
   );
+
+  const openAppSettings = useAppSettings(urlParams.appSettings, postToParent, setView);
 
   const handleSaveProfile = useCallback(
     async (profile: UserProfile) => {
@@ -437,6 +449,9 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       onSaveProfile={handleSaveProfile}
       onLogout={sessions.handleLogout}
       onLogoutAll={sessions.logoutAll}
+      onAppSettings={openAppSettings}
+      openedByPage={panel.byPage}
+      onUserOpen={panel.onUserOpen}
     />
   );
 }

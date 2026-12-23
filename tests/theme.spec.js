@@ -169,9 +169,9 @@ test.describe('the system in dark mode', () => {
       })
       .not.toBeNull();
     await expect(async () => {
-      if (!(await signer.getByRole('tab', { name: 'Account' }).isVisible()))
+      if (!(await signer.getByRole('tab', { name: 'Accounts' }).isVisible()))
         await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
-      await expect(signer.getByRole('tab', { name: 'Account' })).toBeVisible({ timeout: 1000 });
+      await expect(signer.getByRole('tab', { name: 'Accounts' })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
     await snap(page, '5 account tab');
     // Fields without colours of their own get the theme's, not the browser's white.
@@ -192,7 +192,7 @@ test.describe('the system in dark mode', () => {
     await snap(page, '6 settings tab');
     // The sign-in window, top-level on the signer's origin, follows the system.
     const opened = page.waitForEvent('popup');
-    await signer.getByRole('tab', { name: 'Account' }).click();
+    await signer.getByRole('tab', { name: 'Accounts' }).click();
     await signer.getByRole('button', { name: 'Add or manage identities' }).click();
     const win = await opened;
     await expect

@@ -13,6 +13,7 @@ import type { Access, GrantKey, Level } from '../lib/groups';
 import { format } from '../lib/i18n';
 import { useMessages } from '../lib/useMessages';
 import { grantsSettingMessages } from './GrantsSettingMessages';
+import { PanelButton } from './PanelButton';
 
 const ACCESS: readonly Access[] = ['allow', 'ask', 'deny'];
 
@@ -63,7 +64,7 @@ export function GroupGrant(p: Props) {
   ) => (
     <fieldset className="str-segmented" aria-label={label} key={key}>
       {ACCESS.filter((a) => a !== 'allow' || p.allowHere || current === 'allow').map((a) => (
-        <button
+        <PanelButton
           key={a}
           type="button"
           className="str-segment"
@@ -71,7 +72,7 @@ export function GroupGrant(p: Props) {
           onClick={() => pick(a)}
         >
           {m[a]}
-        </button>
+        </PanelButton>
       ))}
     </fieldset>
   );

@@ -47,7 +47,7 @@ async function signKind1(page) {
 async function openProfile(signer) {
   await expect(async () => {
     if (
-      !(await signer.getByRole('tab', { name: 'Account' }).isVisible()) &&
+      !(await signer.getByRole('tab', { name: 'Accounts' }).isVisible()) &&
       !(await signer.locator('.identity-item', { hasText: 'Extension or bunker' }).isVisible())
     ) {
       await signer.getByRole('button', { name: 'Open Nostr profile' }).click({ timeout: 1000 });
@@ -100,7 +100,7 @@ test('two independent global accounts: add, switch, reload, and log out one with
     .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)))
     .toBe(A);
 
-  // Add a second independent global account from the Account tab.
+  // Add a second independent global account from the Accounts tab.
   await openProfile(signer);
   await expect(page.locator('#nostr-signer-container')).toHaveCSS('height', '580px');
   const popup2Promise = page.waitForEvent('popup');

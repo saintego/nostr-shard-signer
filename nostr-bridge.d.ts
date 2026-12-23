@@ -199,6 +199,13 @@ declare global {
      * their own rules.
      */
     permissions?: readonly string[] | string;
+    /**
+     * Show "More" next to the tabs of the widget's profile panel (#221), for
+     * signed-in users. Clicking it closes the widget and fires
+     * "nostr-bridge:app-settings" on `window`; the page then shows its own
+     * settings. The signer never shows the page's settings or text. Default false.
+     */
+    appSettings?: boolean;
   }
 
   interface NostrBridgeAuthState {
@@ -243,6 +250,15 @@ declare global {
      * Rejects if init() was never called.
      */
     login(): Promise<void>;
+    /**
+     * Opens the widget's profile panel at its first tab, as a click on the
+     * avatar does (#221), e.g. to lead back from your app's settings. Signed
+     * out, it does the same as `login()`. Ignored while the signer asks the
+     * user something or has a window open. Close your own panel first if it's in
+     * the widget's place. Resolves once the panel was requested; its buttons
+     * react about a second after it opens. Rejects if init() was never called.
+     */
+    openPanel(): Promise<void>;
     /** Signs the user out. Resolves once the logged-out state is reported. */
     logout(): Promise<void>;
     /**
@@ -287,6 +303,12 @@ declare global {
   interface WindowEventMap {
     /** Fired on `window` when the user logs in or out. */
     "nostr-bridge:auth": CustomEvent<NostrBridgeAuthState>;
+    /**
+     * Fired on `window` when the user clicks "More" in the widget
+     * (`appSettings: true`). `detail`: where the open widget was, in viewport
+     * pixels, so the page's panel can take its place.
+     */
+    "nostr-bridge:app-settings": CustomEvent<DOMRect>;
   }
 
   var NostrBridge: NostrBridgeApi;

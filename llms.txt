@@ -16,6 +16,7 @@ Use it when a Nostr web app should be easy to log in to for people with no Nostr
   // Optional: your own buttons can call NostrBridge.login() / NostrBridge.logout().
   // Light or dark: theme: "auto" (the system's, default) | "light" | "dark"; NostrBridge.setTheme() later.
   // Needs private chats, Marmot or sync? permissions: ["chats", "marmot", "sync"] asks them together once.
+  // Settings of your own? appSettings: true adds "More" to the widget's tabs; it fires "nostr-bridge:app-settings" on window (e.detail: the widget's DOMRect) and you show your panel. NostrBridge.openPanel() leads back to the widget's (close yours first).
   // After the user has signed in:
   const pubkey = await window.nostr.getPublicKey(); // hex
   const signed = await window.nostr.signEvent({ kind: 1, created_at: Math.floor(Date.now() / 1000), tags: [], content: "hi" });

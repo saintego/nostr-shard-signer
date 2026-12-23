@@ -26,11 +26,28 @@ export function supportsVisibilityTracking(): boolean {
   );
 }
 
+/** The page opened the profile panel (`NostrBridge.openPanel()`, #221), not the user's click. */
+export const OpenedByPageContext = createContext(false);
+
 /** True once a click on `ref` can be trusted to be the user's. */
 export function useClickGuard(ref: RefObject<HTMLElement | null>): boolean {
   const enabled = useContext(ClickGuardContext);
+  return useGuard(ref, enabled, true);
+}
+
+/**
+ * The delays alone, for a whole panel: true once a click in it can be the
+ * user's answer to what is shown. Its parts can be covered or scrolled away, so
+ * what covers them is for the buttons that matter to check (`PanelButton`).
+ */
+export function useClickDelay(ref: RefObject<HTMLElement | null>, enabled: boolean): boolean {
+  return useGuard(ref, enabled, false);
+}
+
+function useGuard(ref: RefObject<HTMLElement | null>, enabled: boolean, checkVisible: boolean) {
+  const track = checkVisible && supportsVisibilityTracking();
   const [delayed, setDelayed] = useState(enabled);
-  const [hidden, setHidden] = useState(enabled && supportsVisibilityTracking());
+  const [hidden, setHidden] = useState(enabled && track);
 
   useEffect(() => {
     if (!enabled) return;
@@ -51,7 +68,7 @@ export function useClickGuard(ref: RefObject<HTMLElement | null>): boolean {
 
     let visibility: IntersectionObserver | undefined;
     const el = ref.current;
-    if (el && supportsVisibilityTracking()) {
+    if (el && track) {
       visibility = new IntersectionObserver(
         (entries) => {
           const last = entries[entries.length - 1] as IntersectionObserverEntry & {
@@ -71,7 +88,7 @@ export function useClickGuard(ref: RefObject<HTMLElement | null>): boolean {
       visibility?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [enabled, ref]);
+  }, [enabled, track, ref]);
 
   return !enabled || (!delayed && !hidden);
 }
