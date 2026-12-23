@@ -57,7 +57,7 @@ test.describe('signed in with the signer', () => {
     ]);
   });
 
-  for (const width of [390, 320])
+  for (const width of [390, 345, 320])
     test(`every tab and More fit at ${width}px`, async ({ context, page, pages }) => {
       const signer = await signInShared({ context, page, pages }, userKey, { appSettings: true });
       await page.setViewportSize({ width, height: 640 });

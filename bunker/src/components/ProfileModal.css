@@ -13,6 +13,12 @@
     font-size: var(--str-text-sm);
   }
 }
+/* The smallest phones (320px): room to spare, as fonts differ in width. */
+@media (max-width: 309px) {
+  .tab-bar .str-tab {
+    font-size: var(--str-text-xs);
+  }
+}
 /* The tabs and More, which isn't one, share the bar's row. */
 .tab-list {
   display: contents;
