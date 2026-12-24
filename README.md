@@ -756,7 +756,7 @@ Open `https://<user>.github.io/nostr-shard-signer/portal/`, connect your Nostr k
 
 **Option B — curl**
 
-Two requests, like `/update`: the first returns a nonce; sign a kind-27235 event whose content is that nonce with the npub's key, and send the same body again with `nonce` and `signedEvent`.
+Two requests, like `/update`: the first returns a nonce; sign a kind-27235 event (NIP-98) whose content is that nonce, with a `u` tag for the endpoint's URL and a `method` tag `POST`, with the npub's key, and send the same body again with `nonce` and `signedEvent`. The tags make it a login for this request only: a NIP-98 event signed for another service, such as a media upload, is refused ([#324](https://github.com/saintego/nostr-shard-signer/issues/324)).
 
 ```bash
 curl -X POST https://nostr-shard-registrar.<account>.workers.dev/register \
@@ -848,8 +848,10 @@ NONCE=$(curl -s -X POST https://<worker>/update \
   -H "Content-Type: application/json" \
   -d '{"clientId":"YOUR_CLIENT_ID","npub":"npub1..."}' | jq -r .nonce)
 
-# Phase 2: sign the nonce with your Nostr key (using nak or any NIP-01 signer)
-SIGNED=$(nak event --kind 27235 --content "$NONCE" --sec <your_nsec>)
+# Phase 2: sign the nonce with your Nostr key (using nak or any NIP-01 signer),
+# as a NIP-98 login for this request: the u and method tags are required (#324)
+SIGNED=$(nak event --kind 27235 --content "$NONCE" \
+  -t u=https://<worker>/update -t method=POST --sec <your_nsec>)
 
 # Submit the update with the signed event
 curl -X POST https://<worker>/update \
@@ -1019,7 +1021,7 @@ Claim a clientId, with proof that you hold the npub's key (two phases, as `/upda
 // → 200 { "ok": true, "nonce": "<64 hex>", "expiresIn": 300 }
 
 // Phase 2: the same, plus
-{ "nonce": "<nonce>", "signedEvent": { /* kind 27235, content = nonce, signed by the npub */ } }
+{ "nonce": "<nonce>", "signedEvent": { /* kind 27235, content = nonce, tags u = <registrar>/register and method = POST, signed by the npub */ } }
 
 // 201 Created (200 when the registrant adds a domain)
 { "ok": true, "event": "<nostr_event_id>", "published": 3, "total": 3 }
@@ -1055,7 +1057,7 @@ Claim a clientId, with proof that you hold the npub's key (two phases, as `/upda
   "clientId":   "string",
   "nonce":      "<64 hex chars from Phase 1>",
   "domains":    ["https://app.example.com"],
-  "signedEvent": { /* signed NIP-01 kind:27235 event with content = nonce */ }
+  "signedEvent": { /* signed kind:27235 event with content = nonce, tags u = <registrar>/update and method = POST */ }
 }
 
 // Response

@@ -50,6 +50,11 @@ test("Register asks for a challenge, signs it, and shows the registrar's answer 
     kind: 27235,
     content: 'n'.repeat(64),
     pubkey: PUBKEY,
+    // A login for this request only (#324).
+    tags: [
+      ['u', `${REGISTRAR}/register`],
+      ['method', 'POST'],
+    ],
   });
   expect(await page.evaluate(() => window.extensionCalls)).toContain('signEvent');
 });
