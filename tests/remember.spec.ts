@@ -2,7 +2,7 @@
 // the kind is all the prompt is about.
 import { getPublicKey } from 'nostr-tools/pure';
 import { kindRequest } from '../bunker/src/lib/remember.ts';
-import { expect, SHARED_SIGN_IN, test } from './fixtures.js';
+import { expect, panelReady, SHARED_SIGN_IN, test } from './fixtures.js';
 import { signInShared } from './signInShared.ts';
 
 const userKey = Buffer.from('33'.repeat(32), 'hex');
@@ -123,6 +123,7 @@ test.describe('in the widget', () => {
     expect(await other).toMatch(/^error: /);
 
     await signer.getByRole('button', { name: /^Open Nostr profile/ }).click();
+    await panelReady(page);
     await signer.getByRole('tab', { name: 'Settings' }).click();
     const setting = signer.getByRole('checkbox', { name: 'Events of kind 4550' });
     // The widget's size is animated: a click on the way can miss.

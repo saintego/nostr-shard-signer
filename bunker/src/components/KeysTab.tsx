@@ -5,7 +5,7 @@ import { BoldText } from './BoldText';
 import { CopyButton } from './CopyButton';
 import { NpubField } from './NpubField';
 import { profileModalMessages } from './ProfileModalMessages';
-import { GuardedButton } from './GuardedButton';
+import { PanelButton } from './PanelButton';
 
 interface Props {
   readonly keyInfo: KeyInfo;
@@ -56,15 +56,14 @@ export function KeysTab({
           <span className="str-label">{m.nsec}</span>
           <div className="key-row">
             <code className="key-display">{nsecVisible ? keyInfo.nsecStr : '•'.repeat(32)}</code>
-            {/* Always guarded (#323): the page can hide the panel the user opened. */}
-            <GuardedButton
+            <PanelButton
               type="button"
               className="str-icon-button"
               onClick={() => onNsecVisible(!nsecVisible)}
               aria-label={nsecVisible ? m.hide : m.reveal}
             >
               {nsecVisible ? '🙈' : '👁️'}
-            </GuardedButton>
+            </PanelButton>
             {nsecVisible && <CopyButton text={keyInfo.nsecStr} label={m.copyNsec} guarded />}
           </div>
         </div>

@@ -71,7 +71,20 @@ test("the widget switches between the site's identities; the page sees each swit
   ).toBeVisible();
   // Click only once the panel has its size (the container animates).
   await expect(page.locator('#nostr-signer-container')).toHaveCSS('height', '580px');
-  await signer.getByRole('button', { name: 'Use this one' }).click();
+  // The user opened the panel, but the page can hide it under its own bait (#323):
+  // Chromium can't vouch that the user sees the button, so it doesn't arm.
+  const use = signer.getByRole('button', { name: 'Use this one' });
+  const frame = page.locator('#nostr-signer-iframe');
+  await frame.evaluate((el) => {
+    el.style.opacity = '0.01';
+  });
+  await page.waitForTimeout(1500); // past the arm delay
+  await expect(use).toBeDisabled();
+  await frame.evaluate((el) => {
+    el.style.opacity = '';
+  });
+  await expect(use).toBeEnabled({ timeout: 3000 });
+  await use.click();
   await expect
     .poll(() => page.evaluate(() => window.nostr.getPublicKey().catch(() => null)))
     .toBe(B);

@@ -26,9 +26,6 @@ export function supportsVisibilityTracking(): boolean {
   );
 }
 
-/** The page opened the profile panel (`NostrBridge.openPanel()`, #221), not the user's click. */
-export const OpenedByPageContext = createContext(false);
-
 /** True once a click on `ref` can be trusted to be the user's. */
 export function useClickGuard(ref: RefObject<HTMLElement | null>): boolean {
   const enabled = useContext(ClickGuardContext);
