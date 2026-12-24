@@ -39,7 +39,11 @@ export async function signedPost(path, body, onStep) {
     signedEvent = await window.nostr.signEvent({
       kind: 27235,
       content: challenge.nonce,
-      tags: [],
+      // NIP-98 for this request only (#324): no other service can use it, and signers name the registrar.
+      tags: [
+        ['u', `${registrarUrl}${path}`],
+        ['method', 'POST'],
+      ],
       created_at: Math.floor(Date.now() / 1000),
       pubkey: currentPubkey(),
     });

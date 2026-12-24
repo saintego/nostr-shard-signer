@@ -1,7 +1,7 @@
 // A site with a long name (#228): a named nsite's host is 50+ characters with
 // no break points. Nothing the signer shows runs past its card or window.
 import { devices } from '@playwright/test';
-import { expect, SECURE_BUNKER, test } from './fixtures.js';
+import { expect, panelReady, SECURE_BUNKER, test } from './fixtures.js';
 
 const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
 // 360 px: a common Android width, narrower than the Pixel 7's.
@@ -84,6 +84,7 @@ test("a long site name wraps in the widget and is cut in the window's chip", asy
     await expect(signer.getByRole('tab', { name: 'Accounts' })).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await expect.poll(() => overflowing(frame)).toEqual([]);
+  await panelReady(page);
 
   // The sign-in window: "For <site>" is cut, the explanation wraps.
   const opened = page.waitForEvent('popup');

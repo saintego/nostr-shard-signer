@@ -7,6 +7,7 @@ import {
   bridgePage,
   expect,
   LOCAL_APP,
+  panelReady,
   SHARED_SIGN_IN,
   test,
   waitForAuth,
@@ -103,19 +104,26 @@ test.describe('signed in with the signer', () => {
     await expect(deny).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test("the user's own click opens it without a wait", async ({ context, page, pages }) => {
+  test("the user's own click: no wait for the panel, but its buttons are guarded too (#323)", async ({
+    context,
+    page,
+    pages,
+  }) => {
     const signer = await signInShared({ context, page, pages }, userKey);
     await openPanel(page);
     await expect(panel(signer)).toHaveAttribute('data-clickable', 'true');
     await signer.getByRole('button', { name: 'Close' }).click();
     await signer.getByRole('button', { name: /^Open Nostr profile/ }).click();
     await expect(panel(signer)).toHaveAttribute('data-clickable', 'true', { timeout: 100 });
-    await expect(logOut(signer)).not.toHaveAttribute('data-armed', /.*/);
+    // The page can make the frame transparent under the user's click: Log out still waits.
+    await expect(logOut(signer)).toHaveAttribute('data-armed', 'false');
+    await expect(logOut(signer)).toHaveAttribute('data-armed', 'true', { timeout: 4000 });
   });
 
   test("ignored while one of the signer's windows is open", async ({ context, page, pages }) => {
     const signer = await signInShared({ context, page, pages }, userKey);
     await signer.getByRole('button', { name: /^Open Nostr profile/ }).click();
+    await panelReady(page);
     const opened = page.waitForEvent('popup');
     await signer.getByRole('button', { name: 'Back up your account' }).click();
     const popup = await opened;
@@ -181,6 +189,7 @@ test.describe('signed in with an extension', () => {
     await page.goto(`${LOCAL_APP}/`);
     const signer = page.frameLocator('#nostr-signer-iframe');
     await signer.getByRole('button', { name: /^Open Nostr profile/ }).click();
+    await panelReady(page);
     await signer.getByRole('button', { name: 'More' }).click();
     await expect(page.getByRole('heading', { name: 'App settings' })).toBeVisible();
     await page.getByRole('button', { name: 'Accounts' }).click();

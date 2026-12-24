@@ -1,5 +1,5 @@
 import { type MouseEvent, type ReactNode, useRef, useState } from 'react';
-import { OpenedByPageContext, useClickDelay } from '../lib/clickGuard';
+import { useClickDelay } from '../lib/clickGuard';
 import { useMessages } from '../lib/useMessages';
 import type { KeyInfo, UserProfile } from '../types';
 import { AccountTab } from './AccountTab';
@@ -119,125 +119,123 @@ export function ProfileModal({
   };
 
   return (
-    <OpenedByPageContext.Provider value={openedByPage}>
-      <div
-        ref={panelRef}
-        id="view-profile"
-        className="view active modal-view"
-        data-clickable={clickable}
-        onClickCapture={dropEarlyClick}
-      >
-        <div className="modal-header">
-          <h3>{m.title}</h3>
-          {/* No tabs with an extension or bunker: More goes here. */}
-          {isWnjMode && onAppSettings && (
-            <button type="button" className="str-button str-text str-small" onClick={onAppSettings}>
-              {m.more}
-            </button>
-          )}
-          <button type="button" className="str-icon-button" onClick={onClose} aria-label={m.close}>
-            ✕
+    <div
+      ref={panelRef}
+      id="view-profile"
+      className="view active modal-view"
+      data-clickable={clickable}
+      onClickCapture={dropEarlyClick}
+    >
+      <div className="modal-header">
+        <h3>{m.title}</h3>
+        {/* No tabs with an extension or bunker: More goes here. */}
+        {isWnjMode && onAppSettings && (
+          <button type="button" className="str-button str-text str-small" onClick={onAppSettings}>
+            {m.more}
           </button>
-        </div>
-
-        {backupAsk && !isWnjMode && (
-          <div className="str-message str-warning backup-banner">
-            <p>{m.backupAsk}</p>
-            <div className="backup-banner-actions">
-              <button
-                type="button"
-                className="str-button str-filled"
-                onClick={onBackUp ?? onExportKey}
-              >
-                {m.backupNow}
-              </button>
-              <button type="button" className="str-button str-outlined" onClick={onBackupLater}>
-                {m.later}
-              </button>
-            </div>
-          </div>
         )}
-
-        {isWnjMode ? (
-          <ExternalAccount
-            keyInfo={keyInfo}
-            profile={profile}
-            nostrSigner={nostrSigner}
-            identitySection={identitySection}
-            evolustrSection={evolustrSection}
-            onOpenTab={onOpenTab}
-            onLogout={onLogout}
-            onLogoutAll={onLogoutAll}
-          />
-        ) : (
-          <>
-            <div className="str-tabs tab-bar">
-              <div className="tab-list" role="tablist">
-                {TABS.map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab}
-                    className="str-tab"
-                    onClick={() => setActiveTab(tab)}
-                  >
-                    {tabNames[tab]}
-                  </button>
-                ))}
-              </div>
-              {/* Looks like a tab, but the page's own settings open instead (#221). */}
-              {onAppSettings && (
-                <button type="button" className="str-tab" onClick={onAppSettings}>
-                  {m.more}
-                </button>
-              )}
-            </div>
-
-            {/* (#132): switching, back up, log out */}
-            {activeTab === 'account' && (
-              <AccountTab
-                identitySection={identitySection}
-                onBackUp={onBackUp}
-                onLogout={onLogout}
-                extra={<OpenInTab onOpenTab={onOpenTab} />}
-                keepsSignIn
-                onLogoutAll={onLogoutAll}
-              />
-            )}
-            {activeTab === 'profile' && <ProfileTab form={form} loading={profileLoading} />}
-            {activeTab === 'keys' && (
-              <KeysTab
-                keyInfo={keyInfo}
-                shared={shared}
-                keyInWindow={keyInWindow}
-                nsecVisible={nsecVisible}
-                onNsecVisible={setNsecVisible}
-                onExportKey={onExportKey}
-              />
-            )}
-            {activeTab === 'settings' && (
-              <SettingsTab
-                keyInfo={keyInfo}
-                origin={origin}
-                publishRelays={publishRelays}
-                onRelaysChange={onRelaysChange}
-                evolustrSection={evolustrSection}
-                grants={grants}
-                popupPrompts={popupPrompts}
-              />
-            )}
-            {activeTab === 'activity' && (
-              <ActivityTab
-                origin={origin}
-                pubkey={keyInfo.publicKeyHex}
-                site={hostOf(origin)}
-                grants={grants}
-              />
-            )}
-          </>
-        )}
+        <button type="button" className="str-icon-button" onClick={onClose} aria-label={m.close}>
+          ✕
+        </button>
       </div>
-    </OpenedByPageContext.Provider>
+
+      {backupAsk && !isWnjMode && (
+        <div className="str-message str-warning backup-banner">
+          <p>{m.backupAsk}</p>
+          <div className="backup-banner-actions">
+            <button
+              type="button"
+              className="str-button str-filled"
+              onClick={onBackUp ?? onExportKey}
+            >
+              {m.backupNow}
+            </button>
+            <button type="button" className="str-button str-outlined" onClick={onBackupLater}>
+              {m.later}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isWnjMode ? (
+        <ExternalAccount
+          keyInfo={keyInfo}
+          profile={profile}
+          nostrSigner={nostrSigner}
+          identitySection={identitySection}
+          evolustrSection={evolustrSection}
+          onOpenTab={onOpenTab}
+          onLogout={onLogout}
+          onLogoutAll={onLogoutAll}
+        />
+      ) : (
+        <>
+          <div className="str-tabs tab-bar">
+            <div className="tab-list" role="tablist">
+              {TABS.map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab}
+                  className="str-tab"
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {tabNames[tab]}
+                </button>
+              ))}
+            </div>
+            {/* Looks like a tab, but the page's own settings open instead (#221). */}
+            {onAppSettings && (
+              <button type="button" className="str-tab" onClick={onAppSettings}>
+                {m.more}
+              </button>
+            )}
+          </div>
+
+          {/* (#132): switching, back up, log out */}
+          {activeTab === 'account' && (
+            <AccountTab
+              identitySection={identitySection}
+              onBackUp={onBackUp}
+              onLogout={onLogout}
+              extra={<OpenInTab onOpenTab={onOpenTab} />}
+              keepsSignIn
+              onLogoutAll={onLogoutAll}
+            />
+          )}
+          {activeTab === 'profile' && <ProfileTab form={form} loading={profileLoading} />}
+          {activeTab === 'keys' && (
+            <KeysTab
+              keyInfo={keyInfo}
+              shared={shared}
+              keyInWindow={keyInWindow}
+              nsecVisible={nsecVisible}
+              onNsecVisible={setNsecVisible}
+              onExportKey={onExportKey}
+            />
+          )}
+          {activeTab === 'settings' && (
+            <SettingsTab
+              keyInfo={keyInfo}
+              origin={origin}
+              publishRelays={publishRelays}
+              onRelaysChange={onRelaysChange}
+              evolustrSection={evolustrSection}
+              grants={grants}
+              popupPrompts={popupPrompts}
+            />
+          )}
+          {activeTab === 'activity' && (
+            <ActivityTab
+              origin={origin}
+              pubkey={keyInfo.publicKeyHex}
+              site={hostOf(origin)}
+              grants={grants}
+            />
+          )}
+        </>
+      )}
+    </div>
   );
 }
