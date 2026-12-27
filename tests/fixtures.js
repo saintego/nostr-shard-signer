@@ -193,6 +193,42 @@ export function waitForAuth(page, loggedIn) {
   );
 }
 
+/**
+ * Waits until the open profile panel takes clicks: the widget hasn't changed
+ * size for 0.7 s. Its buttons are guarded (#323) and arm that long after a
+ * resize; before that, Chromium also drops clicks on a frame that just moved
+ * (IntersectionObserver v2).
+ */
+export async function panelReady(page) {
+  const box = page.locator('#nostr-signer-container');
+  let last = '';
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify(await box.boundingBox());
+        if (now !== last) {
+          last = now;
+          since = Date.now();
+        }
+        return Date.now() - since;
+      },
+      { intervals: [100], timeout: 10000 }
+    )
+    .toBeGreaterThan(700);
+}
+
+/**
+ * Clicks a guarded button (#323) as a user does: scrolled into view, then once
+ * it has armed. Out of view it can't arm, and click() scrolls again while it
+ * retries, which restarts the delay.
+ */
+export async function clickGuarded(button) {
+  await button.scrollIntoViewIfNeeded();
+  await expect(button).toBeEnabled({ timeout: 4000 });
+  await button.click();
+}
+
 // The signer's SIGNER_HELLO messages to the app page, in window.signerHellos.
 export function collectSignerHellos(page) {
   return page.addInitScript((signerOrigin) => {

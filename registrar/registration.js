@@ -112,12 +112,19 @@ export async function handleRegister(request, env) {
       nonce: issued,
       expiresIn: NONCE_TTL_SEC,
       message:
-        'Sign a Nostr event (kind 27235) whose content is this nonce, then POST it back to /register.',
+        'Sign a NIP-98 event (kind 27235) whose content is this nonce, with a "u" tag for this URL and a "method" tag POST, then POST it back to /register.',
     });
   }
 
   // ── Phase 2: the proof, then the claim ──────────────────────────────────────
-  const proof = await verifyOwnershipProof(env, clientId, registrantHex, nonce, signedEvent);
+  const proof = await verifyOwnershipProof(
+    env,
+    clientId,
+    registrantHex,
+    nonce,
+    signedEvent,
+    request.url
+  );
   if (proof.error) return jsonErr(proof.error, proof.status);
   const withNote = (data) => (note ? { ...data, note } : data);
 
@@ -164,7 +171,7 @@ async function updateChallenge(env, clientId, npub, existing) {
     nonce: await issueChallenge(env, clientId, registrantHex),
     expiresIn: NONCE_TTL_SEC,
     message:
-      'Sign a Nostr event whose content is this nonce, then POST back to /update with nonce and signedEvent.',
+      'Sign a NIP-98 event (kind 27235) whose content is this nonce, with a "u" tag for this URL and a "method" tag POST, then POST back to /update with nonce and signedEvent.',
   });
 }
 
@@ -192,6 +199,7 @@ function parseDomains(list) {
  *   - pubkey   === registrant npub (hex)
  *   - content  === the nonce returned by Phase 1
  *   - kind     === 27235  (NIP-98 HTTP Auth)
+ *   - tags     u = this endpoint's URL, method = POST (#324)
  *   - created_at within ±5 minutes
  *   - valid Schnorr signature
  */
@@ -233,7 +241,8 @@ export async function handleUpdate(request, env) {
     clientId,
     existing.registrantHex,
     nonce,
-    signedEvent
+    signedEvent,
+    request.url
   );
   if (proof.error) return jsonErr(proof.error, proof.status);
 

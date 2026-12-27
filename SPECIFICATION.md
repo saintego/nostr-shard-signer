@@ -147,7 +147,7 @@ The goal is to provide a "Web2-style" social login (Google/Email) for a Nostr ap
 **Logic Flow:**
 
 1. **`POST /register`**
-   - Two phases, like `/update` (#68): `clientId`, `npub`, `domain` return a nonce bound to (clientId, npub); the same request with `nonce` and `signedEvent` (kind 27235, content = nonce, signed by the npub) makes the claim.
+   - Two phases, like `/update` (#68): `clientId`, `npub`, `domain` return a nonce bound to (clientId, npub); the same request with `nonce` and `signedEvent` (kind 27235, content = nonce, a `u` tag with the endpoint's URL and a `method` tag `POST`, signed by the npub: a NIP-98 login for this request, #324) makes the claim.
    - Checks the Web3Auth allowlist first and refuses with 503 when it can't be read (operator override: `ALLOW_UNCHECKED = "true"`).
    - A clientId claimed by another npub is refused with 409, unless the allowlist names the caller with `https://<npub>.nostr-registrant.invalid` (only the project owner can add it): then the claim moves. When the allowlist names registrants, only they may claim.
    - Formats and publishes a NIP-33 event:
@@ -169,7 +169,7 @@ The goal is to provide a "Web2-style" social login (Google/Email) for a Nostr ap
    - Returns the nonce to the caller.
 
 3. **`POST /update` — Phase 2** (submit proof)
-   - Accepts `clientId`, `nonce`, `domains[]`, and `signedEvent` (a NIP-01 kind:27235 event whose content equals the nonce).
+   - Accepts `clientId`, `nonce`, `domains[]`, and `signedEvent` (a kind:27235 event whose content equals the nonce, with a `u` tag for `/update`'s URL and a `method` tag `POST`: a NIP-98 login for this request, #324).
    - Verifies the Schnorr signature and that the signing pubkey matches the `p`-tagged npub on the existing NIP-33 record.
    - Deletes the nonce from `CHALLENGES_KV` (one-time use).
    - Publishes updated NIP-33 record — NIP-33 replaceability means the new event supersedes the old one on all relays.

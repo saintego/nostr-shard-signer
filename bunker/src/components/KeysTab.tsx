@@ -64,7 +64,7 @@ export function KeysTab({
             >
               {nsecVisible ? '🙈' : '👁️'}
             </PanelButton>
-            {nsecVisible && <CopyButton text={keyInfo.nsecStr} label={m.copyNsec} />}
+            {nsecVisible && <CopyButton text={keyInfo.nsecStr} label={m.copyNsec} guarded />}
           </div>
         </div>
       )}

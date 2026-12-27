@@ -10,6 +10,7 @@ import {
   bridgePage,
   expect,
   LOCAL_APP,
+  panelReady,
   SECURE_BUNKER,
   SECURE_SIGNER_ORIGIN,
   SHARED_SIGN_IN,
@@ -54,6 +55,7 @@ async function openProfile(signer) {
     }
     await expect(signer.getByText('Identities on this site')).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
+  await panelReady(signer.owner().page());
 }
 
 async function finishPopupGrant(popup, grant) {

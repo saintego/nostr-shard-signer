@@ -5,6 +5,7 @@ import {
   bridgePage,
   expect,
   LOCAL_APP,
+  panelReady,
   SHARED_SIGN_IN,
   test,
   waitForAuth,
@@ -40,6 +41,7 @@ test.describe('signed in with the signer', () => {
     const container = page.locator('#nostr-signer-container');
     await expect(container).toHaveCSS('height', '580px');
     await expect(container).toHaveCSS('width', '420px');
+    await panelReady(page);
     const box = await container.boundingBox();
     await page.evaluate(record);
     await signer.getByRole('button', { name: 'More' }).click();
@@ -93,6 +95,7 @@ test.describe('signed in with an extension', () => {
     await waitForAuth(page, true);
     const signer = page.frameLocator('#nostr-signer-iframe');
     await signer.getByRole('button', { name: openProfile }).click();
+    await panelReady(page);
     await page.evaluate(record);
     await signer.getByRole('button', { name: 'More' }).click();
     await expect

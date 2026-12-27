@@ -1,5 +1,8 @@
 // Proof that the caller holds a registrant's key (#68): a one-time nonce, bound
-// to (clientId, registrant), signed back as a kind-27235 event (NIP-98 style).
+// to (clientId, registrant), signed back as a NIP-98 event (kind 27235) for this
+// very request: its `u` tag is the endpoint's URL and its `method` tag POST
+// (#324). Without them, a login the registrant signed for another service (a
+// media upload, which many signers sign without asking) would do as well.
 // /register and /update both use it.
 
 import { verifyEvent } from 'nostr-tools';
@@ -30,8 +33,37 @@ export async function issueChallenge(env, clientId, registrantHex) {
 
 const fail = (error, status = 400) => ({ error, status });
 
-/** Why the signed event doesn't answer `nonce` for this registrant; null if it does. */
-function signedEventProblem(signedEvent, registrantHex, nonce) {
+const tagValue = (event, name) =>
+  Array.isArray(event.tags)
+    ? event.tags.find((t) => Array.isArray(t) && t[0] === name)?.[1]
+    : undefined;
+
+/** An endpoint as NIP-98 names it: origin and path, without a trailing slash. */
+function endpointOf(url) {
+  try {
+    const u = new URL(url);
+    return u.origin + u.pathname.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
+/** Whether the event is a login for `requestUrl` (POST), not for another service (#324). */
+function namesRequest(event, requestUrl) {
+  const u = tagValue(event, 'u');
+  const method = tagValue(event, 'method');
+  const want = endpointOf(requestUrl);
+  return (
+    typeof u === 'string' &&
+    want !== null &&
+    endpointOf(u) === want &&
+    typeof method === 'string' &&
+    method.toUpperCase() === 'POST'
+  );
+}
+
+/** Why the signed event doesn't answer `nonce` for this registrant and request; null if it does. */
+function signedEventProblem(signedEvent, registrantHex, nonce, requestUrl) {
   const required = ['id', 'pubkey', 'sig', 'kind', 'content', 'created_at'];
   if (required.some((field) => !signedEvent?.[field] && signedEvent?.[field] !== 0)) {
     return fail(`signedEvent is missing required NIP-01 fields (${required.join(', ')})`);
@@ -45,6 +77,11 @@ function signedEventProblem(signedEvent, registrantHex, nonce) {
     return fail('signedEvent created_at is outside the acceptable time window (±5 min)');
   }
   if (content !== nonce) return fail('signedEvent content does not match the issued nonce');
+  if (!namesRequest(signedEvent, requestUrl)) {
+    return fail(
+      `signedEvent must name this request (NIP-98): a "u" tag with ${endpointOf(requestUrl)} and a "method" tag POST`
+    );
+  }
   return hasValidSignature(signedEvent) ? null : fail('signedEvent signature is invalid', 403);
 }
 
@@ -57,10 +94,18 @@ function hasValidSignature(event) {
 }
 
 /**
- * Checks a signed answer to the challenge for (clientId, registrant), and
- * consumes the nonce when it holds. Returns { ok: true } or { error, status }.
+ * Checks a signed answer to the challenge for (clientId, registrant), made for
+ * `requestUrl`, and consumes the nonce when it holds. Returns { ok: true } or
+ * { error, status }.
  */
-export async function verifyOwnershipProof(env, clientId, registrantHex, nonce, signedEvent) {
+export async function verifyOwnershipProof(
+  env,
+  clientId,
+  registrantHex,
+  nonce,
+  signedEvent,
+  requestUrl
+) {
   if (typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce))
     return fail('nonce does not match the issued challenge');
   const key = nonceKey(clientId, registrantHex, nonce);
@@ -75,7 +120,7 @@ export async function verifyOwnershipProof(env, clientId, registrantHex, nonce, 
   }
   if (nonce !== record.nonce) return fail('nonce does not match the issued challenge');
 
-  const problem = signedEventProblem(signedEvent, registrantHex, nonce);
+  const problem = signedEventProblem(signedEvent, registrantHex, nonce, requestUrl);
   if (problem) return problem;
 
   await env.CHALLENGES_KV.delete(key); // one-time use

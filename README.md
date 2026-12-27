@@ -202,7 +202,7 @@ The bridge detects a stored session on load and switches modes transparently. Bo
 | A site obtaining shared-mode users' keys | The shared project's Web3Auth allowlist lists only the signer's origin, so no site can run Web3Auth with its `clientId`. If someone adds a site there, the signer pauses new shared sign-ins and a check every 6 hours alerts the operator ([Watching the shared project](#watching-the-shared-project)) |
 | Rogue iframe injected by attacker       | `event.source === window.parent` check + `_parentOrigin` derived from `document.ancestorOrigins` (not URL params) |
 | Host page hiding or covering a prompt (clickjacking) | Approve, Allow, Unlock and reveal-key buttons react only 0.7 s after they appear, after the iframe is resized, or after the tab becomes visible again; in Chromium, also only while the browser vouches that nothing covers or hides them. In shared sign-in, where any site may embed the signer, decrypts, profile, follow-list and relay-list replacements, deletions, Evolustr app keys and key export are shown in a popup on the signer's own origin, which no page can frame or style (two clicks). Moving the iframe under the cursor without resizing it isn't detected in the iframe itself |
-| Host page opening the profile panel under the user's click (`NostrBridge.openPanel()`) | The page can't pick a tab or text, and it never opens over a question or next to an open signer window. A panel the page opened ignores every click for 0.7 s after it appears or changes size; Log out, switching identity, Allow / Ask / Deny and showing the secret key are also guarded like the prompts above (in Chromium, only while nothing covers them) |
+| Host page opening the profile panel under the user's click (`NostrBridge.openPanel()`), or hiding the panel the user opened | The page can't pick a tab or text, and it never opens over a question or next to an open signer window. A panel the page opened ignores every click for 0.7 s after it appears or changes size. In every panel, also one the user opened with a click on the avatar, Log out, switching identity, Allow / Ask / Deny and showing or copying the secret key are guarded like the prompts above (in Chromium, only while nothing covers or hides them): the page owns the frame, so it can make it transparent over its own bait ([#323](https://github.com/saintego/nostr-shard-signer/issues/323)) |
 | A third site framing the app            | The signer refuses to run when the page that embeds it is itself inside a frame (`NESTED_FRAME`): only the direct parent's origin is known |
 | null-origin postMessage attacks         | All `window.addEventListener("message")` handlers reject `event.origin === "null"` unconditionally                |
 
@@ -756,7 +756,7 @@ Open `https://<user>.github.io/nostr-shard-signer/portal/`, connect your Nostr k
 
 **Option B — curl**
 
-Two requests, like `/update`: the first returns a nonce; sign a kind-27235 event whose content is that nonce with the npub's key, and send the same body again with `nonce` and `signedEvent`.
+Two requests, like `/update`: the first returns a nonce; sign a kind-27235 event (NIP-98) whose content is that nonce, with a `u` tag for the endpoint's URL and a `method` tag `POST`, with the npub's key, and send the same body again with `nonce` and `signedEvent`. The tags make it a login for this request only: a NIP-98 event signed for another service, such as a media upload, is refused ([#324](https://github.com/saintego/nostr-shard-signer/issues/324)).
 
 ```bash
 curl -X POST https://nostr-shard-registrar.<account>.workers.dev/register \
@@ -848,8 +848,10 @@ NONCE=$(curl -s -X POST https://<worker>/update \
   -H "Content-Type: application/json" \
   -d '{"clientId":"YOUR_CLIENT_ID","npub":"npub1..."}' | jq -r .nonce)
 
-# Phase 2: sign the nonce with your Nostr key (using nak or any NIP-01 signer)
-SIGNED=$(nak event --kind 27235 --content "$NONCE" --sec <your_nsec>)
+# Phase 2: sign the nonce with your Nostr key (using nak or any NIP-01 signer),
+# as a NIP-98 login for this request: the u and method tags are required (#324)
+SIGNED=$(nak event --kind 27235 --content "$NONCE" \
+  -t u=https://<worker>/update -t method=POST --sec <your_nsec>)
 
 # Submit the update with the signed event
 curl -X POST https://<worker>/update \
@@ -1019,7 +1021,7 @@ Claim a clientId, with proof that you hold the npub's key (two phases, as `/upda
 // → 200 { "ok": true, "nonce": "<64 hex>", "expiresIn": 300 }
 
 // Phase 2: the same, plus
-{ "nonce": "<nonce>", "signedEvent": { /* kind 27235, content = nonce, signed by the npub */ } }
+{ "nonce": "<nonce>", "signedEvent": { /* kind 27235, content = nonce, tags u = <registrar>/register and method = POST, signed by the npub */ } }
 
 // 201 Created (200 when the registrant adds a domain)
 { "ok": true, "event": "<nostr_event_id>", "published": 3, "total": 3 }
@@ -1055,7 +1057,7 @@ Claim a clientId, with proof that you hold the npub's key (two phases, as `/upda
   "clientId":   "string",
   "nonce":      "<64 hex chars from Phase 1>",
   "domains":    ["https://app.example.com"],
-  "signedEvent": { /* signed NIP-01 kind:27235 event with content = nonce */ }
+  "signedEvent": { /* signed kind:27235 event with content = nonce, tags u = <registrar>/update and method = POST */ }
 }
 
 // Response

@@ -84,9 +84,18 @@ const user = () => {
   const sk = generateSecretKey();
   return { sk, npub: nip19.npubEncode(getPublicKey(sk)), hex: getPublicKey(sk) };
 };
-const proof = (sk: Uint8Array, nonce: string) =>
+/** The signed answer to `nonce`: a NIP-98 login for `path` on the registrar (#324), or `tags`. */
+const proof = (
+  sk: Uint8Array,
+  nonce: string,
+  path = '/register',
+  tags: string[][] = [
+    ['u', `https://registrar.test${path}`],
+    ['method', 'POST'],
+  ]
+) =>
   finalizeEvent(
-    { kind: 27235, created_at: Math.floor(Date.now() / 1000), tags: [], content: nonce },
+    { kind: 27235, created_at: Math.floor(Date.now() / 1000), tags, content: nonce },
     sk
   );
 
@@ -175,7 +184,7 @@ test('/update still needs the registrant’s signature', async () => {
     clientId: CLIENT,
     nonce,
     domains: [SITE],
-    signedEvent: proof(user().sk, nonce),
+    signedEvent: proof(user().sk, nonce, '/update'),
   });
   expect(bad.status).toBe(403);
   const again = await post(e, '/update', { clientId: CLIENT, npub: a.npub });
@@ -183,9 +192,39 @@ test('/update still needs the registrant’s signature', async () => {
     clientId: CLIENT,
     nonce: again.body.nonce,
     domains: [SITE],
-    signedEvent: proof(a.sk, again.body.nonce as string),
+    signedEvent: proof(a.sk, again.body.nonce as string, '/update'),
   });
   expect(good.status).toBe(200);
+});
+
+test('#324: the proof must be a login for this request, not one signed for another service', async () => {
+  const e = env();
+  const a = user();
+  await register(e, a);
+  const ask = async () =>
+    (await post(e, '/update', { clientId: CLIENT, npub: a.npub })).body.nonce as string;
+  const update = (nonce: string, signedEvent: unknown) =>
+    post(e, '/update', { clientId: CLIENT, nonce, domains: [], signedEvent });
+  // A site got the registrant to sign a media upload whose content is the nonce:
+  // it can't empty the clientId's domains with it.
+  const upload = [
+    ['u', 'https://nostr.build/api/v2/upload/files'],
+    ['method', 'POST'],
+  ];
+  const n1 = await ask();
+  expect((await update(n1, proof(a.sk, n1, '/update', upload))).status).toBe(400);
+  // No tags (the old way), another endpoint, or another method: refused too.
+  expect((await update(n1, proof(a.sk, n1, '/update', []))).status).toBe(400);
+  expect((await update(n1, proof(a.sk, n1, '/register'))).status).toBe(400);
+  const get = [
+    ['u', 'https://registrar.test/update'],
+    ['method', 'GET'],
+  ];
+  expect((await update(n1, proof(a.sk, n1, '/update', get))).status).toBe(400);
+  // The refusals didn't use up the nonce: the right proof still works.
+  const done = await update(n1, proof(a.sk, n1, '/update'));
+  expect(done.status).toBe(200);
+  expect(done.body.domains).toEqual([]);
 });
 
 test('#145: a stranger asking for a challenge doesn’t replace the registrant’s pending one', async () => {
