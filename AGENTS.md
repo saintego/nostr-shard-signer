@@ -121,6 +121,9 @@ Material 3 is the reference for new UI (roles, states, spacing), not a dependenc
 GitHub Issues are the single list of open work.
 
 - Before starting a change, read the open issues it touches (and #73's sub-issues for v1).
+- Before proposing or starting something, search the open PRs and issues of all our repos: rule 1
+  in the first section of the [kit's AGENTS.md](https://github.com/stufftr-org/kit/blob/main/AGENTS.md)
+  says how.
 - If an open issue would need a different data model, API or file layout than the simplest
   version of your change, say so before building and let the user choose.
 - A bug or request reported in chat gets an issue before the fix. The PR that fixes it closes it.
