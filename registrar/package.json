@@ -11,9 +11,9 @@
     "tail": "wrangler tail"
   },
   "dependencies": {
-    "nostr-tools": "^2.26.1"
+    "nostr-tools": "^2.27.0"
   },
   "devDependencies": {
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   }
 }
