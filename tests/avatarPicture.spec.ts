@@ -8,7 +8,7 @@ import {
   pictureUrl,
   RETRY_AFTER_MS,
 } from '../bunker/src/lib/profilePicture.ts';
-import { expect, SHARED_SIGN_IN, test } from './fixtures.js';
+import { expect, panelReady, SHARED_SIGN_IN, test } from './fixtures.js';
 import { signInShared } from './signInShared.ts';
 
 test('only https pictures', () => {
@@ -74,6 +74,7 @@ test.describe('in the widget', () => {
     await expect(photo(signer)).toHaveCount(0);
     // Opening and closing the panel doesn't ask the host again.
     await signer.locator('#view-avatar').click();
+    await panelReady(page);
     await signer.getByRole('button', { name: 'Close' }).click();
     await expect(signer.locator('.avatar-picture')).toHaveText('A');
     expect(referrers).toHaveLength(1);

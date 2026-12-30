@@ -1,7 +1,15 @@
 // The signer in its own tab (#90, #73 D24): opened from the widget, it
 // handshakes with it, shows this site's prompts while open, and stops when the
 // widget goes away.
-import { test, expect, BUNKER, LOCAL_APP, bridgePage, waitForAuth } from './fixtures.js';
+import {
+  test,
+  expect,
+  BUNKER,
+  LOCAL_APP,
+  bridgePage,
+  panelReady,
+  waitForAuth,
+} from './fixtures.js';
 
 test.withExtension();
 
@@ -26,6 +34,7 @@ test('the tab connects to the widget, takes its prompts, and stops when the site
   }).toPass({ timeout: 15000 });
   await expect(page.locator('#nostr-signer-container')).toHaveCSS('height', '580px'); // the panel's size
 
+  await panelReady(page);
   const tabOpened = context.waitForEvent('page');
   await signer.getByRole('button', { name: 'Open in a new tab' }).click();
   const tab = await tabOpened;
