@@ -1,7 +1,15 @@
 // The signer in its own tab (#90, #73 D24): opened from the widget, it
 // handshakes with it, shows this site's prompts while open, and stops when the
 // widget goes away.
-import { test, expect, BUNKER, LOCAL_APP, bridgePage, panelReady, waitForAuth } from './fixtures.js';
+import {
+  test,
+  expect,
+  BUNKER,
+  LOCAL_APP,
+  bridgePage,
+  panelReady,
+  waitForAuth,
+} from './fixtures.js';
 
 test.withExtension();
 
