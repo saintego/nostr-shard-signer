@@ -120,6 +120,20 @@ test('a new user signs up in the widget, without the window', async ({ page, pag
   );
 });
 
+test('login() right after init() opens the panel: it waits until the signer listens', async ({
+  page,
+  pages,
+}) => {
+  pages.set('signer:/app', appPage);
+  await page.goto(`${SECURE_SIGNER_ORIGIN}/app`);
+  await page.evaluate(async (bunkerOrigin) => {
+    await NostrBridge.init({ bunkerOrigin });
+    await NostrBridge.login();
+  }, SECURE_BUNKER);
+  const signer = page.frameLocator('#nostr-signer-iframe');
+  await expect(signer.getByRole('dialog', { name: 'Web3Auth sign-in' })).toBeVisible();
+});
+
 test('#212: from the panel to the next step, the widget never drops back to button size', async ({
   page,
   pages,

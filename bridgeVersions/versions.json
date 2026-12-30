@@ -1,0 +1,10 @@
+{
+  "0.1.1": {
+    "integrity": "sha384-pXgj6tgosG8g1dwahPUk2S5EoOn8FTR2IcaAQnqaKMk8NeIYEw+hzZgBbCrFDnjv",
+    "hosted": false
+  },
+  "0.2.0": {
+    "integrity": "sha384-unxlcLAEILwu6l/T43WCJNC1oC2Jxe9gUN/nqjahTgnTPBsfL5xTgAPMlPRg43jr",
+    "hosted": true
+  }
+}
