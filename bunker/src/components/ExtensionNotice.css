@@ -1,0 +1,17 @@
+/* ExtensionNotice: layout only. */
+#extension-notice {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: var(--str-space-3);
+  padding: var(--str-space-6);
+  background: var(--str-color-surface);
+  color: var(--str-color-on-surface);
+  border-radius: var(--str-radius-lg);
+  overflow-y: auto;
+}
+#extension-notice p {
+  margin: 0;
+}

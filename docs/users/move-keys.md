@@ -8,7 +8,7 @@ You can take any identity out of the Shard Signer and use it with a signer you c
 
    Choose a password for it if you can (an `ncryptsec…` key). A plain `nsec…` key works too, but anyone who sees it can use your identity.
 2. **Put it into your signer:** Amber on Android, a browser extension (Alby, nos2x…) or a bunker (nsecBunker…).
-3. **Sign in with that signer** next time: the Sign in button offers your extension or bunker.
+3. **Sign in with that signer** next time: the Sign in button offers your extension or bunker. If an extension doesn't answer, the button says so and lets you sign in another way, for example with Amber.
 
 After an export, the signer marks that identity as **used elsewhere**: sites then ask you before changing its data, since another app might change it too.
 

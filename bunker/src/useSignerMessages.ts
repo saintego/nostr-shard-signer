@@ -12,6 +12,7 @@ import { decidingRow, needsTouch } from './lib/groupParts'; // #295
 import { legacyGrant } from './lib/groupLegacy';
 import { DENIED } from './lib/groupQueue';
 import { type GrantTarget, POPUP_GROUPS, POSTING_KINDS } from './lib/groups';
+import { isFromPage } from './lib/origin';
 import { kindRequest, loadRememberedKinds } from './lib/remember'; // #257
 import {
   type Decision,
@@ -93,15 +94,6 @@ function activityOf(method: string, result: string) {
     return { at, method, kind: null, eventId: null, summary: null };
   }
 }
-
-/** A message object from the page that embeds the signer, and nobody else. */
-const isFromPage = (event: MessageEvent, parentOrigin: string): boolean =>
-  !!event.origin &&
-  event.origin !== 'null' &&
-  event.origin === parentOrigin &&
-  event.source === window.parent &&
-  !!event.data &&
-  typeof event.data === 'object';
 
 export function useSignerMessages({
   parentOrigin,

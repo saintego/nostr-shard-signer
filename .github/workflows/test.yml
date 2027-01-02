@@ -41,6 +41,11 @@ jobs:
             exit 1
           fi
 
+      # The bridge loads window.nostr.js with a fixed hash. If jsDelivr served
+      # anything else, bunker sign-in would silently be missing on every site (#326).
+      - name: window.nostr.js on jsDelivr matches the bridge's hash
+        run: node scripts/checkWindowNostrJs.mjs
+
       # Errors fail; warnings (mostly complexity) are the debt left in #97.
       - name: Lint and formatting
         run: npm run lint && npm run format:check

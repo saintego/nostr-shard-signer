@@ -114,3 +114,12 @@ export function isNestedFrame(): boolean {
     return true;
   }
 }
+
+/** A message object from the page that embeds the signer, and nobody else. */
+export const isFromPage = (event: MessageEvent, parentOrigin: string): boolean =>
+  !!event.origin &&
+  event.origin !== 'null' &&
+  event.origin === parentOrigin &&
+  event.source === window.parent &&
+  !!event.data &&
+  typeof event.data === 'object';

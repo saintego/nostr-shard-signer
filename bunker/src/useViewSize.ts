@@ -6,30 +6,33 @@ import type { ViewName } from './types';
 // Height of the iframe while the error card shows: enough for the message
 // without covering a phone screen like the full modal height would.
 const ERROR_CARD_HEIGHT = 260;
+// The notice that the extension isn't answering (#327), in the button's or avatar's place.
+const NOTICE_HEIGHT = 360;
 
-/** `sheetShown`: a sheet over 'login' stays modal-sized (#124). */
-export function useViewSize(
-  view: ViewName,
-  errorCollapsed: boolean,
-  sheetShown: boolean,
-  postToParent: PostToParent
-) {
+interface Shown {
+  readonly errorCollapsed: boolean;
+  /** A sheet over 'login' stays modal-sized (#124). */
+  readonly sheet: boolean;
+  /** The notice that the extension isn't answering (#327). */
+  readonly notice: boolean;
+}
+
+/** The size for a view; null keeps the one it has. */
+function sizeFor(view: ViewName, shown: Shown) {
+  if (view === 'loading' || view === 'working') return null; // (#212)
+  if (shown.notice) return { state: 'modal', height: NOTICE_HEIGHT };
+  if (view === 'error')
+    return shown.errorCollapsed
+      ? { state: 'button' }
+      : { state: 'modal', height: ERROR_CARD_HEIGHT };
+  if ((view === 'login' && !shown.sheet) || view === 'signing-in') return { state: 'button' };
+  return { state: view === 'avatar' ? 'avatar' : 'modal' };
+}
+
+export function useViewSize(view: ViewName, shown: Shown, postToParent: PostToParent) {
+  const { errorCollapsed, sheet, notice } = shown;
   useEffect(() => {
-    if (view === 'loading' || view === 'working') return; // keep the size (#212)
-    if (view === 'error') {
-      postToParent(
-        errorCollapsed
-          ? { type: 'RESIZE', state: 'button' }
-          : { type: 'RESIZE', state: 'modal', height: ERROR_CARD_HEIGHT }
-      );
-      return;
-    }
-    const resizeState =
-      (view === 'login' && !sheetShown) || view === 'signing-in'
-        ? 'button'
-        : view === 'avatar'
-          ? 'avatar'
-          : 'modal';
-    postToParent({ type: 'RESIZE', state: resizeState });
-  }, [view, errorCollapsed, postToParent, sheetShown]);
+    const size = sizeFor(view, { errorCollapsed, sheet, notice });
+    if (size) postToParent({ type: 'RESIZE', ...size });
+  }, [view, errorCollapsed, postToParent, sheet, notice]);
 }
