@@ -443,6 +443,8 @@ For users who already control their Nostr key, the bridge optionally loads [`win
 4. The bridge detects WNJ's session and switches to `MODE_WNJ`: all `window.nostr` calls are routed to WNJ. The bridge's widget shows the connected profile; WNJ's own floating pill is hidden so only one widget appears, and **Disconnect** in the profile also forgets the WNJ bunker.
 5. On subsequent page loads the session is restored silently — no UI shown, no modal opened.
 
+`window.nostr.js` doesn't run next to a browser extension, so extension users are offered the extension. If the extension stops answering, the widget says so after 15 seconds; **Sign in another way** reloads the page without the extension, and a bunker can be connected.
+
 **Compatible remote signers:**
 
 | Signer                                        | Platform    | Notes                              |
@@ -1153,6 +1155,20 @@ If you are contributing or using this in production, please be aware of the foll
 <!-- #region changelog -->
 
 Changes to `nostr-bridge.js` and the signer reach every page that loads them from the hosted signer, without a release on the page's side. Behaviour changes are listed first. Each npm release copies its entry into the GitHub release notes.
+
+### Unreleased
+
+**Added:**
+
+- When the user's browser extension (Alby, nos2x…) stops answering, the widget says so after 15 seconds and offers to sign in another way, for example with Amber ([#327](https://github.com/saintego/nostr-shard-signer/issues/327)). Requests aren't cancelled. An extension that doesn't answer when the user comes back to the tab no longer signs them out.
+
+**Changed:**
+
+- `window.nostr.js` 0.8.1 instead of 0.7.0 ([#326](https://github.com/saintego/nostr-shard-signer/issues/326)). Its panel offers Nostr Connect over `relay.ditto.pub` instead of `relay.nsec.app`. Its own sign-ups (Google, a generated key) are hidden; 0.7.0 linked to nstart.me there. If your page's Content Security Policy names the file, the new one is `https://cdn.jsdelivr.net/npm/window.nostr.js@0.8.1/dist/window.nostr.js`.
+
+**Fixed:**
+
+- `window.nostr.js`'s own button no longer shows next to the widget on Next.js pages, or others with an element with a shadow root first in `<body>` ([#331](https://github.com/saintego/nostr-shard-signer/issues/331)).
 
 ### 0.2.0: shared sign-in
 

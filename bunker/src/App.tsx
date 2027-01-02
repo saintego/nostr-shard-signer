@@ -21,6 +21,7 @@ import { useAppSettings } from './useAppSettings';
 import { useBootstrap } from './useBootstrap';
 import { useConfirmations } from './useConfirmations';
 import { useEvolustr } from './useEvolustr';
+import { useExtensionNotice } from './useExtensionNotice';
 import { useGrants } from './useGrants'; // permission groups (#272)
 import { useKeyBackup } from './useKeyBackup';
 import { useOpenPanel } from './useOpenPanel';
@@ -294,11 +295,9 @@ export function App({ parentOrigin, urlParams }: AppProps) {
   const pendingLoginRef = useRef(false);
 
   const sheet = ownSignerFlow.sheet ?? sharedSignIn.sheet;
-  const panel = useOpenPanel(
-    view,
-    [sheet, siteAccount.choice, profileOffer.view].some(Boolean), // shown in the avatar's place
-    setView
-  );
+  // Shown in the avatar's or button's place.
+  const inPlace = [sheet, siteAccount.choice, profileOffer.view].some(Boolean);
+  const panel = useOpenPanel(view, inPlace, setView);
 
   useSignerMessages({
     parentOrigin,
@@ -325,7 +324,12 @@ export function App({ parentOrigin, urlParams }: AppProps) {
     onLogout: () => bridgeActionsRef.current.logout(),
   });
 
-  useViewSize(view, errors.errorCollapsed, sheet !== null, postToParent);
+  const extensionNotice = useExtensionNotice(parentOrigin, view, inPlace, postToParent); // #327
+  useViewSize(
+    view,
+    { errorCollapsed: errors.errorCollapsed, sheet: !!sheet, notice: !!extensionNotice },
+    postToParent
+  );
 
   useBootstrap({
     parentOrigin,
@@ -408,7 +412,8 @@ export function App({ parentOrigin, urlParams }: AppProps) {
       />
     );
   }
-  if (sheet) return sheet;
+  const instead = [sheet, extensionNotice].find(Boolean);
+  if (instead) return instead;
   if (view === 'login' || view === 'connecting')
     return (
       <SignInView

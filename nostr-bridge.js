@@ -108,6 +108,7 @@
   const currentScript = document.currentScript;
 
   // ── Constants ─────────────────────────────────────────────────────────────────
+  const EXTENSION_QUIET_MS = 15000; // No answer for this long: the widget says so (#327)
   const EXTENSION_TIMEOUT_MS = 5000; // How long to wait for a native extension
   const RPC_TIMEOUT_MS = 30000; // How long to wait for an iframe RPC reply
   const IFRAME_AUTH_STATE_TIMEOUT_MS = 10000; // How long to wait for AUTH_STATE from iframe
@@ -211,7 +212,6 @@
   let resolvedOrigin = null; // pinned after first valid message from iframe
   let initialized = false;
   let wnjNostr = null; // window.nostr.js implementation, captured after CDN load
-  let wnjHostEl = null; // WNJ's shadow-host element, captured after CDN load
   let wnjConnectedPubkey = null; // pubkey of connected extension/bunker (#307)
   let activeMode = MODE_IFRAME; // MODE_IFRAME | MODE_WNJ
   let sessionRestoreProtect = false; // true for one AUTH_STATE cycle after session restore
@@ -219,6 +219,9 @@
   let signerHello = false; // the signer answered SIGNER_HELLO
   let ownSignerSignedIn = false; // the user's own signer reported a sign-in on this page (#72)
   let nativeNostrRef = null; // NIP-07 extension found on the page at init, if any
+  const extensionCalls = new Set(); // calls the extension hasn't answered yet (#327)
+  let extensionTimer = null;
+  let extensionQuiet = false; // the widget says that the extension isn't answering
   let nativeWatchInstalled = false; // visibilitychange disconnect probe added
   let initPromise = null; // first init() call's promise; later calls return it
   let resolveReady; // resolves NostrBridge.ready once init() completes
@@ -255,6 +258,21 @@
     try {
       localStorage.removeItem(SESSION_KEY);
     } catch (_) {}
+  }
+  // "Sign in another way" when the extension doesn't answer (#327): this site
+  // leaves the extension out, so window.nostr.js can load (it steps aside for
+  // one). It lasts as long as the session made that way; without one, for long
+  // enough to sign in.
+  const SKIP_EXTENSION_KEY = 'nostr_bridge_skip_extension';
+  const SKIP_EXTENSION_MS = 10 * 60 * 1000;
+  function skipsExtension(savedSession) {
+    try {
+      const since = Number(localStorage.getItem(SKIP_EXTENSION_KEY));
+      if (!since) return false;
+      if (savedSession || Date.now() - since < SKIP_EXTENSION_MS) return true;
+      localStorage.removeItem(SKIP_EXTENSION_KEY);
+    } catch (_) {}
+    return false;
   }
   function saveWnjPubkey(pubkey) {
     try {
@@ -798,6 +816,7 @@
   // Signs out of a window.nostr.js / extension session: only the bridge's
   // routing changes, the extension or bunker itself stays connected.
   function logoutWnj() {
+    forgetExtensionCalls();
     wnjConnectedPubkey = null;
     saveWnjPubkey(null);
     if (activeMode === MODE_WNJ) {
@@ -836,6 +855,7 @@
       cw.postMessage({ type: 'WNJ_SESSION', pubkey: currentPubkey }, config._bunkerMessageOrigin);
     }
     applySize('avatar');
+    if (extensionQuiet) tellExtensionQuiet(true); // it was busy starting
     flushQueue();
   }
 
@@ -993,6 +1013,62 @@
     // may still be present because the extension is still connected, but
     // the user explicitly chose to disconnect the profile.
     logoutWnj();
+  }
+
+  // ── An extension that doesn't answer (#327) ──────────────────────────────────
+  // Calls to it have no time limit: the user may be reading its prompt. When it
+  // has answered none for a while, the widget says so and offers other sign-ins.
+  function tellExtensionQuiet(quiet) {
+    extensionQuiet = quiet;
+    const cw = iframeWindow();
+    if (cw) cw.postMessage({ type: 'EXTENSION_QUIET', quiet }, config._bunkerMessageOrigin);
+  }
+
+  function watchExtensionCalls() {
+    clearTimeout(extensionTimer);
+    extensionTimer = extensionCalls.size
+      ? setTimeout(() => tellExtensionQuiet(true), EXTENSION_QUIET_MS)
+      : null;
+  }
+
+  function forgetExtensionCalls() {
+    extensionCalls.clear();
+    watchExtensionCalls();
+    if (extensionQuiet) tellExtensionQuiet(false);
+  }
+
+  /** Runs a call to wnjNostr; if that is the extension, notices when it goes unanswered. */
+  function askWnj(call, nostr = wnjNostr) {
+    const answer = call(nostr);
+    if (nostr !== nativeNostrRef) return answer;
+    const token = {};
+    const answered = () => {
+      if (!extensionCalls.delete(token)) return; // logged out since
+      watchExtensionCalls(); // it answers: the others get their full time again
+      if (extensionQuiet) tellExtensionQuiet(false);
+    };
+    extensionCalls.add(token);
+    if (!extensionQuiet && extensionCalls.size === 1) watchExtensionCalls();
+    Promise.resolve(answer).then(answered, answered);
+    return answer;
+  }
+
+  // "Keep waiting": the notice comes back only for a request made after this.
+  function onKeepWaiting() {
+    extensionCalls.clear();
+    watchExtensionCalls();
+    extensionQuiet = false;
+  }
+
+  // "Sign in another way": the page reloads without the extension.
+  function onSkipExtension() {
+    if (!nativeNostrRef) return;
+    try {
+      localStorage.setItem(SKIP_EXTENSION_KEY, String(Date.now()));
+    } catch (_) {}
+    clearSession();
+    saveWnjPubkey(null);
+    global.location.reload();
   }
 
   function onOpenNostrSigner() {
@@ -1249,6 +1325,8 @@
     ['SIGN_IN_PROVIDER', (data) => rememberProvider(data.provider)], // null (log out) or an unknown value forgets it
     ['WNJ_LOGOUT', onWnjLogout],
     ['OPEN_NOSTR_SIGNER', onOpenNostrSigner],
+    ['KEEP_WAITING', onKeepWaiting],
+    ['SKIP_EXTENSION', onSkipExtension],
     ['SIGNER_ERROR', onSignerError],
     ['SIGNER_HELLO', onSignerHello],
     ['EVOLUSTR_SIGN', signForSigner],
@@ -1385,12 +1463,14 @@
     }
     Promise.resolve()
       .then(() =>
-        wnjNostr.signEvent({
-          kind: ev.kind,
-          created_at: ev.created_at,
-          tags: ev.tags,
-          content: ev.content,
-        })
+        askWnj((nostr) =>
+          nostr.signEvent({
+            kind: ev.kind,
+            created_at: ev.created_at,
+            tags: ev.tags,
+            content: ev.content,
+          })
+        )
       )
       .then(
         (signed) => {
@@ -1463,7 +1543,7 @@
     // iframe container (8999). Because we never hide anything on click, a
     // cancelled WNJ flow (promise that never resolves) leaves the iframe widget
     // fully visible and clickable.
-    return wnjNostr.getPublicKey().then((pubkey) => {
+    return askWnj((nostr) => nostr.getPublicKey()).then((pubkey) => {
       if (!pubkey) {
         // Some WNJ builds resolve with null/undefined on cancel.
         throw new Error('nostr-bridge: WNJ returned no pubkey (user cancelled)');
@@ -1514,7 +1594,7 @@
   function buildNostrProxy() {
     const api = {
       getPublicKey() {
-        if (activeMode === MODE_WNJ && wnjNostr) return wnjNostr.getPublicKey();
+        if (activeMode === MODE_WNJ && wnjNostr) return askWnj((nostr) => nostr.getPublicKey());
         if (authState === 'loggedIn' && currentPubkey) return Promise.resolve(currentPubkey);
         // Before the signer has said whether anyone is signed in (a page
         // asking on load), wait for it (#236): asking window.nostr.js now
@@ -1528,7 +1608,7 @@
       },
 
       signEvent(event) {
-        if (activeMode === MODE_WNJ && wnjNostr) return wnjNostr.signEvent(event);
+        if (activeMode === MODE_WNJ && wnjNostr) return askWnj((nostr) => nostr.signEvent(event));
         return dispatchRpc('sign_event', [JSON.stringify(event)]).then((result) =>
           JSON.parse(result)
         );
@@ -1537,12 +1617,12 @@
       nip04: {
         encrypt(recipientHex, plaintext) {
           if (activeMode === MODE_WNJ && wnjNostr && wnjNostr.nip04)
-            return wnjNostr.nip04.encrypt(recipientHex, plaintext);
+            return askWnj((nostr) => nostr.nip04.encrypt(recipientHex, plaintext));
           return dispatchRpc('nip04_encrypt', [recipientHex, plaintext]);
         },
         decrypt(senderHex, ciphertext) {
           if (activeMode === MODE_WNJ && wnjNostr && wnjNostr.nip04)
-            return wnjNostr.nip04.decrypt(senderHex, ciphertext);
+            return askWnj((nostr) => nostr.nip04.decrypt(senderHex, ciphertext));
           return dispatchRpc('nip04_decrypt', [senderHex, ciphertext]);
         },
       },
@@ -1550,12 +1630,12 @@
       nip44: {
         encrypt(recipientHex, plaintext) {
           if (activeMode === MODE_WNJ && wnjNostr && wnjNostr.nip44)
-            return wnjNostr.nip44.encrypt(recipientHex, plaintext);
+            return askWnj((nostr) => nostr.nip44.encrypt(recipientHex, plaintext));
           return dispatchRpc('nip44_encrypt', [recipientHex, plaintext]);
         },
         decrypt(senderHex, ciphertext) {
           if (activeMode === MODE_WNJ && wnjNostr && wnjNostr.nip44)
-            return wnjNostr.nip44.decrypt(senderHex, ciphertext);
+            return askWnj((nostr) => nostr.nip44.decrypt(senderHex, ciphertext));
           return dispatchRpc('nip44_decrypt', [senderHex, ciphertext]);
         },
       },
@@ -1583,18 +1663,18 @@
   // Injects the CDN script, which installs itself as window.nostr.
   // We capture that implementation then reinstall our proxy on top.
   // Version is pinned and verified via SRI so a CDN compromise or silent upgrade
-  // cannot execute arbitrary code in the parent page.
-  const WNJ_SRC = 'https://cdn.jsdelivr.net/npm/window.nostr.js@0.7.0/dist/window.nostr.min.js';
-  const WNJ_INTEGRITY = 'sha384-H2hej8dTR0r9VJj8VzmRwTasDnMUXXu5nJm7DSCNfMjgs23ZRgIJK3KCs5gOZ8OF';
+  // cannot execute arbitrary code in the parent page. This is the npm package's
+  // own file (minified already), so its hash can be checked against npm; the
+  // .min.js is made by jsDelivr and could change with its minifier (#326).
+  const WNJ_SRC = 'https://cdn.jsdelivr.net/npm/window.nostr.js@0.8.1/dist/window.nostr.js';
+  const WNJ_INTEGRITY = 'sha384-Y57qStiJBBagpUxIg2e2lrnj7aH1JVT6Y+drPz/fbzeki3vfDc4y2sZZyu/mYnxu';
 
   function loadWindowNostrJs() {
     return new Promise((resolve) => {
-      global.wnjParams = {
-        startHidden: true, // portal login-btn is the single entry; WNJ opens programmatically
-        accent: 'purple',
-      };
       var s = document.createElement('script');
       s.src = WNJ_SRC;
+      s.dataset.startHidden = 'true'; // the widget is the single entry; WNJ opens programmatically
+      s.dataset.accent = 'purple';
       s.integrity = WNJ_INTEGRITY;
       s.crossOrigin = 'anonymous'; // required for SRI checks on cross-origin scripts
       s.onload = resolve;
@@ -1610,10 +1690,19 @@
   // Our widget already shows the WNJ profile, so hide the pill (any closed-
   // state child) and keep only the open panel, which WNJ still raises for
   // the connect flow and bunker auth prompts.
+  // Its own sign-ups ("Login with Google", "Generate identity", #326) are
+  // hidden: beside the widget's Google they'd give the user a second, different
+  // key, and a generated one stays in the page's storage without a backup.
   function injectWnjStyles() {
-    var root = wnjHostEl && wnjHostEl.shadowRoot;
+    // By what is in it, not by order: Next.js puts an element with a shadow
+    // root of its own first in <body> (#331).
+    const host = Array.prototype.find.call(
+      document.body.children,
+      (el) => el.shadowRoot && el.shadowRoot.getElementById('wnj')
+    );
+    const root = host && host.shadowRoot;
     if (!root || root.getElementById(WNJ_STYLE_ID)) return;
-    var style = document.createElement('style');
+    const style = document.createElement('style');
     style.id = WNJ_STYLE_ID;
     style.textContent = [
       '.draggable > div {',
@@ -1623,6 +1712,7 @@
       '  overscroll-behavior: contain;',
       '}',
       '.draggable > div:not(.animate-show) { display: none !important; }',
+      '.animate-show > form + div:has(> button + span + button) { display: none !important; }',
     ].join('\n');
     root.appendChild(style);
   }
@@ -1631,6 +1721,7 @@
   function _nativeExtensionDisconnect() {
     if (activeMode !== MODE_WNJ) return;
     console.log('[bridge] _nativeExtensionDisconnect: probe failed → loggedOut');
+    forgetExtensionCalls();
     activeMode = MODE_IFRAME;
     authState = 'loggedOut';
     currentPubkey = null;
@@ -1642,8 +1733,9 @@
   }
 
   // Detect native extension disconnect (e.g. user locks/logs out of Alby).
-  // On each tab focus, silently probe getPublicKey with a timeout.
-  // If the probe fails or times out, send WNJ_DISCONNECT to the iframe.
+  // On each tab focus, silently probe getPublicKey. If it fails or names another
+  // account, send WNJ_DISCONNECT to the iframe. No answer doesn't sign the user
+  // out: the widget says that the extension isn't answering (#327).
   function watchNativeExtension() {
     if (nativeWatchInstalled) return;
     nativeWatchInstalled = true;
@@ -1652,27 +1744,14 @@
       if (global.document.visibilityState !== 'visible') return;
       if (activeMode !== MODE_WNJ || probeInFlight) return;
       probeInFlight = true;
-      const probeTimer = setTimeout(() => {
+      const answered = (pk) => {
         probeInFlight = false;
-        _nativeExtensionDisconnect();
-      }, EXTENSION_TIMEOUT_MS);
+        if (!pk || pk !== currentPubkey) _nativeExtensionDisconnect();
+      };
       try {
-        nativeNostrRef
-          .getPublicKey()
-          .then((pk) => {
-            clearTimeout(probeTimer);
-            probeInFlight = false;
-            if (!pk || pk !== currentPubkey) _nativeExtensionDisconnect();
-          })
-          .catch(() => {
-            clearTimeout(probeTimer);
-            probeInFlight = false;
-            _nativeExtensionDisconnect();
-          });
+        askWnj((nostr) => nostr.getPublicKey(), nativeNostrRef).then(answered, () => answered());
       } catch (_) {
-        clearTimeout(probeTimer);
-        probeInFlight = false;
-        _nativeExtensionDisconnect();
+        answered();
       }
     });
   }
@@ -1682,8 +1761,9 @@
   // If the extension is installed but locked/unresponsive it will time out and
   // we fall through to injecting the iframe bunker. An extension that is only
   // waiting for the user to approve its prompt answers later: onLate gets that
-  // pubkey.
-  function probeNativeExtension(existingNostr, onLate) {
+  // pubkey. `signedIn`: with the extension, before this load; then its silence
+  // is worth telling (#327). Otherwise it may just wait for the user's approval.
+  function probeNativeExtension(existingNostr, signedIn, onLate) {
     return new Promise((resolve) => {
       if (!existingNostr || typeof existingNostr.getPublicKey !== 'function') {
         resolve(null);
@@ -1695,8 +1775,10 @@
         resolve(null);
       }, EXTENSION_TIMEOUT_MS);
       try {
-        existingNostr
-          .getPublicKey()
+        const asked = signedIn
+          ? askWnj((nostr) => nostr.getPublicKey(), existingNostr)
+          : existingNostr.getPublicKey();
+        asked
           .then((pubkey) => {
             clearTimeout(timer);
             const pk = typeof pubkey === 'string' && pubkey.length > 0 ? pubkey : null;
@@ -1860,9 +1942,28 @@
     return savedSession;
   }
 
-  async function connectExtension(nativeNostr) {
+  /** The extension's window.nostr, or null: none, or the user left it out (#327). */
+  function findExtension(savedSession) {
+    const found = typeof global.nostr !== 'undefined' ? global.nostr : null;
+    if (!found || !skipsExtension(savedSession)) return found;
+    try {
+      // Out of the way, so window.nostr.js installs itself.
+      Object.defineProperty(global, 'nostr', {
+        value: undefined,
+        writable: true,
+        configurable: true,
+      });
+    } catch (_) {
+      return found; // locked by the extension: it can't be left out
+    }
+    console.info('nostr-bridge: leaving the extension out; the user chose another sign-in here.');
+    return null;
+  }
+
+  async function connectExtension(nativeNostr, savedSession) {
     nativeNostrRef = nativeNostr;
-    const nativePubkey = await probeNativeExtension(nativeNostr, (latePubkey) => {
+    const signedIn = !!savedSession && savedSession.mode === MODE_WNJ;
+    const nativePubkey = await probeNativeExtension(nativeNostr, signedIn, (latePubkey) => {
       // The user approved the extension's prompt after the timeout. Don't
       // replace a login that happened in the meantime.
       if (authState === 'loggedIn') return;
@@ -1903,13 +2004,6 @@
     wnjNostr = afterLoad !== null && afterLoad.isWnj === true ? afterLoad : null;
     if (!wnjNostr) return;
 
-    // Capture WNJ's shadow-host element so wnjGetPublicKey() can observe it.
-    Array.prototype.some.call(document.body.children, (el) => {
-      if (el.shadowRoot) {
-        wnjHostEl = el;
-        return true;
-      }
-    });
     injectWnjStyles();
     if (!savedSession) reconnectWnjBunker();
     watchWnjPointer();
@@ -2029,7 +2123,7 @@
     wnjDisconnectTimer = setTimeout(wnjDoDisconnect, 300);
   }
 
-  // Detect WNJ disconnect: WNJ v0.7.0 calls
+  // Detect WNJ disconnect: WNJ calls
   // localStorage.removeItem("wnj:bunkerPointer") when the user disconnects,
   // but ALSO calls removeItem then setItem during page-load reconnection
   // (e.g. restoring a saved NIP-46 bunker session on reload).
@@ -2161,13 +2255,13 @@
     // Save a reference to any pre-existing window.nostr (native extension).
     // Do NOT install our proxy yet — window.nostr.js will refuse to set up
     // if it finds a non-WNJ object already occupying window.nostr.
-    const nativeNostr = typeof global.nostr !== 'undefined' ? global.nostr : null;
+    const nativeNostr = findExtension(savedSession);
 
     // Register message listener before the iframe loads
     global.addEventListener('message', onMessage);
 
     if (!config.forceIframe) {
-      if (nativeNostr) await connectExtension(nativeNostr);
+      if (nativeNostr) await connectExtension(nativeNostr, savedSession);
       else await connectWindowNostrJs(savedSession);
     }
 
